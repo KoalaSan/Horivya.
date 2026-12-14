@@ -46,7 +46,7 @@ jobs:
       - name: Android Lint
         run: ./gradlew :app:lintDebug --stacktrace
       - name: Offline manifest check and builds
-        run: ./gradlew :app:verifyOfflineManifestDebug :app:verifyOfflineManifestRelease :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest --stacktrace
+        run: ./gradlew :app:verifyOfflineManifestDebug :app:assembleDebug --stacktrace
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v7

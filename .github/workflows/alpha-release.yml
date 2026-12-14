@@ -1,0 +1,59 @@
+name: Alpha release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HORIVYA_VERSION_CODE: '1'
+      HORIVYA_VERSION_NAME: 0.0.1-alpha
+    steps:
+      - uses: actions/checkout@v7
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install Android SDK used by Horivya
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Accept Android SDK licences
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Unit tests and debug APK
+        run: ./gradlew :app:testDebugUnitTest :app:verifyOfflineManifestDebug :app:assembleDebug --stacktrace
+      - name: Stage APK
+        id: stage
+        run: |
+          mkdir -p dist
+          apk="Horivya-v0.0.1-alpha-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/$apk"
+          (cd dist && sha256sum "$apk" > "$apk.sha256")
+          echo "apk=$apk" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: horivya-v0.0.1-alpha-debug
+          path: dist/*
+          retention-days: 30
+      - name: Publish v0.0.1-alpha
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK: ${{ steps.stage.outputs.apk }}
+        run: |
+          if gh release view v0.0.1-alpha --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload v0.0.1-alpha "dist/$APK" "dist/$APK.sha256" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create v0.0.1-alpha "dist/$APK" "dist/$APK.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Horivya v0.0.1-alpha" --generate-notes --prerelease
+          fi
