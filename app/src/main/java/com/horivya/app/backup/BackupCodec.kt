@@ -31,6 +31,8 @@ sealed interface BackupReadResult {
 
 /** JSON encoding and safe decoding of [BackupFile]. Decoding always validates; nothing half-parsed gets through. */
 object BackupCodec {
+    private const val MAX_JSON_DEPTH = 128
+
     val json = Json {
         prettyPrint = true
         encodeDefaults = true
@@ -42,6 +44,7 @@ object BackupCodec {
 
     fun decode(text: String): BackupReadResult {
         if (text.isBlank()) return BackupReadResult.Failure(BackupError.NotJson)
+        if (hasExcessiveNesting(text)) return BackupReadResult.Failure(BackupError.NotJson)
         val root = try {
             json.parseToJsonElement(text)
         } catch (_: SerializationException) {
@@ -65,5 +68,31 @@ object BackupCodec {
         val problems = BackupValidator.validate(file)
         return if (problems.isEmpty()) BackupReadResult.Success(file)
         else BackupReadResult.Failure(BackupError.Invalid(problems))
+    }
+
+    /** Reject pathological nesting before kotlinx.serialization recurses through attacker-controlled JSON. */
+    private fun hasExcessiveNesting(text: String): Boolean {
+        var depth = 0
+        var inString = false
+        var escaped = false
+        for (char in text) {
+            if (inString) {
+                when {
+                    escaped -> escaped = false
+                    char == '\\' -> escaped = true
+                    char == '"' -> inString = false
+                }
+                continue
+            }
+            when (char) {
+                '"' -> inString = true
+                '{', '[' -> {
+                    depth++
+                    if (depth > MAX_JSON_DEPTH) return true
+                }
+                '}', ']' -> if (depth > 0) depth--
+            }
+        }
+        return false
     }
 }
