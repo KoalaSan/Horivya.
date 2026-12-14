@@ -20,4 +20,5 @@
 
 - Toolchain Buddy instalado: `android.jar` API 36, `aapt2`, `d8`, `apksigner`.
 - `./gradlew :app:testDebugUnitTest` no inicia: JVM falla con `Failed to mark memory page as executable` (PaX/grsecurity).
-- No se generó APK ni se ejecutaron pruebas; no existe `origin` ni autenticación GitHub disponible.
+- No se generó APK ni se ejecutaron pruebas localmente; no existe `origin` configurado.
+- CI preparado para `ubuntu-latest`, Temurin 21, Android SDK API 37/build-tools 37.0.0 y Gradle wrapper; la cuenta GitHub conectada es `KoalaSan`.
