@@ -1,0 +1,25 @@
+package com.horivya.app.ai
+
+import java.time.LocalDate
+import org.junit.Assert.*
+import org.junit.Test
+
+class RequestedScheduleTest {
+    private val today = LocalDate.of(2026, 12, 15)
+    private fun check(prompt: String, date: String, start: String? = null, end: String? = null) =
+        RequestedSchedule.check(prompt, today, AiDateParser.schedule(date, start, end, null), end != null)
+
+    @Test fun aBirthdayCannotSilentlyLoseItsDayOrTimes() {
+        val text = "Mañana a las seis tengo un cumpleaños y acaba a las 9"
+        assertFalse(check(text, "2025-03-31", "18:00", "21:00"))
+        assertFalse(check(text, "2026-12-16"))
+        assertFalse(check(text, "2026-12-16", "18:00"))
+        assertTrue(check(text, "2026-12-16", "18:00", "21:00"))
+    }
+
+    @Test fun separatesMorningFromTomorrowAndRecognizesWeekdays() {
+        assertTrue(check("el jueves por la mañana", "2026-12-17"))
+        assertFalse(check("on Thursday at six", "2026-12-16", "18:00"))
+        assertTrue(check("day after tomorrow at six", "2026-12-17", "06:00"))
+    }
+}
