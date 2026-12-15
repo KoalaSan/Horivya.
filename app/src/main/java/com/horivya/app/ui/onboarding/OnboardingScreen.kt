@@ -135,6 +135,10 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
                                     geminiMessage = context.getString(R.string.onboarding_key_saved)
                                 },
                                 onModels = {
+                                    if (apiKey.isNotBlank()) {
+                                        secure.save(apiKey)
+                                        hasGeminiKey = true
+                                    }
                                     geminiBusy = true
                                     scope.launch {
                                         when (val result = gateway.models()) {
@@ -145,13 +149,17 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
                                             }
                                             is GeminiResult.Error -> geminiMessage = when (result.message) {
                                                 "INVALID_KEY" -> context.getString(R.string.ai_invalid_key)
-                                                else -> result.message
+                                                else -> result.message.substringAfter('|').takeIf { it.isNotBlank() } ?: result.message
                                             }
                                         }
                                         geminiBusy = false
                                     }
                                 },
                                 onTest = {
+                                    if (apiKey.isNotBlank()) {
+                                        secure.save(apiKey)
+                                        hasGeminiKey = true
+                                    }
                                     geminiBusy = true
                                     scope.launch {
                                         geminiMessage = when (val result = gateway.test(model, language)) {
@@ -160,7 +168,7 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
                                                 result.quota -> context.getString(R.string.onboarding_quota_limit)
                                                 result.message == "INVALID_KEY" -> context.getString(R.string.ai_invalid_key)
                                                 result.message == "INVALID_MODEL" -> context.getString(R.string.ai_invalid_model)
-                                                else -> result.message
+                                                else -> result.message.substringAfter('|').takeIf { it.isNotBlank() } ?: result.message
                                             }
                                         }
                                         geminiBusy = false

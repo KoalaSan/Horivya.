@@ -117,7 +117,8 @@ fun AiScreen() {
                         "QUOTA" -> context.getString(R.string.ai_quota)
                         "INVALID_KEY" -> context.getString(R.string.ai_invalid_key)
                         "INVALID_MODEL" -> context.getString(R.string.ai_invalid_model)
-                        else -> context.getString(R.string.ai_connection_error)
+                        else -> result.message.substringAfter('|').takeIf { it.isNotBlank() }
+                            ?: context.getString(R.string.ai_connection_error)
                     }
                 }
             }

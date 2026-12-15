@@ -9,6 +9,7 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -32,9 +33,10 @@ class GeminiSecureStore(context: Context) {
     }
 
     fun save(value: String) {
-        if (value.isBlank()) { clear(); return }
+        val clean = value.trim().removePrefix("Bearer ").trim().removeSurrounding("\"")
+        if (clean.isBlank()) { clear(); return }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()) }
-        prefs.edit().putString("iv", Base64.encodeToString(cipher.iv, Base64.NO_WRAP)).putString("data", Base64.encodeToString(cipher.doFinal(value.toByteArray()), Base64.NO_WRAP)).apply()
+        prefs.edit().putString("iv", Base64.encodeToString(cipher.iv, Base64.NO_WRAP)).putString("data", Base64.encodeToString(cipher.doFinal(clean.toByteArray()), Base64.NO_WRAP)).apply()
     }
 
     fun read(): String? = runCatching {
@@ -104,20 +106,24 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
                 .toString()
             val normalized = normalizeModel(model)
             if (normalized.isBlank()) return@withContext GeminiResult.Error("INVALID_MODEL")
-            val connection = (URL("https://generativelanguage.googleapis.com/v1beta/$normalized:streamGenerateContent?alt=sse").openConnection() as HttpURLConnection).apply {
+            val encodedKey = URLEncoder.encode(apiKey, Charsets.UTF_8.name())
+            val connection = (URL("https://generativelanguage.googleapis.com/v1beta/$normalized:streamGenerateContent?alt=sse&key=$encodedKey").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"; connectTimeout = 12_000; readTimeout = 45_000; doOutput = true; setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("x-goog-api-key", apiKey)
                 outputStream.use { it.write(payload.toByteArray()) }
             }
             if (connection.responseCode !in 200..299) {
                 val code = connection.responseCode
+                val detail = connection.errorStream?.bufferedReader()?.use { it.readText() }
+                    ?.let { runCatching { JSONObject(it).optJSONObject("error")?.optString("message") }.getOrNull() }
+                    .orEmpty()
                 throw IOException(
-                    when {
+                    listOf(when {
                         code == 429 -> "QUOTA"
                         code == 401 || code == 403 -> "INVALID_KEY"
                         code == 404 -> "INVALID_MODEL"
                         else -> "HTTP_$code"
-                    },
+                    }, detail).filter { it.isNotBlank() }.joinToString("|"),
                 )
             }
             val calls = mutableListOf<GeminiFunctionCall>()
@@ -156,7 +162,8 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
                 val model = path.substringAfter("/v1beta/").substringBefore(":")
                 "/v1beta/${normalizeModel(model)}:generateContent"
             } else path
-            val c = (URL("https://generativelanguage.googleapis.com$requestPath").openConnection() as HttpURLConnection).apply {
+            val encodedKey = URLEncoder.encode(apiKey, Charsets.UTF_8.name())
+            val c = (URL("https://generativelanguage.googleapis.com$requestPath?key=$encodedKey").openConnection() as HttpURLConnection).apply {
                 requestMethod = method; connectTimeout = 12_000; readTimeout = 20_000; setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("x-goog-api-key", apiKey)
                 if (payload != null) { doOutput = true; outputStream.use { it.write(payload.toByteArray()) } }
@@ -164,13 +171,14 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
             val stream = if (c.responseCode in 200..299) c.inputStream else c.errorStream
             val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (c.responseCode !in 200..299) {
+                val detail = runCatching { JSONObject(body).optJSONObject("error")?.optString("message") }.getOrNull().orEmpty()
                 val code = when {
                     c.responseCode == 429 -> "QUOTA"
                     c.responseCode == 401 || c.responseCode == 403 -> "INVALID_KEY"
                     c.responseCode == 404 -> "INVALID_MODEL"
                     else -> "HTTP_${c.responseCode}"
                 }
-                throw IOException(code)
+                throw IOException(listOf(code, detail).filter { it.isNotBlank() }.joinToString("|"))
             }
             GeminiResult.Ok(parse(body))
         }.getOrElse { error ->
