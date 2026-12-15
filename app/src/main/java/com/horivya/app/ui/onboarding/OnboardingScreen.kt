@@ -144,7 +144,7 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
                                         when (val result = gateway.models()) {
                                             is GeminiResult.Ok -> {
                                                 models = result.value
-                                                if (models.none { it.name == model } || !GeminiGateway.isChatCapableModel(model)) model = models.firstOrNull()?.name.orEmpty()
+                                                if (models.none { it.name == model } || !GeminiGateway.isChatCapableModel(model)) model = GeminiGateway.preferredModel(models)?.name.orEmpty()
                                                 geminiMessage = context.getString(R.string.onboarding_models_found, models.size)
                                             }
                                             is GeminiResult.Error -> geminiMessage = when (result.message) {

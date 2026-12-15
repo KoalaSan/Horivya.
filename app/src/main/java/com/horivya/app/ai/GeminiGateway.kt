@@ -80,6 +80,24 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
             val id = value.lowercase()
             return id.isNotBlank() && listOf("tts", "embedding", "imagen", "aqa", "robotics", "computer-use", "live").none(id::contains)
         }
+
+        fun preferredModel(models: List<GeminiModel>): GeminiModel? = models
+            .filter { isChatCapableModel(it.name) }
+            .sortedBy { modelPriority(it.name) }
+            .firstOrNull()
+
+        private fun modelPriority(value: String): Int {
+            val id = value.lowercase()
+            return when {
+                "3.5-flash-lite" in id -> 0
+                "3.1-flash-lite" in id -> 1
+                "3.8-flash" in id -> 2
+                "3.6-flash" in id -> 3
+                "3-flash" in id -> 4
+                "2.5-flash-lite" in id -> 5
+                else -> 20
+            }
+        }
     }
 
     suspend fun models(): GeminiResult<List<GeminiModel>> = request("GET", "/v1beta/models", parse = { body: String ->
@@ -93,7 +111,7 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
                     if (name.isNotBlank() && isChatCapableModel(name)) add(GeminiModel(name, m.optString("displayName", name)))
                 }
             }
-        }
+        }.sortedBy { modelPriority(it.name) }
     })
 
     suspend fun test(model: String, language: String): GeminiResult<String> {

@@ -107,7 +107,7 @@ fun AiScreen() {
             val configuredModel = app.container.settings.current().geminiModel
             val model = if (GeminiGateway.isChatCapableModel(configuredModel)) configuredModel else {
                 when (val discovered = gateway.models()) {
-                    is com.horivya.app.ai.GeminiResult.Ok -> discovered.value.firstOrNull()?.name?.also { app.container.settings.setGeminiModel(it) }
+                    is com.horivya.app.ai.GeminiResult.Ok -> GeminiGateway.preferredModel(discovered.value)?.name?.also { app.container.settings.setGeminiModel(it) }
                     is com.horivya.app.ai.GeminiResult.Error -> null
                 }
             }
