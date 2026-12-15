@@ -21,4 +21,22 @@
     <string name="settings_status_allowed">Permitido</string><string name="settings_status_not_allowed">No permitido</string><string name="settings_status_off">Desactivadas</string><string name="settings_status_unrestricted">Sin restricciones</string><string name="settings_status_optimised">Optimizado por Android</string>
     <string name="settings_backup_summary">Exportación, restauración y calendario</string><string name="settings_templates_summary">Listas de tareas, compras y rutinas preparadas</string><string name="settings_archived_summary">Tareas archivadas sin eliminarlas</string><string name="settings_insights_summary">Una visión tranquila de lo que has hecho</string><string name="settings_focus_summary">Un temporizador sencillo para una cosa cada vez</string><string name="settings_about_summary">Versión, privacidad y licencias</string>
     <string name="availability_title">Disponibilidad personal</string><string name="availability_settings_summary">Horarios, energía y restricciones sin conexión</string><string name="availability_week">Editor semanal</string><string name="availability_add">Añadir bloque</string><string name="availability_add_block">Añadir bloque de horario</string><string name="availability_preferences">Preferencias</string><string name="availability_delete">Eliminar bloque</string><string name="availability_duplicate">Duplicar al día siguiente</string><string name="availability_offline">Se guarda en el teléfono. No usa IA ni conexión.</string>
+    <string name="planning_title">Planificación</string>
+    <string name="planning_daily">Diaria</string>
+    <string name="planning_weekly">Semanal</string>
+    <string name="planning_monthly">Mensual</string>
+    <string name="planning_generate">Generar plan</string>
+    <string name="planning_preview">Vista previa del plan</string>
+    <string name="planning_confirm">Confirmar plan</string>
+    <string name="planning_undo">Deshacer plan</string>
+    <string name="planning_edit_hint">Edita un bloque moviéndolo 15 minutos</string>
+    <string name="planning_empty">No hay tareas abiertas para planificar</string>
+    <string name="planning_unplanned">Sin planificar: %1$d</string>
+    <string name="planning_capacity">Capacidad disponible: %1$d min</string>
+    <string name="planning_conflicts">Conflictos: %1$d</string>
+    <string name="planning_confirmed">Plan confirmado en el teléfono</string>
+    <string name="planning_no_time">No hay tiempo disponible suficiente</string>
+    <string name="planning_alternative">Alternativa: %1$s</string>
+    <string name="planning_block_time">%1$s · %2$s–%3$s</string>
+    <string name="settings_planning_summary">Planificación diaria, semanal y mensual sin conexión</string>
 </resources>

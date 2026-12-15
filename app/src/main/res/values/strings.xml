@@ -227,4 +227,22 @@
     <string name="availability_friday">Viernes</string>
     <string name="availability_saturday">Sábado</string>
     <string name="availability_sunday">Domingo</string>
+    <string name="planning_title">Planning</string>
+    <string name="planning_daily">Daily</string>
+    <string name="planning_weekly">Weekly</string>
+    <string name="planning_monthly">Monthly</string>
+    <string name="planning_generate">Generate plan</string>
+    <string name="planning_preview">Plan preview</string>
+    <string name="planning_confirm">Confirm plan</string>
+    <string name="planning_undo">Undo plan</string>
+    <string name="planning_edit_hint">Edit a block by moving it 15 minutes</string>
+    <string name="planning_empty">No open tasks to plan</string>
+    <string name="planning_unplanned">Unplanned: %1$d</string>
+    <string name="planning_capacity">Available capacity: %1$d min</string>
+    <string name="planning_conflicts">Conflicts: %1$d</string>
+    <string name="planning_confirmed">Plan confirmed locally</string>
+    <string name="planning_no_time">Not enough available time</string>
+    <string name="planning_alternative">Alternative: %1$s</string>
+    <string name="planning_block_time">%1$s · %2$s–%3$s</string>
+    <string name="settings_planning_summary">Offline daily, weekly and monthly planning</string>
 </resources>

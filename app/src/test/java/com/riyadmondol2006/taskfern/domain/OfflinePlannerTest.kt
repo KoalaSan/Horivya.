@@ -1,0 +1,47 @@
+package com.riyadmondol2006.taskfern.domain
+
+import com.horivya.app.data.db.AvailabilityBlockEntity
+import com.horivya.app.data.db.AvailabilityKinds
+import com.horivya.app.data.db.Priority
+import java.time.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class OfflinePlannerTest {
+    private val monday = LocalDate.of(2026, 1, 5)
+
+    private fun free(start: Int, end: Int, weekday: Int = 1) = AvailabilityBlockEntity(
+        weekday = weekday, startMinute = start, endMinute = end, kind = AvailabilityKinds.FREE,
+    )
+
+    @Test fun respectsOccupiedOverlapAndManualBlock() {
+        val blocks = listOf(free(9 * 60, 13 * 60), AvailabilityBlockEntity(weekday = 1, startMinute = 10 * 60, endMinute = 11 * 60, kind = AvailabilityKinds.OCCUPIED))
+        val result = OfflinePlanner.plan(PlanningRequest(monday, PlanningHorizon.DAY, listOf(PlanningTask(1, "Tarea", 120, monday, null, Priority.HIGH)), blocks, manualBlocks = listOf(ManualPlanBlock("m", monday, 11 * 60, 12 * 60, "Bloqueo"))))
+        assertEquals(120, result.blocks.sumOf { it.endMinute - it.startMinute })
+        assertTrue(result.blocks.none { it.startMinute < 12 * 60 && it.endMinute > 10 * 60 })
+    }
+
+    @Test fun splitsLongTaskAcrossBreaksAndReportsParts() {
+        val result = OfflinePlanner.plan(PlanningRequest(monday, PlanningHorizon.DAY, listOf(PlanningTask(2, "Larga", 150, monday, null, Priority.MEDIUM, minimumChunkMinutes = 30)), listOf(free(9 * 60, 10 * 60), free(10 * 60 + 30, 12 * 60))))
+        assertEquals(2, result.blocks.size)
+        assertTrue(result.blocks.all { it.totalParts == 2 })
+        assertEquals(150, result.blocks.sumOf { it.endMinute - it.startMinute })
+    }
+
+    @Test fun midnightAvailabilityIsUsableOnBothCalendarDays() {
+        val result = OfflinePlanner.plan(PlanningRequest(monday, PlanningHorizon.WEEK, listOf(PlanningTask(3, "Nocturna", 60, monday.plusDays(1), null, Priority.LOW)), listOf(free(23 * 60, 60))))
+        assertTrue(result.blocks.any { it.date == monday && it.startMinute >= 23 * 60 })
+    }
+
+    @Test fun deadlineAndPriorityAreDeterministic() {
+        val tasks = listOf(
+            PlanningTask(4, "Urgente", 30, monday, null, Priority.HIGH),
+            PlanningTask(5, "Después", 30, monday.plusDays(2), null, Priority.LOW),
+        )
+        val request = PlanningRequest(monday, PlanningHorizon.WEEK, tasks, listOf(free(9 * 60, 11 * 60)))
+        val first = OfflinePlanner.plan(request)
+        assertEquals(4, first.blocks.first().taskId)
+        assertEquals(first, OfflinePlanner.plan(request))
+    }
+}

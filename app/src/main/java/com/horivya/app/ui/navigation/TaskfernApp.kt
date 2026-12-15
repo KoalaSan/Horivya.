@@ -68,6 +68,7 @@ import com.horivya.app.ui.settings.InsightsScreen
 import com.horivya.app.ui.settings.SettingsScreen
 import com.horivya.app.ui.settings.TemplatesScreen
 import com.horivya.app.ui.availability.AvailabilityScreen
+import com.horivya.app.ui.planning.PlanningScreen
 import com.horivya.app.ui.shopping.ShoppingHomeScreen
 import com.horivya.app.ui.shopping.ShoppingListScreen
 import com.horivya.app.ui.tasks.SearchScreen
@@ -107,6 +108,7 @@ private class NavControllerNavigator(
     override fun editRoutine(routineId: Long) = nav.navigate(Route.RoutineEditor(routineId)) { launchSingleTop = true }
     override fun openSettings() = nav.navigate(Route.Settings) { launchSingleTop = true }
     override fun openAvailability() = nav.navigate(Route.Availability) { launchSingleTop = true }
+    override fun openPlanning() = nav.navigate(Route.Planning) { launchSingleTop = true }
     override fun openBackup() = nav.navigate(Route.Backup) { launchSingleTop = true }
     override fun openTemplates() = nav.navigate(Route.Templates) { launchSingleTop = true }
     override fun openInsights() = nav.navigate(Route.Insights) { launchSingleTop = true }
@@ -238,6 +240,7 @@ private fun HorivyaNavHost(nav: NavHostController, navigator: AppNavigator) {
         composable<Route.RoutineEditor> { RoutineEditorScreen(navigator, it.toRoute<Route.RoutineEditor>().routineId) }
         composable<Route.Settings> { SettingsScreen(navigator) }
         composable<Route.Availability> { AvailabilityScreen(navigator) }
+        composable<Route.Planning> { PlanningScreen(navigator) }
         composable<Route.Backup> { BackupScreen(navigator) }
         composable<Route.Templates> { TemplatesScreen(navigator) }
         composable<Route.Insights> { InsightsScreen(navigator) }

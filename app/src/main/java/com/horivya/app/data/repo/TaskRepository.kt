@@ -130,6 +130,7 @@ class TaskRepository(
     }
 
     suspend fun get(id: Long): TaskEntity? = dao.get(id)
+    suspend fun openForPlanning(to: LocalDate): List<TaskEntity> = dao.openForPlanning(to)
     suspend fun getDetails(id: Long): TaskWithDetails? = dao.getDetails(id)
     suspend fun getList(id: Long): TaskListEntity? = dao.getList(id)
     suspend fun getLists(): List<TaskListEntity> = dao.getLists()

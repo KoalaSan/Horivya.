@@ -56,6 +56,9 @@ private const val DAY_TASK = "t.due_scope = 0"
 @Dao
 interface TaskDao {
 
+    @Query("SELECT * FROM tasks WHERE deleted_at IS NULL AND archived = 0 AND is_completed = 0 AND (due_date IS NULL OR due_date <= :to) ORDER BY priority DESC, due_date IS NULL, due_date, due_time IS NULL, due_time, id")
+    suspend fun openForPlanning(to: LocalDate): List<TaskEntity>
+
     // ---- Reads for screens -------------------------------------------------------------------------------------------
 
     @Query("$ROW_SELECT WHERE $OPEN ORDER BY t.pinned DESC, t.due_date IS NULL, t.due_date, t.due_time IS NULL, t.due_time, t.priority DESC, t.position, t.id")
