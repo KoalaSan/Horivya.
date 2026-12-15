@@ -192,7 +192,6 @@ class FocusViewModel(private val c: AppContainer, private val taskId: Long) : Vi
             val undo = c.tasks.complete(id)
             _finished.value = f.copy(taskCompleted = true)
             if (undo != null) {
-                c.gamification.recordFocusBonus(f.sessionId, id, taskCompleted = true, valid = true)
                 onDone(f.taskTitle)
             }
         }

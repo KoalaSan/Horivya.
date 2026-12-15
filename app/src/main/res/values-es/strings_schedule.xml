@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="schedule_study">Estudios</string>
+    <string name="schedule_day_off">Día libre</string>
+    <string name="schedule_explanation">Elige los días en que trabajas o estudias e indica el horario. Marca tus días libres para que el planificador pueda aprovechar los huecos.</string>
+    <string name="schedule_time_hint">Usa el formato de 24 horas, como 09:00 o 17:30.</string>
+    <string name="schedule_add">Guardar estos días</string>
+    <string name="schedule_configure">Trabajo, estudios y días libres</string>
+    <string name="schedule_date_off">Marcar una fecha como día libre</string>
+    <string name="schedule_move_conflict">Ese horario queda fuera de tu disponibilidad o coincide con un compromiso.</string>
+    <string name="planning_load_error">No se ha podido calcular el plan. Inténtalo de nuevo.</string>
+    <string name="google_calendar_title">Google Calendar</string>
+    <string name="google_calendar_info">El planificador evita los eventos de los calendarios visibles de Google que sincronizas en el móvil. Horivya solo lee los horarios necesarios.</string>
+    <string name="google_calendar_linked">Google Calendar conectado.</string>
+    <string name="google_calendar_unavailable">No se ha podido leer ningún calendario de Google. Revisa el permiso y la sincronización de calendarios de Android.</string>
+    <string name="google_calendar_connect">Conectar Google Calendar</string>
+    <string name="google_calendar_disconnect">Desconectar Google Calendar</string>
+    <string name="google_calendar_add">Añadir al calendario</string>
+    <string name="google_calendar_open_failed">No se ha podido abrir este evento en una aplicación de calendario.</string>
+    <string name="google_calendar_planning_error">No se ha podido leer Google Calendar. Revisa la conexión en Disponibilidad antes de planificar.</string>
+    <string name="gamification_periods">Hoy %1$d · Esta semana %2$d · Este mes %3$d</string>
+    <string name="update_open_releases">Abrir versiones en GitHub</string>
+    <string name="update_open_releases_description">Inicia sesión en GitHub para ver las descargas privadas.</string>
+    <string name="onboarding_with_ai">Continuar con Gemini</string>
+</resources>

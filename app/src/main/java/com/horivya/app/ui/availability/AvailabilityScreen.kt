@@ -60,13 +60,15 @@ import com.horivya.app.data.db.AvailabilityPreferencesEntity
 import com.horivya.app.domain.AvailabilityKinds
 import com.horivya.app.domain.AvailabilityLogic
 import com.horivya.app.ui.common.horivyaViewModel
+import com.horivya.app.ui.common.DatePickerSheet
+import com.horivya.app.ui.common.Formatters
 import com.horivya.app.ui.navigation.AppNavigator
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-private val DAYS = listOf(
+internal val DAYS = listOf(
     R.string.availability_monday, R.string.availability_tuesday, R.string.availability_wednesday,
     R.string.availability_thursday, R.string.availability_friday, R.string.availability_saturday, R.string.availability_sunday,
 )
@@ -78,6 +80,8 @@ class AvailabilityViewModel(private val c: AppContainer) : ViewModel() {
 
     init { viewModelScope.launch { preferences = c.availability.preferences() } }
     fun add(block: AvailabilityBlockEntity) = viewModelScope.launch { c.availability.add(block) }
+    val googleCalendar get() = c.googleCalendar
+    fun addSchedule(blocks: List<AvailabilityBlockEntity>) = viewModelScope.launch { c.availability.addAll(blocks) }
     fun update(block: AvailabilityBlockEntity) = viewModelScope.launch { c.availability.update(block) }
     fun delete(id: Long) = viewModelScope.launch { c.availability.delete(id) }
     fun savePreferences(value: AvailabilityPreferencesEntity) { preferences = value; viewModelScope.launch { c.availability.savePreferences(value) } }
@@ -90,12 +94,10 @@ fun AvailabilityScreen(nav: AppNavigator) {
     val vm = horivyaViewModel { c, _ -> AvailabilityViewModel(c) }
     val blocks by vm.blocks.collectAsState()
     var selectedDay by remember { mutableIntStateOf(LocalDate.now().dayOfWeek.value) }
-    var showSetup by remember { mutableStateOf(false) }
+    var showSchedule by remember { mutableStateOf(false) }
+    var showDayOff by remember { mutableStateOf(false) }
     var showAdd by remember { mutableStateOf(false) }
     var showPreferences by remember { mutableStateOf(false) }
-    LaunchedEffect(blocks.isEmpty(), vm.preferences.setupCompleted) {
-        if (blocks.isEmpty() && !vm.preferences.setupCompleted) showSetup = true
-    }
 
     Scaffold(topBar = {
         TopAppBar(
@@ -105,6 +107,21 @@ fun AvailabilityScreen(nav: AppNavigator) {
         )
     }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                FilledTonalButton(onClick = { showSchedule = !showSchedule }) {
+                    Text(stringResource(R.string.schedule_configure))
+                }
+                if (showSchedule) WeeklyScheduleEditor(vm::addSchedule)
+                TextButton(onClick = { showDayOff = true }) { Text(stringResource(R.string.schedule_date_off)) }
+            }
+            items(blocks.filter { it.date != null }, key = { "date-${it.id}" }) { block ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${Formatters.shortDate(checkNotNull(block.date))} · ${scheduleBlockLabel(block)}", Modifier.weight(1f))
+                    IconButton(onClick = { vm.delete(block.id) }) {
+                        Icon(Icons.Outlined.DeleteOutline, stringResource(R.string.availability_delete))
+                    }
+                }
+            }
             item {
                 Text(stringResource(R.string.availability_week), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
@@ -124,14 +141,20 @@ fun AvailabilityScreen(nav: AppNavigator) {
             }
             item {
                 val date = LocalDate.now().with(java.time.DayOfWeek.of(selectedDay))
-                val real = AvailabilityLogic.realAvailability(blocks.filter { it.date == null && it.weekday == selectedDay })
-                Text(stringResource(R.string.availability_real, real.sumOf { it.end - it.start }), style = MaterialTheme.typography.bodyMedium)
+                val real = AvailabilityLogic.planningAvailability(AvailabilityLogic.dayBlocks(blocks, date))
+                    .sumOf { (minOf(it.end, vm.preferences.preferredEndMinute) - maxOf(it.start, vm.preferences.preferredStartMinute)).coerceAtLeast(0) }
+                Text(stringResource(R.string.availability_real, real), style = MaterialTheme.typography.bodyMedium)
                 Text(stringResource(R.string.availability_offline), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             item { FilledTonalButton(onClick = { showAdd = true }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.availability_add_block)) } }
+            item { GoogleCalendarSettings(vm.googleCalendar) }
         }
     }
-    if (showSetup) SetupDialog(onDismiss = { showSetup = false; vm.savePreferences(vm.preferences.copy(setupCompleted = true)) }, onCreate = { vm.add(AvailabilityBlockEntity(weekday = selectedDay, startMinute = 540, endMinute = 1020, kind = AvailabilityKinds.FREE, category = "work")); vm.savePreferences(vm.preferences.copy(setupCompleted = true)); showSetup = false })
+    if (showDayOff) DatePickerSheet(
+        initial = LocalDate.now(), allowPast = false,
+        onPick = { vm.addSchedule(listOf(dayOffBlock(it.dayOfWeek.value, it))) },
+        onDismiss = { showDayOff = false },
+    )
     if (showAdd) AddBlockDialog(selectedDay, onDismiss = { showAdd = false }, onAdd = { vm.add(it); showAdd = false })
     if (showPreferences) PreferencesDialog(vm.preferences, onDismiss = { showPreferences = false }, onSave = { vm.savePreferences(it); showPreferences = false })
 }
@@ -154,20 +177,20 @@ fun AvailabilityScreen(nav: AppNavigator) {
         ) { _, amount -> dragStart = (dragStart + (amount.x / 4).toInt()).coerceIn(0, 1439) }
     }) { Column(Modifier.background(color).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Text(block.label.ifBlank { block.category }, style = MaterialTheme.typography.titleMedium); Text("${clock(block.startMinute)} – ${clock(block.endMinute)}${if (block.endMinute <= block.startMinute) " (+1)" else ""}") }
+            Text(scheduleBlockLabel(block), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             IconButton(onClick = onDuplicate) { Icon(Icons.Outlined.ContentCopy, stringResource(R.string.availability_duplicate)) }
             IconButton(onClick = onDelete) { Icon(Icons.Outlined.DeleteOutline, stringResource(R.string.availability_delete)) }
         }
         Text(stringResource(R.string.availability_duration), style = MaterialTheme.typography.labelMedium)
-        Slider(value = duration(block).toFloat(), onValueChange = { onUpdate(block.copy(endMinute = (block.startMinute + it.toInt()).let { v -> if (v >= 1440) v - 1440 else v })) }, valueRange = 15f..720f, modifier = Modifier.fillMaxWidth())
+        if (block.category != "day_off") {
+            Slider(value = duration(block).toFloat(), onValueChange = { onUpdate(block.copy(endMinute = (block.startMinute + it.toInt()).let { v -> if (v > 1440) v - 1440 else v })) }, valueRange = 1f..1440f, modifier = Modifier.fillMaxWidth())
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Text(stringResource(R.string.availability_energy, block.energy)); Text(stringResource(R.string.availability_focus, block.concentration)) }
     } }
 }
 
 private fun duration(block: AvailabilityBlockEntity): Int = if (block.endMinute > block.startMinute) block.endMinute - block.startMinute else 1440 - block.startMinute + block.endMinute
 private fun clock(minutes: Int) = "%02d:%02d".format(minutes / 60, minutes % 60)
-
-@Composable private fun SetupDialog(onDismiss: () -> Unit, onCreate: () -> Unit) { AlertDialog(onDismissRequest = onDismiss, icon = { Icon(Icons.Outlined.Info, null) }, title = { Text(stringResource(R.string.availability_setup_title)) }, text = { Text(stringResource(R.string.availability_setup_text)) }, confirmButton = { Button(onClick = onCreate) { Text(stringResource(R.string.availability_setup_start)) } }, dismissButton = { OutlinedButton(onClick = onDismiss) { Text(stringResource(R.string.availability_skip)) } }) }
 
 @Composable private fun AddBlockDialog(day: Int, onDismiss: () -> Unit, onAdd: (AvailabilityBlockEntity) -> Unit) {
     var label by remember { mutableStateOf("") }; var kind by remember { mutableStateOf(AvailabilityKinds.FREE) }; var category by remember { mutableStateOf("other") }; var start by remember { mutableStateOf("09:00") }; var end by remember { mutableStateOf("10:00") }; var date by remember { mutableStateOf("") }; var rotation by remember { mutableStateOf("") }

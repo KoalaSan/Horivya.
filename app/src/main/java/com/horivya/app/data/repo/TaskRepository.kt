@@ -291,6 +291,7 @@ class TaskRepository(
             val today = today()
             val subtasksBefore = dao.subtasks(id)
             val rule = task.recurrence
+            gamification?.recordTaskCompletion(task, time)
             if (rule == null) {
                 dao.update(task.copy(isCompleted = true, completedAt = time, updatedAt = time, snoozeUntil = null, pinned = false))
                 return@withTransaction CompletionUndo(task, null, null, subtasksBefore)
@@ -336,7 +337,6 @@ class TaskRepository(
             }
         }
         if (undo != null) events.tasksChanged(listOfNotNull(id, undo.snapshotId))
-        if (undo != null) gamification?.recordTaskCompletion(undo.before, now())
         return undo
     }
 

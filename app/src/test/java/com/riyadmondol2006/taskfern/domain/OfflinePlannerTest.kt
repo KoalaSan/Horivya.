@@ -44,4 +44,22 @@ class OfflinePlannerTest {
         assertEquals(4, first.blocks.first().taskId)
         assertEquals(first, OfflinePlanner.plan(request))
     }
+
+    @Test fun workStudyAndCalendarCommitmentsLeaveOnlyActualGaps() {
+        val work = free(480, 720).copy(kind = AvailabilityKinds.OCCUPIED, category = "work")
+        val study = work.copy(startMinute = 840, endMinute = 1080, category = "study")
+        val calendar = ManualPlanBlock("google", monday, 750, 810, "Calendar")
+        val request = PlanningRequest(monday, PlanningHorizon.DAY, emptyList(), listOf(work, study), manualBlocks = listOf(calendar))
+        assertEquals(60, OfflinePlanner.plan(request).capacityMinutes)
+        val dayOff = free(0, 1440).copy(date = monday, category = "day_off")
+        assertEquals(540, OfflinePlanner.plan(request.copy(availability = listOf(work, study, dayOff))).capacityMinutes)
+    }
+
+    @Test fun overnightStudyBlocksTheMorningAndOverlappingFreeTimeIsCountedOnce() {
+        val study = free(22 * 60, 10 * 60).copy(kind = AvailabilityKinds.OCCUPIED, category = "study")
+        val tuesday = monday.plusDays(1)
+        val request = PlanningRequest(tuesday, PlanningHorizon.DAY, emptyList(),
+            listOf(study, free(480, 660, 2), free(630, 720, 2)))
+        assertEquals(120, OfflinePlanner.plan(request).capacityMinutes)
+    }
 }

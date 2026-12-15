@@ -5,7 +5,6 @@ import com.horivya.app.data.repo.ItemInput
 import com.horivya.app.data.repo.TaskDraft
 import com.horivya.app.domain.LocalPlanningGateway
 import com.horivya.app.domain.PlanningHorizon
-import com.horivya.app.domain.PlanningRequest
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 
@@ -44,9 +43,8 @@ class AiActionExecutor(private val app: AppContainer) {
             "plan_tasks" -> {
                 val days = request.args.optInt("days", 1).coerceIn(1, 31)
                 val start = LocalDate.now()
-                val tasks = app.tasks.openForPlanning(start.plusDays(days.toLong() - 1))
-                val availability = app.availability.allBlocks()
-                val result = LocalPlanningGateway().preview(PlanningRequest(start, when { days <= 1 -> PlanningHorizon.DAY; days <= 7 -> PlanningHorizon.WEEK; else -> PlanningHorizon.MONTH }, tasks.map { com.horivya.app.domain.PlanningTask.from(it) }, availability, app.availability.preferences()))
+                val horizon = when { days <= 1 -> PlanningHorizon.DAY; days <= 7 -> PlanningHorizon.WEEK; else -> PlanningHorizon.MONTH }
+                val result = LocalPlanningGateway().preview(app.planningRequest(start, horizon))
                 AiActionResult("PLAN_PREVIEW:${result.blocks.size}:${result.unplanned.size}:${result.capacityMinutes}")
             }
             "list_routines" -> AiActionResult("ROUTINES:" + app.routines.getRoutines().take(20).joinToString("; ") { "${it.id}:${it.name}" })

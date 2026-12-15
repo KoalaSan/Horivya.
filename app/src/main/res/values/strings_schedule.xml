@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="schedule_study">Study</string>
+    <string name="schedule_day_off">Day off</string>
+    <string name="schedule_explanation">Choose the days you work or study and enter your hours. Mark days off so the planner can fill the available time.</string>
+    <string name="schedule_time_hint">Use 24-hour time, such as 09:00 or 17:30.</string>
+    <string name="schedule_add">Save these days</string>
+    <string name="schedule_configure">Work, study and days off</string>
+    <string name="schedule_date_off">Mark a date as a day off</string>
+    <string name="schedule_move_conflict">This time falls outside your availability or overlaps a commitment.</string>
+    <string name="planning_load_error">The plan could not be calculated. Try again.</string>
+    <string name="google_calendar_title">Google Calendar</string>
+    <string name="google_calendar_info">Keep planning clear of events in visible Google calendars synced to this phone. Horivya reads only the times it needs.</string>
+    <string name="google_calendar_linked">Google Calendar connected.</string>
+    <string name="google_calendar_unavailable">No Google calendar could be read. Check the calendar permission and Android calendar sync.</string>
+    <string name="google_calendar_connect">Connect Google Calendar</string>
+    <string name="google_calendar_disconnect">Disconnect Google Calendar</string>
+    <string name="google_calendar_add">Add to calendar</string>
+    <string name="google_calendar_open_failed">A calendar app could not open this event.</string>
+    <string name="google_calendar_planning_error">Google Calendar could not be read. Check the link in Availability before planning.</string>
+    <string name="gamification_periods">Today %1$d · This week %2$d · This month %3$d</string>
+    <string name="update_open_releases">Open releases on GitHub</string>
+    <string name="update_open_releases_description">Sign in on GitHub to see private downloads.</string>
+    <string name="onboarding_with_ai">Continue with Gemini</string>
+</resources>

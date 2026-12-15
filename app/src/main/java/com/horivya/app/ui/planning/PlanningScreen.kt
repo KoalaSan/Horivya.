@@ -32,16 +32,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.horivya.app.AppContainer
 import com.horivya.app.R
+import com.horivya.app.calendar.openCalendarDraft
+import com.horivya.app.domain.OfflinePlanner
 import com.horivya.app.domain.LocalPlanningGateway
 import com.horivya.app.domain.PlannedBlock
 import com.horivya.app.domain.PlanningHorizon
 import com.horivya.app.domain.PlanningResult
-import com.horivya.app.domain.PlanningTask
 import com.horivya.app.domain.PlanningRequest
 import com.horivya.app.ui.common.Formatters
 import com.horivya.app.ui.common.horivyaViewModel
 import com.horivya.app.ui.navigation.AppNavigator
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import java.time.LocalDate
 
 class PlanningViewModel(private val c: AppContainer) : ViewModel() {
@@ -52,30 +55,51 @@ class PlanningViewModel(private val c: AppContainer) : ViewModel() {
     var confirmed by mutableStateOf(false)
         private set
     private var beforeEdit: PlanningResult? = null
+    private var request: PlanningRequest? = null
+    private var generation: Job? = null
+    var error by mutableStateOf<Int?>(null)
+        private set
     private val gateway = LocalPlanningGateway()
 
     fun selectHorizon(value: PlanningHorizon) { horizon = value; generate() }
 
-    fun generate() = viewModelScope.launch {
-        val start = LocalDate.now()
-        val end = start.plusDays(horizon.days.toLong() - 1)
-        val tasks = c.tasks.openForPlanning(end).map(PlanningTask::from)
-        result = gateway.preview(PlanningRequest(start, horizon, tasks, c.availability.allBlocks(), c.availability.preferences()))
+    fun generate() {
+        generation?.cancel()
+        result = null
+        request = null
+        error = null
         confirmed = false
         beforeEdit = null
+        generation = viewModelScope.launch {
+            try {
+                val input = c.planningRequest(LocalDate.now(), horizon)
+                request = input
+                result = gateway.preview(input)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                error = if (c.googleCalendar.enabled) R.string.google_calendar_planning_error else R.string.planning_load_error
+            }
+        }
     }
 
     fun shift(block: PlannedBlock, minutes: Int) {
         val current = result ?: return
-        beforeEdit = current
-        val changed = current.blocks.map {
-            if (it === block) it.copy(startMinute = (it.startMinute + minutes).coerceIn(0, 1439), endMinute = (it.endMinute + minutes).coerceIn(1, 1440)) else it
+        val input = request ?: return
+        val moved = block.copy(startMinute = block.startMinute + minutes, endMinute = block.endMinute + minutes)
+        if (!OfflinePlanner.canMove(moved, current.blocks.filterNot { it === block }, input)) {
+            error = R.string.schedule_move_conflict
+            return
         }
+        error = null
+        beforeEdit = current
+        val changed = current.blocks.map { if (it === block) moved else it }
         result = current.copy(blocks = changed)
         confirmed = false
     }
 
     fun confirm() { confirmed = true }
+    fun calendarDraftFailed() { error = R.string.google_calendar_open_failed }
     fun undo() { result = beforeEdit ?: result; beforeEdit = null; confirmed = false }
 }
 
@@ -100,6 +124,7 @@ fun PlanningScreen(nav: AppNavigator) {
                 }
             }
             item { Button(onClick = vm::generate, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.planning_generate)) } }
+            vm.error?.let { error -> item { Text(stringResource(error), color = MaterialTheme.colorScheme.error) } }
             result?.let { plan ->
                 item {
                     Text(stringResource(R.string.planning_preview), style = MaterialTheme.typography.titleLarge)
@@ -115,6 +140,9 @@ fun PlanningScreen(nav: AppNavigator) {
                             OutlinedButton(onClick = { vm.shift(block, -15) }) { Text("−15") }
                             OutlinedButton(onClick = { vm.shift(block, 15) }) { Text("+15") }
                         }
+                        if (vm.confirmed) OutlinedButton(onClick = {
+                            if (!openCalendarDraft(context, block)) vm.calendarDraftFailed()
+                        }) { Text(stringResource(R.string.google_calendar_add)) }
                     } }
                 }
                 if (plan.unplanned.isNotEmpty()) item { Text(stringResource(R.string.planning_no_time), color = MaterialTheme.colorScheme.error) }

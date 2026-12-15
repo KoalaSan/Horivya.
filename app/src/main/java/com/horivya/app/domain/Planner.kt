@@ -93,8 +93,8 @@ object OfflinePlanner {
                 .map { PlanningConflict(date, "${it.first.label} / ${it.second.label}", it.second.startMinute, it.first.endMinute) }
         }
         val slots = dates.flatMap { date ->
-            val dayBlocks = AvailabilityLogic.effectiveBlocks(request.availability, date)
-            AvailabilityLogic.realAvailability(dayBlocks).map { interval ->
+            val dayBlocks = AvailabilityLogic.dayBlocks(request.availability, date)
+            AvailabilityLogic.planningAvailability(dayBlocks).map { interval ->
                 val overlap = request.manualBlocks.filter { it.date == date }.fold(listOf(interval.start until interval.end)) { pieces, manual ->
                     pieces.flatMap { p -> subtract(p, manual.startMinute, manual.endMinute) }
                 }
@@ -119,11 +119,11 @@ object OfflinePlanner {
                 .sortedWith(compareBy<Slot> { if (task.dueDate == null) 0 else if (it.date == task.dueDate) 0 else 1 }.thenByDescending { it.energy + it.focus }.thenBy { it.date }.thenBy { it.start })
             for (slot in eligible) {
                 if (remaining <= 0) break
-                val max = slot.end - slot.start
+                val deadline = task.dueTime?.takeIf { task.dueDate == slot.date }?.toSecondOfDay()?.div(60) ?: 1440
+                val max = minOf(slot.end, deadline) - slot.start
+                if (max <= 0) continue
                 val chunk = if (task.splittable) minOf(remaining, max) else remaining.takeIf { it <= max } ?: 0
                 if (chunk < task.minimumChunkMinutes && remaining > chunk) continue
-                val dueTimeOk = task.dueDate != slot.date || task.dueTime == null || slot.start + chunk <= task.dueTime.toSecondOfDay() / 60
-                if (!dueTimeOk) continue
                 val start = slot.start
                 slot.start += chunk + request.preferences.minimumBreakMinutes
                 remaining -= chunk
@@ -146,5 +146,20 @@ object OfflinePlanner {
             if (range.first < start) add(range.first until minOf(start, range.last + 1))
             if (end < range.last + 1) add(maxOf(end, range.first)..range.last)
         }
+    }
+
+    fun canMove(block: PlannedBlock, existing: List<PlannedBlock>, request: PlanningRequest): Boolean {
+        val from = block.startMinute
+        val to = block.endMinute
+        val preferences = request.preferences
+        if (from < preferences.preferredStartMinute || to > preferences.preferredEndMinute || from >= to) return false
+        val task = request.tasks.firstOrNull { it.id == block.taskId } ?: return false
+        val deadline = task.dueTime
+        if (task.dueDate == block.date && deadline != null && to > deadline.toSecondOfDay() / 60) return false
+        if (request.manualBlocks.any { it.date == block.date && from < it.endMinute && it.startMinute < to }) return false
+        val rest = preferences.minimumBreakMinutes
+        if (existing.any { it.date == block.date && from < it.endMinute + rest && it.startMinute < to + rest }) return false
+        return AvailabilityLogic.planningAvailability(AvailabilityLogic.dayBlocks(request.availability, block.date))
+            .any { from >= it.start && to <= it.end }
     }
 }

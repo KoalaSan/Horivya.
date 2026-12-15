@@ -53,12 +53,16 @@ import com.horivya.app.ai.GeminiGateway
 import com.horivya.app.ai.GeminiModel
 import com.horivya.app.ai.GeminiResult
 import com.horivya.app.ai.GeminiSecureStore
-import com.horivya.app.data.db.AvailabilityBlockEntity
-import com.horivya.app.data.db.AvailabilityPreferencesEntity
 import com.horivya.app.data.prefs.Accent
 import com.horivya.app.data.prefs.Settings
 import com.horivya.app.data.prefs.ThemeMode
-import com.horivya.app.domain.AvailabilityKinds
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.FlowRow
+import com.horivya.app.ui.availability.WeeklyScheduleEditor
+import com.horivya.app.ui.availability.GoogleCalendarSettings
+import com.horivya.app.ui.availability.DAYS
+import com.horivya.app.ui.availability.scheduleBlockLabel
 import com.horivya.app.ui.common.applyAppLanguage
 import kotlinx.coroutines.launch
 
@@ -70,11 +74,11 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
     val app = context.applicationContext as HorivyaApp
     val scope = rememberCoroutineScope()
     var step by remember(initial.onboardingStep) { mutableIntStateOf(initial.onboardingStep.coerceIn(0, LAST_STEP)) }
-    var name by remember { mutableStateOf(initial.userName) }
-    var goals by remember { mutableStateOf(initial.personalGoals) }
-    var language by remember { mutableStateOf(initial.preferredLanguage) }
-    var theme by remember { mutableStateOf(initial.themeMode) }
-    var accent by remember { mutableStateOf(initial.accent) }
+    var name by rememberSaveable { mutableStateOf(initial.userName) }
+    var goals by rememberSaveable { mutableStateOf(initial.personalGoals) }
+    var language by rememberSaveable { mutableStateOf(initial.preferredLanguage) }
+    var theme by rememberSaveable { mutableStateOf(initial.themeMode) }
+    var accent by rememberSaveable { mutableStateOf(initial.accent) }
     var energy by remember { mutableIntStateOf(3) }
     var rest by remember { mutableIntStateOf(15) }
     var apiKey by remember { mutableStateOf("") }
@@ -83,6 +87,7 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
     var geminiMessage by remember { mutableStateOf<String?>(null) }
     var geminiBusy by remember { mutableStateOf(false) }
     val secure = remember { GeminiSecureStore(context) }
+    var hasGeminiKey by remember { mutableStateOf(!secure.read().isNullOrBlank()) }
     val gateway = remember { GeminiGateway(secure) }
     val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -91,12 +96,12 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
             app.container.settings.setUserName(name)
             app.container.settings.setPersonalGoals(goals)
             app.container.settings.setPreferredLanguage(language)
-            applyAppLanguage(context, language)
             app.container.settings.setThemeMode(theme)
             app.container.settings.setAccent(accent)
             app.container.settings.setOnboardingStep(next)
+            step = next
+            applyAppLanguage(context, language)
         }
-        step = next
     }
 
     Scaffold { padding ->
@@ -109,13 +114,73 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
                 Column(Modifier.fillMaxWidth()) {
                     when (current) {
                         0 -> WelcomeStep()
-                        1 -> BasicsStep(name, { name = it }, language, { language = it; applyAppLanguage(context, it) }, theme, { theme = it }, accent, { accent = it })
+                        1 -> BasicsStep(name, { name = it }, language, { language = it }, theme, { theme = it }, accent, { accent = it })
                         2 -> GoalsStep(goals, { goals = it })
                         3 -> ScheduleStep(app, onCreated = { saveProgress(4) })
-                        4 -> PreferencesStep(energy, { energy = it }, rest, { rest = it }, onSave = { scope.launch { app.container.availability.savePreferences(AvailabilityPreferencesEntity(setupCompleted = true, minimumBreakMinutes = rest)); saveProgress(5) } })
-                        5 -> GeminiStep(apiKey, { apiKey = it }, model, { model = it }, models, geminiBusy, geminiMessage, onSaveKey = { secure.save(apiKey); geminiMessage = context.getString(R.string.onboarding_key_saved) }, onModels = { geminiBusy = true; scope.launch { when (val result = gateway.models()) { is GeminiResult.Ok -> { models = result.value; if (model.isBlank()) model = result.value.firstOrNull()?.name.orEmpty(); geminiMessage = context.getString(R.string.onboarding_models_found, result.value.size) }; is GeminiResult.Error -> geminiMessage = result.message }; geminiBusy = false } }, onTest = { geminiBusy = true; scope.launch { when (val result = gateway.test(model, language)) { is GeminiResult.Ok -> geminiMessage = context.getString(R.string.onboarding_connection_ok); is GeminiResult.Error -> geminiMessage = if (result.quota) context.getString(R.string.onboarding_quota_limit) else result.message }; geminiBusy = false } }, onSkip = { scope.launch { app.container.settings.setGeminiEnabled(false); saveProgress(6) } })
+                        4 -> PreferencesStep(energy, { energy = it }, rest, { rest = it }, onSave = {
+                            scope.launch {
+                                val previous = app.container.availability.preferences()
+                                app.container.availability.savePreferences(previous.copy(setupCompleted = true, minimumBreakMinutes = rest))
+                                saveProgress(5)
+                            }
+                        })
+                        5 -> {
+                            GeminiStep(
+                                apiKey, { apiKey = it }, model, { model = it }, models, geminiBusy, geminiMessage,
+                                hasGeminiKey = hasGeminiKey,
+                                onSaveKey = {
+                                    secure.save(apiKey.trim())
+                                    hasGeminiKey = true
+                                    apiKey = ""
+                                    geminiMessage = context.getString(R.string.onboarding_key_saved)
+                                },
+                                onModels = {
+                                    geminiBusy = true
+                                    scope.launch {
+                                        when (val result = gateway.models()) {
+                                            is GeminiResult.Ok -> {
+                                                models = result.value
+                                                if (models.none { it.name == model }) model = models.firstOrNull()?.name.orEmpty()
+                                                geminiMessage = context.getString(R.string.onboarding_models_found, models.size)
+                                            }
+                                            is GeminiResult.Error -> geminiMessage = result.message
+                                        }
+                                        geminiBusy = false
+                                    }
+                                },
+                                onTest = {
+                                    geminiBusy = true
+                                    scope.launch {
+                                        geminiMessage = when (val result = gateway.test(model, language)) {
+                                            is GeminiResult.Ok -> context.getString(R.string.onboarding_connection_ok)
+                                            is GeminiResult.Error -> if (result.quota) context.getString(R.string.onboarding_quota_limit) else result.message
+                                        }
+                                        geminiBusy = false
+                                    }
+                                },
+                                onSkip = {
+                                    scope.launch {
+                                        model = ""
+                                        app.container.settings.setGeminiModel("")
+                                        app.container.settings.setGeminiEnabled(false)
+                                        saveProgress(6)
+                                    }
+                                },
+                            )
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        app.container.settings.setGeminiModel(model)
+                                        app.container.settings.setGeminiEnabled(true)
+                                        saveProgress(6)
+                                    }
+                                },
+                                enabled = model.isNotBlank() && hasGeminiKey && !geminiBusy,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text(stringResource(R.string.onboarding_with_ai)) }
+                        }
                         6 -> PermissionsStep(onRequest = { if (Build.VERSION.SDK_INT >= 33) notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }, onContinue = { saveProgress(7) })
-                        else -> SummaryStep(name, goals, model, onFinish = { scope.launch { app.container.settings.setGeminiModel(model); app.container.settings.setGeminiEnabled(model.isNotBlank()); app.container.settings.setOnboardingDone(true); app.container.settings.setOnboardingStep(7); onFinished() } })
+                        else -> SummaryStep(name, goals, model, onFinish = { scope.launch { app.container.settings.setOnboardingDone(true); onFinished() } })
                     }
                 }
             }
@@ -123,7 +188,6 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
             if (step != 0 && step != 3 && step != 5 && step != 6 && step != LAST_STEP) OutlinedButton(onClick = { saveProgress(step - 1) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_back)) }
             if (step == 0) Button(onClick = { saveProgress(1) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_start)) }
             if (step in listOf(1, 2)) Button(onClick = { saveProgress(step + 1) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_continue)) }
-            if (step == 3) TextButton(onClick = { saveProgress(4) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_later)) }
             Spacer(Modifier.height(28.dp))
         }
     }
@@ -165,7 +229,7 @@ private fun BasicsStep(
     }
     Spacer(Modifier.height(16.dp))
     Text(stringResource(R.string.onboarding_colour))
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Accent.entries.forEach { value ->
             FilterChip(accent == value, { onAccent(value) }, label = { Text(stringResource(accentResource(value))) })
         }
@@ -182,11 +246,32 @@ private fun accentResource(accent: Accent): Int = when (accent) {
 
 @Composable private fun GoalsStep(goals: String, onGoals: (String) -> Unit) { Text(stringResource(R.string.onboarding_goals_title), style = MaterialTheme.typography.headlineSmall); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.onboarding_goals_text)); Spacer(Modifier.height(12.dp)); OutlinedTextField(goals, onGoals, label = { Text(stringResource(R.string.onboarding_goals_label)) }, placeholder = { Text(stringResource(R.string.onboarding_goals_hint)) }, modifier = Modifier.fillMaxWidth().height(150.dp)) }
 
-@Composable private fun ScheduleStep(app: HorivyaApp, onCreated: () -> Unit) { val context = LocalContext.current; var created by remember { mutableStateOf(false) }; Text(stringResource(R.string.onboarding_week_title), style = MaterialTheme.typography.headlineSmall); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.onboarding_week_text)); Spacer(Modifier.height(12.dp)); Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) { Text(stringResource(R.string.onboarding_recommended), style = MaterialTheme.typography.titleMedium); Text(stringResource(R.string.onboarding_work_schedule)); Text(stringResource(R.string.onboarding_sleep_schedule), color = MaterialTheme.colorScheme.onSurfaceVariant) } }; Spacer(Modifier.height(12.dp)); Button(onClick = { if (!created) { (1..5).forEach { day -> app.container.appScope.launch { app.container.availability.add(AvailabilityBlockEntity(weekday = day, startMinute = 540, endMinute = 1020, kind = AvailabilityKinds.FREE, category = "work", label = context.getString(R.string.onboarding_work_category))) } }; created = true }; onCreated() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(if (created) R.string.onboarding_saved_schedule else R.string.onboarding_use_schedule)) }; OutlinedButton(onClick = onCreated, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_no_schedule)) } }
+@Composable
+private fun ScheduleStep(app: HorivyaApp, onCreated: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val repository = app.container.availability
+    val blocks by remember(repository) { repository.observeBlocks() }.collectAsState(emptyList())
+    Text(stringResource(R.string.onboarding_week_title), style = MaterialTheme.typography.headlineSmall)
+    Spacer(Modifier.height(8.dp))
+    WeeklyScheduleEditor { newBlocks -> scope.launch { repository.addAll(newBlocks) } }
+    blocks.filter { it.date == null && it.category in setOf("work", "study", "day_off") }.forEach { block ->
+        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            Text("${stringResource(DAYS[block.weekday - 1])} · ${scheduleBlockLabel(block)}", Modifier.weight(1f))
+            TextButton(onClick = { scope.launch { repository.delete(block.id) } }) {
+                Text(stringResource(R.string.availability_delete))
+            }
+        }
+    }
+    HorizontalDivider(Modifier.padding(vertical = 12.dp))
+    GoogleCalendarSettings(app.container.googleCalendar)
+    Button(onClick = onCreated, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.onboarding_continue))
+    }
+}
 
 @Composable private fun PreferencesStep(energy: Int, onEnergy: (Int) -> Unit, rest: Int, onRest: (Int) -> Unit, onSave: () -> Unit) { Text(stringResource(R.string.onboarding_preferences_title), style = MaterialTheme.typography.headlineSmall); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.onboarding_preferences_text)); Text(stringResource(R.string.onboarding_energy, energy)); Slider(energy.toFloat(), { onEnergy(it.toInt().coerceIn(1, 5)) }, valueRange = 1f..5f, steps = 3); Text(stringResource(R.string.onboarding_minimum_break, rest)); Slider(rest.toFloat(), { onRest(it.toInt()) }, valueRange = 0f..60f, steps = 11); Button(onClick = onSave, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_save_preferences)) } }
 
-@Composable private fun GeminiStep(apiKey: String, onKey: (String) -> Unit, model: String, onModel: (String) -> Unit, models: List<GeminiModel>, busy: Boolean, message: String?, onSaveKey: () -> Unit, onModels: () -> Unit, onTest: () -> Unit, onSkip: () -> Unit) { val context = LocalContext.current; Text(stringResource(R.string.onboarding_gemini_title), style = MaterialTheme.typography.headlineSmall); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.onboarding_gemini_text)); TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey"))) }) { Text(stringResource(R.string.onboarding_gemini_link)) }; OutlinedTextField(apiKey, onKey, label = { Text(stringResource(R.string.onboarding_api_key)) }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true); Button(onClick = onSaveKey, enabled = apiKey.isNotBlank() && !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_save_securely)) }; Button(onClick = onModels, enabled = apiKey.isNotBlank() && !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_detect_models)) }; if (models.isNotEmpty()) { Text(stringResource(R.string.onboarding_model)); models.forEach { item -> FilterChip(model == item.name, { onModel(item.name) }, label = { Text(item.displayName) }) }; Button(onClick = onTest, enabled = model.isNotBlank() && !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_test_connection)) } }; if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp)); if (message != null) Text(message, color = if (message == stringResource(R.string.onboarding_connection_ok)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant); HorizontalDivider(Modifier.padding(vertical = 12.dp)); OutlinedButton(onClick = onSkip, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_without_ai)) } }
+@Composable private fun GeminiStep(apiKey: String, onKey: (String) -> Unit, model: String, onModel: (String) -> Unit, models: List<GeminiModel>, busy: Boolean, message: String?, hasGeminiKey: Boolean, onSaveKey: () -> Unit, onModels: () -> Unit, onTest: () -> Unit, onSkip: () -> Unit) { val context = LocalContext.current; Text(stringResource(R.string.onboarding_gemini_title), style = MaterialTheme.typography.headlineSmall); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.onboarding_gemini_text)); TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey"))) }) { Text(stringResource(R.string.onboarding_gemini_link)) }; OutlinedTextField(apiKey, onKey, label = { Text(stringResource(R.string.onboarding_api_key)) }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true); Button(onClick = onSaveKey, enabled = apiKey.isNotBlank() && !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_save_securely)) }; Button(onClick = onModels, enabled = hasGeminiKey && !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_detect_models)) }; if (models.isNotEmpty()) { Text(stringResource(R.string.onboarding_model)); models.forEach { item -> FilterChip(model == item.name, { onModel(item.name) }, label = { Text(item.displayName) }) }; Button(onClick = onTest, enabled = model.isNotBlank() && !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_test_connection)) } }; if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp)); if (message != null) Text(message, color = if (message == stringResource(R.string.onboarding_connection_ok)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant); HorizontalDivider(Modifier.padding(vertical = 12.dp)); OutlinedButton(onClick = onSkip, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_without_ai)) } }
 
 @Composable private fun PermissionsStep(onRequest: () -> Unit, onContinue: () -> Unit) { Text(stringResource(R.string.onboarding_permissions_title), style = MaterialTheme.typography.headlineSmall); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.onboarding_permissions_text)); Spacer(Modifier.height(12.dp)); Button(onClick = onRequest, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_allow_notifications)) }; OutlinedButton(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_continue)) } }
 

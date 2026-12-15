@@ -70,6 +70,11 @@ interface TaskDao {
     @Query("$ROW_SELECT WHERE $OPEN AND $NOT_PAUSED AND $DAY_TASK AND t.due_date BETWEEN :from AND :to ORDER BY t.due_date, t.due_time IS NULL, t.due_time, t.priority DESC, t.position, t.id")
     fun observeDueBetween(from: LocalDate, to: LocalDate): Flow<List<TaskRow>>
 
+    @Query("""
+        SELECT COUNT(*) FROM tasks t WHERE $LIVE AND $NOT_PAUSED AND t.due_date BETWEEN :from AND :to
+    """)
+    fun observeWeeklyGoal(from: LocalDate, to: LocalDate): Flow<Int>
+
     @Query("$ROW_SELECT WHERE $LIVE AND t.is_completed = 1 AND t.completed_at >= :since ORDER BY t.completed_at DESC")
     fun observeCompletedSince(since: Long): Flow<List<TaskRow>>
 
@@ -266,6 +271,9 @@ interface TaskDao {
 
     @Query("DELETE FROM occurrence_log WHERE id = :id")
     suspend fun deleteLog(id: Long)
+
+    @Query("SELECT EXISTS(SELECT 1 FROM occurrence_log WHERE task_id = :taskId AND occurrence_date = :date AND action = 'completed' AND at >= :since)")
+    suspend fun occurrenceCompletedSince(taskId: Long, date: LocalDate, since: Long): Boolean
 
     @Query("SELECT * FROM occurrence_log WHERE task_id = :taskId ORDER BY at DESC LIMIT 60")
     fun observeLog(taskId: Long): Flow<List<OccurrenceLogEntity>>

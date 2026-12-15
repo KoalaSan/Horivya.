@@ -13,6 +13,9 @@ import java.time.LocalDate
 
 @Dao
 interface AvailabilityDao {
+    @Insert
+    suspend fun insertBlocks(blocks: List<AvailabilityBlockEntity>)
+
     @Query("SELECT * FROM availability_blocks WHERE enabled = 1 ORDER BY weekday, start_minute, id")
     fun observeBlocks(): Flow<List<AvailabilityBlockEntity>>
 
@@ -308,6 +311,13 @@ interface TemplateDao {
 
 @Dao
 interface FocusDao {
+    @Query("""
+        SELECT EXISTS(SELECT 1 FROM focus_sessions
+        WHERE task_id = :taskId AND occurrence_date IS :occurrence AND started_at <= :at
+        AND completed = 1 AND planned_minutes > 0 AND focused_seconds >= planned_minutes * 60)
+    """)
+    suspend fun hasValidSession(taskId: Long, occurrence: LocalDate?, at: Long): Boolean
+
     @Insert
     suspend fun insert(session: FocusSessionEntity): Long
 

@@ -16,13 +16,39 @@ data class AvailabilityConflict(val first: AvailabilityBlockEntity, val second: 
 object AvailabilityLogic {
     fun effectiveBlocks(all: List<AvailabilityBlockEntity>, date: LocalDate): List<AvailabilityBlockEntity> {
         val exceptions = all.filter { it.enabled && it.date == date }
-        return if (exceptions.isNotEmpty()) exceptions else all.filter { it.enabled && it.date == null && it.weekday == date.dayOfWeek.value }
+        val recurring = all.filter { it.enabled && it.date == null && it.weekday == date.dayOfWeek.value }
+        return when {
+            exceptions.any { it.category == "day_off" } ->
+                exceptions + recurring.filterNot { it.category == "work" || it.category == "study" }
+            exceptions.isNotEmpty() -> exceptions
+            recurring.any { it.category == "day_off" } ->
+                recurring.filterNot { it.category == "work" || it.category == "study" }
+            else -> recurring
+        }
+    }
+
+    fun dayBlocks(all: List<AvailabilityBlockEntity>, date: LocalDate): List<AvailabilityBlockEntity> {
+        val today = effectiveBlocks(all, date).map {
+            if (it.endMinute < it.startMinute) it.copy(endMinute = 1440) else it
+        }
+        val overnight = effectiveBlocks(all, date.minusDays(1))
+            .filter { it.endMinute in 1 until it.startMinute }
+            .map { it.copy(startMinute = 0) }
+        return today + overnight
+    }
+
+    fun planningAvailability(blocks: List<AvailabilityBlockEntity>): List<AvailabilityInterval> {
+        val hasOpenBlock = blocks.any { it.kind == AvailabilityKinds.FREE || it.kind == AvailabilityKinds.FLEXIBLE }
+        return realAvailability(if (hasOpenBlock) blocks else blocks + AvailabilityBlockEntity(
+            id = -1, weekday = 1, startMinute = 0, endMinute = 1440,
+        ))
     }
 
     fun intervals(block: AvailabilityBlockEntity): List<AvailabilityInterval> {
         val start = block.startMinute.coerceIn(0, 1439)
         val end = block.endMinute.coerceIn(0, 1440)
-        return if (end > start) listOf(AvailabilityInterval(start, end, block.kind, block.id))
+        return if (end == start) emptyList()
+        else if (end > start) listOf(AvailabilityInterval(start, end, block.kind, block.id))
         else listOf(AvailabilityInterval(start, 1440, block.kind, block.id), AvailabilityInterval(0, end, block.kind, block.id))
     }
 
@@ -40,7 +66,7 @@ object AvailabilityLogic {
     fun realAvailability(blocks: List<AvailabilityBlockEntity>): List<AvailabilityInterval> {
         val open = blocks.filter { it.kind == AvailabilityKinds.FREE || it.kind == AvailabilityKinds.FLEXIBLE }.flatMap(::intervals)
         val closed = blocks.filter { it.kind == AvailabilityKinds.OCCUPIED || it.kind == AvailabilityKinds.PROTECTED }.flatMap(::intervals)
-        return open.flatMap { source ->
+        val pieces = open.flatMap { source ->
             var pieces = listOf(source.start until source.end)
             closed.forEach { busy -> pieces = pieces.flatMap { p ->
                 if (busy.end <= p.first || busy.start >= p.last + 1) listOf(p)
@@ -50,7 +76,13 @@ object AvailabilityLogic {
                 }
             } }
             pieces.filter { !it.isEmpty() }.map { AvailabilityInterval(it.first, it.last + 1, source.kind, source.sourceId) }
-        }.sortedBy { it.start }
+        }.sortedWith(compareBy<AvailabilityInterval> { it.start }.thenByDescending { it.end })
+        // A minute may belong to multiple open blocks, but must be offered to the planner only once.
+        var coveredUntil = 0
+        return pieces.mapNotNull { interval ->
+            val start = maxOf(coveredUntil, interval.start)
+            if (interval.end <= start) null else interval.copy(start = start).also { coveredUntil = it.end }
+        }
     }
 
     fun duplicateForDay(block: AvailabilityBlockEntity, weekday: Int) = block.copy(id = 0, date = null, weekday = weekday)

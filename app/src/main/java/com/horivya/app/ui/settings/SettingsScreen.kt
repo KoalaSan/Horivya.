@@ -541,6 +541,16 @@ fun SettingsScreen(nav: AppNavigator) {
                         summary = stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
                         icon = Icons.Outlined.NewReleases,
                     )
+                    SettingsItem(
+                        title = stringResource(R.string.update_open_releases),
+                        summary = stringResource(R.string.update_open_releases_description),
+                        icon = Icons.Outlined.NewReleases,
+                        onClick = {
+                            if (!context.openWebPage("https://github.com/${BuildConfig.UPDATE_REPO}/releases")) {
+                                scope.showMessage(snackbar, resources.getString(R.string.about_no_browser))
+                            }
+                        },
+                    )
                 }
             }
 

@@ -98,7 +98,7 @@ data class TaskEntity(
     @ColumnInfo(name = "due_date") val dueDate: LocalDate? = null,
     @ColumnInfo(name = "due_time") val dueTime: LocalTime? = null,
     /** User-estimated effort in minutes; null means use the focus default. */
-    @ColumnInfo(name = "estimated_minutes", defaultValue = "NULL") val estimatedMinutes: Int? = null,
+    @ColumnInfo(name = "estimated_minutes") val estimatedMinutes: Int? = null,
     val tags: String = "",
     val pinned: Boolean = false,
     val archived: Boolean = false,
@@ -296,6 +296,7 @@ data class FocusSessionEntity(
     @ColumnInfo(name = "planned_minutes") val plannedMinutes: Int,
     @ColumnInfo(name = "focused_seconds") val focusedSeconds: Long = 0,
     val completed: Boolean = false,
+    @ColumnInfo(name = "occurrence_date") val occurrenceDate: LocalDate? = null,
 )
 
 /** Idempotent local reward ledger. The unique key prevents rewards after undo/retry. */

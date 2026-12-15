@@ -122,15 +122,13 @@ class RoutineRepository(
             // A widget or screen may still show a step that was deleted; ticking it must not break the database.
             if (dao.getSteps(routineId).none { it.id == stepId }) return@withTransaction false
             if (checked) dao.insertCheck(RoutineCheckEntity(stepId, routineId, date, now())) else dao.deleteCheck(stepId, date)
-            true
-        }
-        if (changed) {
-            events.routinesChanged(listOf(routineId))
             if (checked) {
                 val steps = dao.getStepsWithChecks(routineId, date)
                 if (steps.isNotEmpty() && steps.all { it.checked }) gamification?.recordRoutineCompletion(routineId, date, now())
             }
+            true
         }
+        if (changed) events.routinesChanged(listOf(routineId))
     }
 
     suspend fun toggleStep(stepId: Long, routineId: Long, date: LocalDate) {
@@ -138,8 +136,12 @@ class RoutineRepository(
     }
 
     suspend fun checkAll(routineId: Long, date: LocalDate) {
-        db.withTransaction { dao.getSteps(routineId).forEach { dao.insertCheck(RoutineCheckEntity(it.id, routineId, date, now())) } }
-        if (dao.getSteps(routineId).isNotEmpty()) gamification?.recordRoutineCompletion(routineId, date, now())
+        db.withTransaction {
+            val steps = dao.getSteps(routineId)
+            val time = now()
+            steps.forEach { dao.insertCheck(RoutineCheckEntity(it.id, routineId, date, time)) }
+            if (steps.isNotEmpty()) gamification?.recordRoutineCompletion(routineId, date, time)
+        }
         events.routinesChanged(listOf(routineId))
     }
 

@@ -1,6 +1,7 @@
 package com.horivya.app
 
 import android.content.Context
+import com.horivya.app.calendar.GoogleCalendarLink
 import com.horivya.app.data.db.HorivyaDatabase
 import com.horivya.app.data.prefs.SettingsRepository
 import com.horivya.app.data.repo.DataEvents
@@ -25,6 +26,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import com.horivya.app.domain.LogicalDay
+import com.horivya.app.domain.PlanningHorizon
+import com.horivya.app.domain.PlanningRequest
+import com.horivya.app.domain.PlanningTask
+import java.time.LocalDate
 
 /**
  * Hand-written dependency container, one per process. The object graph is small, so plain constructor injection keeps
@@ -58,18 +63,28 @@ class AppContainer(context: Context) {
         }
     }
 
-    val gamification: GamificationRepository by lazy { GamificationRepository(database.gamificationDao()) }
+    val gamification: GamificationRepository by lazy { GamificationRepository(database.gamificationDao(), database.focusDao()) }
     val tasks: TaskRepository by lazy { TaskRepository(database, events, gamification = gamification) }
     val shopping: ShoppingRepository by lazy { ShoppingRepository(database, events) }
     val routines: RoutineRepository by lazy { RoutineRepository(database, events, gamification = gamification) }
     val templates: TemplateRepository by lazy { TemplateRepository(database, tasks, shopping, routines) }
-    val focusRepository: FocusRepository by lazy { FocusRepository(database) }
+    val focusRepository: FocusRepository by lazy { FocusRepository(database, gamification) }
     val availability: AvailabilityRepository by lazy { AvailabilityRepository(database.availabilityDao()) }
+    val googleCalendar by lazy { GoogleCalendarLink(appContext) }
+
+    suspend fun planningRequest(start: LocalDate, horizon: PlanningHorizon): PlanningRequest {
+        val end = start.plusDays(horizon.days.toLong())
+        val commitments = googleCalendar.busyBlocks(start, end)
+        return PlanningRequest(
+            start, horizon, tasks.openForPlanning(end.minusDays(1)).map(PlanningTask::from),
+            availability.allBlocks(), availability.preferences(), commitments,
+        )
+    }
     val aiConversations: AiConversationRepository by lazy { AiConversationRepository(database) }
 
     val reminders: ReminderScheduler by lazy { ReminderScheduler(appContext, tasks, routines, settings) }
     val widgets: WidgetUpdater by lazy { WidgetUpdater(appContext, appScope) }
-    val focus: FocusController by lazy { FocusController(appContext, focusRepository, reminders, gamification) }
+    val focus: FocusController by lazy { FocusController(appContext, focusRepository, reminders) }
 
     /** Optional update check against GitHub Releases; the app's only network use, and only after the user agrees. */
     val updates: UpdateController by lazy { UpdateController(settings, UpdateChecker(), appScope) }

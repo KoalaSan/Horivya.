@@ -65,7 +65,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.flow.map
 import com.horivya.app.HorivyaApp
 import com.horivya.app.R
 import com.horivya.app.data.db.TaskRow
@@ -92,10 +91,15 @@ fun TodayScreen(nav: AppNavigator) {
     val streaks by vm.streaks.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val app = context.applicationContext as HorivyaApp
-    val plannedWeek = remember(state.date) {
-        app.container.tasks.observeDueBetween(state.date, state.date.plusDays(6)).map { rows -> rows.count { !it.task.isCompleted } }
-    }
-    val gamification by remember(state.date) { app.container.gamification.observeSummary(plannedWeek) }.collectAsStateWithLifecycle(null)
+    val settings by remember(app) { app.container.settings.settings }
+        .collectAsStateWithLifecycle(com.horivya.app.data.prefs.Settings())
+    val weekStart = state.date.with(java.time.temporal.TemporalAdjusters.previousOrSame(
+        if (settings.weekStartsMonday) java.time.DayOfWeek.MONDAY else java.time.DayOfWeek.SUNDAY,
+    ))
+    val gamification by remember(state.date, weekStart) {
+        val planned = app.container.database.taskDao().observeWeeklyGoal(weekStart, weekStart.plusDays(6))
+        app.container.gamification.observeSummary(planned, state.date, weekStart)
+    }.collectAsStateWithLifecycle(null)
     TaskEventsEffect(vm)
 
     var notificationsAllowed by remember { mutableStateOf(true) }
@@ -439,6 +443,7 @@ private fun GamificationCard(points: com.horivya.app.data.repo.GamificationSumma
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(stringResource(R.string.gamification_breakdown, points.basePoints, points.bonusPoints), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.gamification_periods, points.todayPoints, points.weekPoints, points.monthPoints), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.gamification_goal, points.weeklyGoal), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.gamification_record, points.recordDay), style = MaterialTheme.typography.bodySmall)
         }

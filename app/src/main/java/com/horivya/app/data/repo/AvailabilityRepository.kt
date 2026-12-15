@@ -11,6 +11,7 @@ class AvailabilityRepository(private val dao: AvailabilityDao) {
     suspend fun blocksFor(date: LocalDate): List<AvailabilityBlockEntity> = dao.blocksFor(date.dayOfWeek.value, date)
     suspend fun allBlocks() = dao.allBlocks()
     suspend fun add(block: AvailabilityBlockEntity) = dao.insert(block)
+    suspend fun addAll(blocks: List<AvailabilityBlockEntity>) = dao.insertBlocks(blocks.distinct())
     suspend fun update(block: AvailabilityBlockEntity) = dao.update(block)
     suspend fun delete(id: Long) = dao.delete(id)
     suspend fun clear() = dao.clearBlocks()
