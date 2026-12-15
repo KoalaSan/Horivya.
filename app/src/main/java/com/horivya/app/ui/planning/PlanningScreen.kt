@@ -54,7 +54,7 @@ class PlanningViewModel(private val c: AppContainer) : ViewModel() {
     private var beforeEdit: PlanningResult? = null
     private val gateway = LocalPlanningGateway()
 
-    fun setHorizon(value: PlanningHorizon) { horizon = value; generate() }
+    fun selectHorizon(value: PlanningHorizon) { horizon = value; generate() }
 
     fun generate() = viewModelScope.launch {
         val start = LocalDate.now()
@@ -95,7 +95,7 @@ fun PlanningScreen(nav: AppNavigator) {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(PlanningHorizon.DAY to R.string.planning_daily, PlanningHorizon.WEEK to R.string.planning_weekly, PlanningHorizon.MONTH to R.string.planning_monthly).forEach { (value, label) ->
-                        FilterChip(selected = vm.horizon == value, onClick = { vm.setHorizon(value) }, label = { Text(stringResource(label)) })
+                        FilterChip(selected = vm.horizon == value, onClick = { vm.selectHorizon(value) }, label = { Text(stringResource(label)) })
                     }
                 }
             }
