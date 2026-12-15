@@ -3,6 +3,7 @@ package com.horivya.app.ui.ai
 import android.app.Activity
 import android.content.Intent
 import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material.icons.outlined.StopCircle
+import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -82,12 +84,20 @@ fun AiScreen() {
     var pending by remember { mutableStateOf<AiActionRequest?>(null) }
     var pendingError by remember { mutableStateOf<String?>(null) }
     var undoAction by remember { mutableStateOf<(suspend () -> Unit)?>(null) }
+    var autoSendVoice by rememberSaveable { mutableStateOf(false) }
+    var voiceResult by remember { mutableStateOf<String?>(null) }
+    var speakingId by remember { mutableStateOf<Long?>(null) }
+    val tts = remember { TextToSpeech(context) { status -> if (status == TextToSpeech.ERROR) speakingId = null } }
+    androidx.compose.runtime.DisposableEffect(tts) { onDispose { tts.stop(); tts.shutdown() } }
     val messages by (if (conversationId == 0L) flowOf(emptyList<AiMessageEntity>()) else repo.observeMessages(conversationId)).collectAsState(emptyList())
     val secure = remember { GeminiSecureStore(context) }
     val gateway = remember { GeminiGateway(secure) }
     val executor = remember { AiActionExecutor(app.container) }
     val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) draft = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+        if (result.resultCode == Activity.RESULT_OK) voiceResult = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()?.takeIf { it.isNotBlank() }
+    }
+    val microphone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) voice.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, savedAppLanguage(context)).putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true))
     }
 
     LaunchedEffect(conversations, conversationId) {
@@ -131,6 +141,14 @@ fun AiScreen() {
         }
     }
 
+    LaunchedEffect(voiceResult) {
+        voiceResult?.let { spoken ->
+            draft = spoken
+            voiceResult = null
+            if (autoSendVoice) send()
+        }
+    }
+
     var diagnostic by remember { mutableStateOf("") }
     Scaffold(topBar = {
         TopAppBar(
@@ -163,7 +181,16 @@ fun AiScreen() {
                 Card(Modifier.fillMaxWidth().padding(top = 16.dp)) { Column(Modifier.padding(20.dp)) { Text(stringResource(R.string.ai_welcome), style = MaterialTheme.typography.titleLarge); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.ai_privacy)); Spacer(Modifier.height(16.dp)); AssistChip(onClick = { draft = context.getString(R.string.ai_example_prompt) }, label = { Text(stringResource(R.string.ai_example_chip)) }) } }
             }
             LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(messages, key = { it.id }) { message -> MessageBubble(message) }
+                items(messages, key = { it.id }) { message ->
+                    MessageBubble(message, speaking = speakingId == message.id, onSpeak = {
+                        if (speakingId == message.id) { tts.stop(); speakingId = null }
+                        else {
+                            tts.language = java.util.Locale.forLanguageTag(savedAppLanguage(context))
+                            tts.speak(message.content, TextToSpeech.QUEUE_FLUSH, null, "horivya-${message.id}")
+                            speakingId = message.id
+                        }
+                    })
+                }
                 if (streaming || liveAnswer.isNotBlank() && messages.lastOrNull()?.content != liveAnswer) item(key = "stream") { MessageBubble(AiMessageEntity(id = -1, conversationId = conversationId, role = "model", content = liveAnswer.ifBlank { stringResource(R.string.ai_thinking) }, createdAt = 0, status = "streaming")) }
             }
             pending?.let { action ->
@@ -175,8 +202,12 @@ fun AiScreen() {
             pendingError?.let { Text(stringResource(R.string.ai_action_error, it), color = MaterialTheme.colorScheme.error) }
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(draft, { draft = it }, Modifier.weight(1f), placeholder = { Text(stringResource(R.string.ai_input_hint)) }, maxLines = 4, enabled = !streaming)
-                IconButton(onClick = { voice.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, savedAppLanguage(context))) }, enabled = !streaming) { Icon(Icons.Outlined.Mic, stringResource(R.string.ai_voice)) }
+                IconButton(onClick = { microphone.launch(android.Manifest.permission.RECORD_AUDIO) }, enabled = !streaming) { Icon(Icons.Outlined.Mic, stringResource(R.string.ai_voice)) }
                 IconButton(onClick = ::send, enabled = draft.isNotBlank() && !streaming) { Icon(if (streaming) Icons.Outlined.StopCircle else Icons.Outlined.Send, stringResource(R.string.ai_send)) }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.Switch(checked = autoSendVoice, onCheckedChange = { autoSendVoice = it })
+                Text(stringResource(R.string.ai_voice_auto_send), modifier = Modifier.padding(top = 12.dp))
             }
         }
     }
@@ -192,8 +223,13 @@ private fun BoxMenu(items: List<Pair<Long, String>>, open: Boolean, setOpen: (Bo
 }
 
 @Composable
-private fun MessageBubble(message: AiMessageEntity) {
-    Card(Modifier.fillMaxWidth()) { Text(message.content, Modifier.padding(14.dp), color = if (message.role == "user") MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface) }
+private fun MessageBubble(message: AiMessageEntity, speaking: Boolean = false, onSpeak: (() -> Unit)? = null) {
+    Card(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(message.content, Modifier.weight(1f).padding(4.dp), color = if (message.role == "user") MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
+            if (message.role == "model" && onSpeak != null) IconButton(onClick = onSpeak) { Icon(if (speaking) Icons.Outlined.StopCircle else Icons.Outlined.VolumeUp, stringResource(if (speaking) R.string.ai_voice_stop else R.string.ai_voice_read)) }
+        }
+    }
 }
 
 private fun humanResult(context: android.content.Context, result: String): String = when {

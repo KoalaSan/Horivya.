@@ -25,6 +25,9 @@
     <string name="ai_example_prompt">¿Qué tengo pendiente?</string>
     <string name="ai_input_hint">Escribe a Horivya AI…</string>
     <string name="ai_voice">Usar voz</string>
+    <string name="ai_voice_auto_send">Enviar automáticamente la voz reconocida</string>
+    <string name="ai_voice_read">Leer respuesta en voz alta</string>
+    <string name="ai_voice_stop">Detener lectura</string>
     <string name="ai_send">Enviar</string>
     <string name="ai_thinking">Pensando…</string>
     <string name="ai_missing_key">Configura Gemini en Ajustes o continúa sin IA.</string>
