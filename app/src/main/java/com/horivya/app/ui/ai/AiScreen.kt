@@ -104,8 +104,14 @@ fun AiScreen() {
             streaming = true
             val localContext = app.container.tasks.openForPlanning(java.time.LocalDate.now()).take(12).joinToString("\n") { "task#${it.id}: ${it.title.take(100)}" }
             val history = messages.takeLast(16).map { GeminiChatMessage(it.role.takeIf { role -> role == "user" || role == "model" } ?: "user", it.content) } + GeminiChatMessage("user", "Local context (selective, do not invent facts):\n$localContext\n\n$text")
-            val model = app.container.settings.current().geminiModel
-            if (model.isBlank() || secure.read().isNullOrBlank()) {
+            val configuredModel = app.container.settings.current().geminiModel
+            val model = if (GeminiGateway.isChatCapableModel(configuredModel)) configuredModel else {
+                when (val discovered = gateway.models()) {
+                    is com.horivya.app.ai.GeminiResult.Ok -> discovered.value.firstOrNull()?.name?.also { app.container.settings.setGeminiModel(it) }
+                    is com.horivya.app.ai.GeminiResult.Error -> null
+                }
+            }
+            if (model.isNullOrBlank() || secure.read().isNullOrBlank()) {
                 liveAnswer = context.getString(R.string.ai_missing_key)
             } else {
                 when (val result = gateway.chat(model, savedAppLanguage(context), history) { chunk -> liveAnswer += chunk }) {

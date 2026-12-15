@@ -49,10 +49,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.horivya.app.HorivyaApp
 import com.horivya.app.R
-import com.horivya.app.ai.GeminiGateway
 import com.horivya.app.ai.GeminiModel
 import com.horivya.app.ai.GeminiResult
 import com.horivya.app.ai.GeminiSecureStore
+import com.horivya.app.ai.GeminiGateway
 import com.horivya.app.data.prefs.Accent
 import com.horivya.app.data.prefs.Settings
 import com.horivya.app.data.prefs.ThemeMode
@@ -144,7 +144,7 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
                                         when (val result = gateway.models()) {
                                             is GeminiResult.Ok -> {
                                                 models = result.value
-                                                if (models.none { it.name == model }) model = models.firstOrNull()?.name.orEmpty()
+                                                if (models.none { it.name == model } || !GeminiGateway.isChatCapableModel(model)) model = models.firstOrNull()?.name.orEmpty()
                                                 geminiMessage = context.getString(R.string.onboarding_models_found, models.size)
                                             }
                                             is GeminiResult.Error -> geminiMessage = when (result.message) {

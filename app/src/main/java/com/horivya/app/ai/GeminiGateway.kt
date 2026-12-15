@@ -74,6 +74,14 @@ object GeminiTools {
 }
 
 class GeminiGateway(private val secure: GeminiSecureStore) {
+    companion object {
+        /** TTS, embedding and image models may expose generateContent but cannot hold a chat history. */
+        fun isChatCapableModel(value: String): Boolean {
+            val id = value.lowercase()
+            return id.isNotBlank() && listOf("tts", "embedding", "imagen", "aqa", "robotics", "computer-use", "live").none(id::contains)
+        }
+    }
+
     suspend fun models(): GeminiResult<List<GeminiModel>> = request("GET", "/v1beta/models", parse = { body: String ->
         val list = JSONObject(body).optJSONArray("models") ?: JSONArray()
         buildList {
@@ -82,7 +90,7 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
                 val methods = m.optJSONArray("supportedGenerationMethods") ?: JSONArray()
                 if ((0 until methods.length()).any { methods.optString(it) == "generateContent" }) {
                     val name = normalizeModel(m.optString("name"))
-                    if (name.isNotBlank()) add(GeminiModel(name, m.optString("displayName", name)))
+                    if (name.isNotBlank() && isChatCapableModel(name)) add(GeminiModel(name, m.optString("displayName", name)))
                 }
             }
         }
