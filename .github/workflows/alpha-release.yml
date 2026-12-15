@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      HORIVYA_VERSION_CODE: '9'
-      HORIVYA_VERSION_NAME: 0.0.9-alpha
+      HORIVYA_VERSION_CODE: '10'
+      HORIVYA_VERSION_NAME: 0.0.10-alpha
     steps:
       - uses: actions/checkout@v7
       - uses: gradle/actions/wrapper-validation@v6
@@ -38,22 +38,22 @@ jobs:
         id: stage
         run: |
           mkdir -p dist
-          apk="Horivya-v0.0.9-alpha-debug.apk"
+          apk="Horivya-v0.0.10-alpha-debug.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "dist/$apk"
           (cd dist && sha256sum "$apk" > "$apk.sha256")
           echo "apk=$apk" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         with:
-          name: horivya-v0.0.9-alpha-debug
+          name: horivya-v0.0.10-alpha-debug
           path: dist/*
           retention-days: 30
-      - name: Publish v0.0.9-alpha
+      - name: Publish v0.0.10-alpha
         env:
           GH_TOKEN: ${{ github.token }}
           APK: ${{ steps.stage.outputs.apk }}
         run: |
-          if gh release view v0.0.9-alpha --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release upload v0.0.9-alpha "dist/$APK" "dist/$APK.sha256" --clobber --repo "$GITHUB_REPOSITORY"
+          if gh release view v0.0.10-alpha --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload v0.0.10-alpha "dist/$APK" "dist/$APK.sha256" --clobber --repo "$GITHUB_REPOSITORY"
           else
-            gh release create v0.0.9-alpha "dist/$APK" "dist/$APK.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Horivya v0.0.9-alpha" --generate-notes --prerelease
+            gh release create v0.0.10-alpha "dist/$APK" "dist/$APK.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Horivya v0.0.10-alpha" --generate-notes --prerelease
           fi

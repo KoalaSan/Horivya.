@@ -79,6 +79,7 @@ fun AiScreen() {
     var menuOpen by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<AiActionRequest?>(null) }
     var pendingError by remember { mutableStateOf<String?>(null) }
+    var undoAction by remember { mutableStateOf<(suspend () -> Unit)?>(null) }
     val messages by (if (conversationId == 0L) flowOf(emptyList<AiMessageEntity>()) else repo.observeMessages(conversationId)).collectAsState(emptyList())
     val secure = remember { GeminiSecureStore(context) }
     val gateway = remember { GeminiGateway(secure) }
@@ -109,7 +110,8 @@ fun AiScreen() {
             } else {
                 when (val result = gateway.chat(model, savedAppLanguage(context), history) { chunk -> liveAnswer += chunk }) {
                     is com.horivya.app.ai.GeminiResult.Ok -> result.value.functionCalls.firstOrNull()?.let { call ->
-                        pending = AiActionRequest(call.name, call.args)
+                        val action = AiActionRequest(call.name, call.args)
+                        if (action.sensitive) pending = action else executor.execute(action).getOrNull()?.let { repo.addMessage(conversationId, "tool", humanResult(context, it.message), toolName = action.name, toolArgs = action.args.toString(), toolResult = it.message) }
                     }
                     is com.horivya.app.ai.GeminiResult.Error -> liveAnswer = when (result.message) {
                         "QUOTA" -> context.getString(R.string.ai_quota)
@@ -140,7 +142,10 @@ fun AiScreen() {
                 if (streaming || liveAnswer.isNotBlank() && messages.lastOrNull()?.content != liveAnswer) item(key = "stream") { MessageBubble(AiMessageEntity(id = -1, conversationId = conversationId, role = "model", content = liveAnswer.ifBlank { stringResource(R.string.ai_thinking) }, createdAt = 0, status = "streaming")) }
             }
             pending?.let { action ->
-                Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Column(Modifier.padding(12.dp)) { Text(stringResource(R.string.ai_confirm_action), style = MaterialTheme.typography.titleSmall); Text(action.name, style = MaterialTheme.typography.bodyMedium); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onClick = { scope.launch { val result = executor.execute(action); pending = null; pendingError = result.exceptionOrNull()?.message; result.getOrNull()?.let { repo.addMessage(conversationId, "tool", humanResult(context, it.message), toolName = action.name, toolArgs = action.args.toString(), toolResult = it.message) } } }) { Text(stringResource(R.string.ai_confirm)) }; TextButton(onClick = { pending = null }) { Text(stringResource(R.string.action_cancel)) } } } }
+                Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Column(Modifier.padding(12.dp)) { Text(stringResource(R.string.ai_confirm_action), style = MaterialTheme.typography.titleSmall); Text(action.name, style = MaterialTheme.typography.bodyMedium); Text(action.args.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onClick = { scope.launch { val result = executor.execute(action); pending = null; pendingError = result.exceptionOrNull()?.message; result.getOrNull()?.let { undoAction = it.undo; repo.addMessage(conversationId, "tool", humanResult(context, it.message), toolName = action.name, toolArgs = action.args.toString(), toolResult = it.message) } } }) { Text(stringResource(R.string.ai_confirm)) }; TextButton(onClick = { pending = null }) { Text(stringResource(R.string.action_cancel)) } } } }
+            }
+            undoAction?.let { undo ->
+                AssistChip(onClick = { scope.launch { undo(); undoAction = null } }, label = { Text(stringResource(R.string.ai_undo)) }, modifier = Modifier.padding(bottom = 4.dp))
             }
             pendingError?.let { Text(stringResource(R.string.ai_action_error, it), color = MaterialTheme.colorScheme.error) }
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -171,5 +176,8 @@ private fun humanResult(context: android.content.Context, result: String): Strin
     result.startsWith("TASK_COMPLETED") -> context.getString(R.string.ai_task_completed)
     result.startsWith("SHOPPING_ADDED") -> context.getString(R.string.ai_shopping_added)
     result.startsWith("PLAN_PREVIEW") -> context.getString(R.string.ai_plan_ready)
+    result.startsWith("ROUTINES") -> context.getString(R.string.ai_routines_read)
+    result.startsWith("AVAILABILITY") -> context.getString(R.string.ai_availability_read)
+    result.startsWith("STATISTICS") -> context.getString(R.string.ai_statistics_read)
     else -> context.getString(R.string.ai_action_done)
 }

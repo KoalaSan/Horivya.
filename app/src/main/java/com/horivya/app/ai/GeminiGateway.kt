@@ -62,6 +62,9 @@ object GeminiTools {
         put(JSONObject().put("name", "complete_task").put("description", "Complete one existing task by its local id.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject().put("taskId", JSONObject().put("type", "INTEGER")).put("title", JSONObject().put("type", "STRING")))))
         put(JSONObject().put("name", "add_shopping_item").put("description", "Add an item to an existing shopping list.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject().put("listId", JSONObject().put("type", "INTEGER")).put("name", JSONObject().put("type", "STRING")).put("quantity", JSONObject().put("type", "STRING"))).put("required", JSONArray().put("listId").put("name"))))
         put(JSONObject().put("name", "plan_tasks").put("description", "Request a local offline plan preview for open tasks. Gemini does not choose times.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject().put("days", JSONObject().put("type", "INTEGER")))))
+        put(JSONObject().put("name", "list_routines").put("description", "Read a compact list of routines from Horivya.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject())))
+        put(JSONObject().put("name", "availability_summary").put("description", "Read a compact local availability summary; never invent times.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject())))
+        put(JSONObject().put("name", "statistics").put("description", "Read compact local task statistics.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject())))
     }
 }
 

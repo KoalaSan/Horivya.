@@ -22,6 +22,8 @@ import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -71,6 +73,7 @@ import com.horivya.app.ui.settings.SettingsScreen
 import com.horivya.app.ui.settings.TemplatesScreen
 import com.horivya.app.ui.availability.AvailabilityScreen
 import com.horivya.app.ui.ai.AiScreen
+import com.horivya.app.ui.more.MoreScreen
 import com.horivya.app.ui.planning.PlanningScreen
 import com.horivya.app.ui.shopping.ShoppingHomeScreen
 import com.horivya.app.ui.shopping.ShoppingListScreen
@@ -90,12 +93,11 @@ private data class TopLevel(
 )
 
 private val topLevels = listOf(
-    TopLevel(Route.Ai, Route.Ai::class, R.string.nav_ai, Icons.Outlined.AutoAwesome, Icons.Filled.AutoAwesome),
     TopLevel(Route.Today, Route.Today::class, R.string.nav_today, Icons.Outlined.WbSunny, Icons.Filled.WbSunny),
-    TopLevel(Route.TasksHome, Route.TasksHome::class, R.string.nav_tasks, Icons.AutoMirrored.Outlined.FormatListBulleted, Icons.AutoMirrored.Filled.FormatListBulleted),
     TopLevel(Route.Calendar, Route.Calendar::class, R.string.nav_calendar, Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth),
-    TopLevel(Route.ShoppingHome, Route.ShoppingHome::class, R.string.nav_shopping, Icons.Outlined.ShoppingCart, Icons.Filled.ShoppingCart),
-    TopLevel(Route.Routines, Route.Routines::class, R.string.nav_routines, Icons.Outlined.Spa, Icons.Filled.Spa),
+    TopLevel(Route.Ai, Route.Ai::class, R.string.nav_ai, Icons.Outlined.AutoAwesome, Icons.Filled.AutoAwesome),
+    TopLevel(Route.TasksHome, Route.TasksHome::class, R.string.nav_tasks, Icons.AutoMirrored.Outlined.FormatListBulleted, Icons.AutoMirrored.Filled.FormatListBulleted),
+    TopLevel(Route.More, Route.More::class, R.string.nav_more, Icons.Outlined.MoreHoriz, Icons.Filled.MoreHoriz),
 )
 
 private class NavControllerNavigator(
@@ -109,7 +111,9 @@ private class NavControllerNavigator(
     override fun openSearch() = nav.navigate(Route.Search) { launchSingleTop = true }
     override fun openCalendar() = switchTab(Route.Calendar)
     override fun openShoppingList(listId: Long) = nav.navigate(Route.ShoppingList(listId)) { launchSingleTop = true }
+    override fun openShopping() = switchTab(Route.ShoppingHome)
     override fun openRoutine(routineId: Long) = nav.navigate(Route.RoutineDetail(routineId)) { launchSingleTop = true }
+    override fun openRoutines() = switchTab(Route.Routines)
     override fun editRoutine(routineId: Long) = nav.navigate(Route.RoutineEditor(routineId)) { launchSingleTop = true }
     override fun openSettings() = nav.navigate(Route.Settings) { launchSingleTop = true }
     override fun openAvailability() = nav.navigate(Route.Availability) { launchSingleTop = true }
@@ -234,6 +238,7 @@ private fun HorivyaNavHost(nav: NavHostController, navigator: AppNavigator) {
     ) {
         composable<Route.Today> { TodayScreen(navigator) }
         composable<Route.Ai> { AiScreen() }
+        composable<Route.More> { MoreScreen(navigator) }
         composable<Route.TasksHome> { TasksHomeScreen(navigator) }
         composable<Route.TaskList> { val r = it.toRoute<Route.TaskList>(); TaskListScreen(navigator, r.view, r.listId) }
         composable<Route.TaskEditor> { TaskEditorScreen(navigator, it.toRoute<Route.TaskEditor>().taskId) }

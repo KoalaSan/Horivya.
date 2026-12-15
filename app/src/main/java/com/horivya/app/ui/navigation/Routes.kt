@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 sealed interface Route {
     @Serializable data object Today : Route
     @Serializable data object Ai : Route
+    @Serializable data object More : Route
     @Serializable data object TasksHome : Route
     @Serializable data class TaskList(val view: String, val listId: Long = 0) : Route
     @Serializable data class TaskEditor(val taskId: Long) : Route
@@ -55,7 +56,9 @@ interface AppNavigator {
     fun openSearch()
     fun openCalendar()
     fun openShoppingList(listId: Long)
+    fun openShopping()
     fun openRoutine(routineId: Long)
+    fun openRoutines()
     fun editRoutine(routineId: Long = 0)
     fun openSettings()
     fun openAvailability()

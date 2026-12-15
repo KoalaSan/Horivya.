@@ -7,6 +7,7 @@ import com.horivya.app.domain.LocalPlanningGateway
 import com.horivya.app.domain.PlanningHorizon
 import com.horivya.app.domain.PlanningRequest
 import java.time.LocalDate
+import kotlinx.coroutines.flow.first
 
 data class AiActionRequest(val name: String, val args: org.json.JSONObject) {
     val sensitive: Boolean get() = name in setOf("create_task", "complete_task", "add_shopping_item", "plan_tasks")
@@ -47,6 +48,9 @@ class AiActionExecutor(private val app: AppContainer) {
                 val result = LocalPlanningGateway().preview(PlanningRequest(start, when { days <= 1 -> PlanningHorizon.DAY; days <= 7 -> PlanningHorizon.WEEK; else -> PlanningHorizon.MONTH }, tasks.map { com.horivya.app.domain.PlanningTask.from(it) }, availability, app.availability.preferences()))
                 AiActionResult("PLAN_PREVIEW:${result.blocks.size}:${result.unplanned.size}:${result.capacityMinutes}")
             }
+            "list_routines" -> AiActionResult("ROUTINES:" + app.routines.getRoutines().take(20).joinToString("; ") { "${it.id}:${it.name}" })
+            "availability_summary" -> AiActionResult("AVAILABILITY:${app.availability.allBlocks().size}:${app.availability.preferences().minimumBreakMinutes}")
+            "statistics" -> AiActionResult("STATISTICS:${app.tasks.observeOpenCount().first()}:${app.tasks.observeOverdueCount(LocalDate.now()).first()}")
             else -> error("UNKNOWN_ACTION")
         }
     }

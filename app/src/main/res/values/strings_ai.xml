@@ -1,6 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nav_ai">Horivya AI</string>
+    <string name="nav_more">More</string>
+    <string name="more_title">Everything else in Horivya</string>
+    <string name="more_text">Availability, planning, routines and settings stay one tap away.</string>
+    <string name="more_shopping_summary">Lists and items</string>
+    <string name="more_routines_summary">Reusable routines and daily progress</string>
+    <string name="more_availability">Availability</string>
+    <string name="more_availability_summary">Hours, energy and constraints</string>
+    <string name="more_planning">Planning</string>
+    <string name="more_planning_summary">Offline daily, weekly and monthly plans</string>
+    <string name="more_insights">Insights</string>
+    <string name="more_insights_summary">Progress and statistics on this phone</string>
+    <string name="more_templates">Templates</string>
+    <string name="more_templates_summary">Ready-made task, shopping and routine templates</string>
+    <string name="more_calendar_sync">Calendar and backups</string>
+    <string name="more_calendar_sync_summary">Import, export and calendar tools</string>
+    <string name="more_settings_summary">Profile, AI, appearance and privacy</string>
+    <string name="more_about">About Horivya</string>
+    <string name="more_about_summary">Version, licenses and privacy</string>
     <string name="ai_welcome">Your local assistant</string>
     <string name="ai_privacy">Gemini receives only the context it needs. Conversations stay on this phone and actions pass local validation.</string>
     <string name="ai_example_chip">Try: what is pending?</string>
@@ -15,10 +33,14 @@
     <string name="ai_new_conversation">New conversation</string>
     <string name="ai_confirm_action">Gemini requests this action. Review it before executing.</string>
     <string name="ai_confirm">Confirm action</string>
+    <string name="ai_undo">Undo local action</string>
     <string name="ai_action_error">Not executed: %1$s</string>
     <string name="ai_task_created">Task created locally.</string>
     <string name="ai_task_completed">Task completed and can be undone.</string>
     <string name="ai_shopping_added">Item added to shopping.</string>
     <string name="ai_plan_ready">Preview calculated by the offline planner.</string>
+    <string name="ai_routines_read">Routine information read locally.</string>
+    <string name="ai_availability_read">Availability information read locally.</string>
+    <string name="ai_statistics_read">Statistics read locally.</string>
     <string name="ai_action_done">Action completed locally.</string>
 </resources>
