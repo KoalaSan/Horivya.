@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_ai">Horivya AI</string>
+    <string name="ai_welcome">Your local assistant</string>
+    <string name="ai_privacy">Gemini receives only the context it needs. Conversations stay on this phone and actions pass local validation.</string>
+    <string name="ai_example_chip">Try: what is pending?</string>
+    <string name="ai_example_prompt">What is pending?</string>
+    <string name="ai_input_hint">Write to Horivya AI…</string>
+    <string name="ai_voice">Use voice</string>
+    <string name="ai_send">Send</string>
+    <string name="ai_thinking">Thinking…</string>
+    <string name="ai_missing_key">Configure Gemini in Settings or continue without AI.</string>
+    <string name="ai_quota">Gemini quota reached. Try again later.</string>
+    <string name="ai_connection_error">Could not connect to Gemini.</string>
+    <string name="ai_new_conversation">New conversation</string>
+    <string name="ai_confirm_action">Gemini requests this action. Review it before executing.</string>
+    <string name="ai_confirm">Confirm action</string>
+    <string name="ai_action_error">Not executed: %1$s</string>
+    <string name="ai_task_created">Task created locally.</string>
+    <string name="ai_task_completed">Task completed and can be undone.</string>
+    <string name="ai_shopping_added">Item added to shopping.</string>
+    <string name="ai_plan_ready">Preview calculated by the offline planner.</string>
+    <string name="ai_action_done">Action completed locally.</string>
+</resources>

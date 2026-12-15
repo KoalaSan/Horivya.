@@ -20,6 +20,8 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -68,6 +70,7 @@ import com.horivya.app.ui.settings.InsightsScreen
 import com.horivya.app.ui.settings.SettingsScreen
 import com.horivya.app.ui.settings.TemplatesScreen
 import com.horivya.app.ui.availability.AvailabilityScreen
+import com.horivya.app.ui.ai.AiScreen
 import com.horivya.app.ui.planning.PlanningScreen
 import com.horivya.app.ui.shopping.ShoppingHomeScreen
 import com.horivya.app.ui.shopping.ShoppingListScreen
@@ -87,6 +90,7 @@ private data class TopLevel(
 )
 
 private val topLevels = listOf(
+    TopLevel(Route.Ai, Route.Ai::class, R.string.nav_ai, Icons.Outlined.AutoAwesome, Icons.Filled.AutoAwesome),
     TopLevel(Route.Today, Route.Today::class, R.string.nav_today, Icons.Outlined.WbSunny, Icons.Filled.WbSunny),
     TopLevel(Route.TasksHome, Route.TasksHome::class, R.string.nav_tasks, Icons.AutoMirrored.Outlined.FormatListBulleted, Icons.AutoMirrored.Filled.FormatListBulleted),
     TopLevel(Route.Calendar, Route.Calendar::class, R.string.nav_calendar, Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth),
@@ -100,6 +104,7 @@ private class NavControllerNavigator(
 ) : AppNavigator {
     override fun back() { if (!nav.popBackStack()) Unit }
     override fun openTask(taskId: Long) = nav.navigate(Route.TaskEditor(taskId)) { launchSingleTop = true }
+    override fun openAi() = switchTab(Route.Ai)
     override fun openTaskList(view: String, listId: Long) = nav.navigate(Route.TaskList(view, listId)) { launchSingleTop = true }
     override fun openSearch() = nav.navigate(Route.Search) { launchSingleTop = true }
     override fun openCalendar() = switchTab(Route.Calendar)
@@ -228,6 +233,7 @@ private fun HorivyaNavHost(nav: NavHostController, navigator: AppNavigator) {
         popExitTransition = { fadeOut(tween(120)) },
     ) {
         composable<Route.Today> { TodayScreen(navigator) }
+        composable<Route.Ai> { AiScreen() }
         composable<Route.TasksHome> { TasksHomeScreen(navigator) }
         composable<Route.TaskList> { val r = it.toRoute<Route.TaskList>(); TaskListScreen(navigator, r.view, r.listId) }
         composable<Route.TaskEditor> { TaskEditorScreen(navigator, it.toRoute<Route.TaskEditor>().taskId) }

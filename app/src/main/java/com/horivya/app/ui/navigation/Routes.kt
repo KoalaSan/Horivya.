@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 /** Type-safe navigation destinations. */
 sealed interface Route {
     @Serializable data object Today : Route
+    @Serializable data object Ai : Route
     @Serializable data object TasksHome : Route
     @Serializable data class TaskList(val view: String, val listId: Long = 0) : Route
     @Serializable data class TaskEditor(val taskId: Long) : Route
@@ -49,6 +50,7 @@ object SmartViewKey {
 interface AppNavigator {
     fun back()
     fun openTask(taskId: Long)
+    fun openAi()
     fun openTaskList(view: String, listId: Long = 0)
     fun openSearch()
     fun openCalendar()

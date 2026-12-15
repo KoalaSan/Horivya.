@@ -1,0 +1,53 @@
+package com.horivya.app.ai
+
+import com.horivya.app.AppContainer
+import com.horivya.app.data.repo.ItemInput
+import com.horivya.app.data.repo.TaskDraft
+import com.horivya.app.domain.LocalPlanningGateway
+import com.horivya.app.domain.PlanningHorizon
+import com.horivya.app.domain.PlanningRequest
+import java.time.LocalDate
+
+data class AiActionRequest(val name: String, val args: org.json.JSONObject) {
+    val sensitive: Boolean get() = name in setOf("create_task", "complete_task", "add_shopping_item", "plan_tasks")
+}
+
+data class AiActionResult(val message: String, val undo: (suspend () -> Unit)? = null)
+
+/** The only bridge from Gemini to app data. Every argument is bounded and validated before a repository call. */
+class AiActionExecutor(private val app: AppContainer) {
+    suspend fun execute(request: AiActionRequest): Result<AiActionResult> = runCatching {
+        when (request.name) {
+            "create_task" -> {
+                val title = request.args.optString("title").trim().take(200).also { require(it.isNotBlank()) }
+                val due = request.args.optString("dueDate").takeIf { it.isNotBlank() }?.let { LocalDate.parse(it) }
+                val priority = request.args.optInt("priority", 0).coerceIn(0, 3)
+                val id = app.tasks.create(TaskDraft(title = title, dueDate = due, priority = priority))
+                AiActionResult("TASK_CREATED:$id")
+            }
+            "complete_task" -> {
+                val id = request.args.optLong("taskId").also { require(it > 0) }
+                val task = app.tasks.get(id) ?: error("TASK_NOT_FOUND")
+                val undo = app.tasks.complete(id) ?: error("TASK_ALREADY_DONE")
+                AiActionResult("TASK_COMPLETED:${task.title}") { app.tasks.undoCompletion(undo) }
+            }
+            "add_shopping_item" -> {
+                val listId = request.args.optLong("listId").also { require(it > 0) }
+                require(app.shopping.getList(listId) != null)
+                val name = request.args.optString("name").trim().take(120).also { require(it.isNotBlank()) }
+                val quantity = request.args.optString("quantity").trim().take(40)
+                val result = app.shopping.addItem(listId, ItemInput(name, quantity), allowDuplicate = false)
+                AiActionResult(if (result is com.horivya.app.data.repo.AddItemResult.Added) "SHOPPING_ADDED:$name" else "SHOPPING_NOT_CHANGED")
+            }
+            "plan_tasks" -> {
+                val days = request.args.optInt("days", 1).coerceIn(1, 31)
+                val start = LocalDate.now()
+                val tasks = app.tasks.openForPlanning(start.plusDays(days.toLong() - 1))
+                val availability = app.availability.allBlocks()
+                val result = LocalPlanningGateway().preview(PlanningRequest(start, when { days <= 1 -> PlanningHorizon.DAY; days <= 7 -> PlanningHorizon.WEEK; else -> PlanningHorizon.MONTH }, tasks.map { com.horivya.app.domain.PlanningTask.from(it) }, availability, app.availability.preferences()))
+                AiActionResult("PLAN_PREVIEW:${result.blocks.size}:${result.unplanned.size}:${result.capacityMinutes}")
+            }
+            else -> error("UNKNOWN_ACTION")
+        }
+    }
+}

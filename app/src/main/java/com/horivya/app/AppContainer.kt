@@ -6,6 +6,7 @@ import com.horivya.app.data.prefs.SettingsRepository
 import com.horivya.app.data.repo.DataEvents
 import com.horivya.app.data.repo.FocusRepository
 import com.horivya.app.data.repo.AvailabilityRepository
+import com.horivya.app.data.repo.AiConversationRepository
 import com.horivya.app.data.repo.RoutineRepository
 import com.horivya.app.data.repo.ShoppingRepository
 import com.horivya.app.data.repo.TaskRepository
@@ -62,6 +63,7 @@ class AppContainer(context: Context) {
     val templates: TemplateRepository by lazy { TemplateRepository(database, tasks, shopping, routines) }
     val focusRepository: FocusRepository by lazy { FocusRepository(database) }
     val availability: AvailabilityRepository by lazy { AvailabilityRepository(database.availabilityDao()) }
+    val aiConversations: AiConversationRepository by lazy { AiConversationRepository(database) }
 
     val reminders: ReminderScheduler by lazy { ReminderScheduler(appContext, tasks, routines, settings) }
     val widgets: WidgetUpdater by lazy { WidgetUpdater(appContext, appScope) }

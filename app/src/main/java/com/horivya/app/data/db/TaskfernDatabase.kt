@@ -33,6 +33,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         WidgetConfigEntity::class,
         AvailabilityBlockEntity::class,
         AvailabilityPreferencesEntity::class,
+        AiConversationEntity::class,
+        AiMessageEntity::class,
     ],
     version = HorivyaDatabase.VERSION,
     exportSchema = true,
@@ -46,9 +48,10 @@ abstract class HorivyaDatabase : RoomDatabase() {
     abstract fun focusDao(): FocusDao
     abstract fun widgetConfigDao(): WidgetConfigDao
     abstract fun availabilityDao(): AvailabilityDao
+    abstract fun aiDao(): AiDao
 
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
         const val NAME = "horivya.db"
 
         /** 1 → 2: tasks can be planned for a week, month or year (`due_scope`, 0 = a single day). */
@@ -88,8 +91,18 @@ abstract class HorivyaDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS ai_conversations (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, title TEXT NOT NULL DEFAULT '', summary TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, archived INTEGER NOT NULL DEFAULT 0)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_ai_conversations_updated_at ON ai_conversations(updated_at)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS ai_messages (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, conversation_id INTEGER NOT NULL, role TEXT NOT NULL, content TEXT NOT NULL, created_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'complete', tool_name TEXT, tool_args TEXT, tool_result TEXT, FOREIGN KEY(conversation_id) REFERENCES ai_conversations(id) ON UPDATE NO ACTION ON DELETE CASCADE)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_ai_messages_conversation_id ON ai_messages(conversation_id)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_ai_messages_created_at ON ai_messages(created_at)")
+            }
+        }
+
         /** Every migration ever shipped, oldest first. */
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 
         fun build(context: Context, inMemory: Boolean = false): HorivyaDatabase {
             val builder = if (inMemory) {

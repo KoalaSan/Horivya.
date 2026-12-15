@@ -10,6 +10,33 @@ import com.horivya.app.domain.recurrence.RecurrenceRule
 import java.time.LocalDate
 import java.time.LocalTime
 
+@Entity(tableName = "ai_conversations", indices = [Index("updated_at")])
+data class AiConversationEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String = "",
+    val summary: String = "",
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    val archived: Boolean = false,
+)
+
+@Entity(
+    tableName = "ai_messages",
+    foreignKeys = [ForeignKey(AiConversationEntity::class, ["id"], ["conversation_id"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("conversation_id"), Index("created_at")],
+)
+data class AiMessageEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "conversation_id") val conversationId: Long,
+    val role: String,
+    val content: String,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    val status: String = "complete",
+    @ColumnInfo(name = "tool_name") val toolName: String? = null,
+    @ColumnInfo(name = "tool_args") val toolArgs: String? = null,
+    @ColumnInfo(name = "tool_result") val toolResult: String? = null,
+)
+
 /** A user-made task list. Tasks with no list live in the Inbox. */
 @Entity(tableName = "task_lists")
 data class TaskListEntity(

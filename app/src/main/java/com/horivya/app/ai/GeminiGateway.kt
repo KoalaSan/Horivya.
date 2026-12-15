@@ -49,6 +49,22 @@ class GeminiSecureStore(context: Context) {
 data class GeminiModel(val name: String, val displayName: String)
 sealed interface GeminiResult<out T> { data class Ok<T>(val value: T) : GeminiResult<T>; data class Error(val message: String, val quota: Boolean = false) : GeminiResult<Nothing> }
 
+data class GeminiChatMessage(val role: String, val text: String)
+data class GeminiFunctionCall(val name: String, val args: JSONObject)
+data class GeminiTurn(val functionCalls: List<GeminiFunctionCall>)
+
+/** Tools are deliberately small: Gemini can request a validated intent, never a SQL query or a database handle. */
+object GeminiTools {
+    val declarations = JSONArray().apply {
+        put(JSONObject().put("name", "create_task").put("description", "Create one task in Horivya after local validation.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject().apply {
+            put("title", JSONObject().put("type", "STRING")); put("dueDate", JSONObject().put("type", "STRING").put("description", "ISO date, optional")); put("priority", JSONObject().put("type", "INTEGER"))
+        }).put("required", JSONArray().put("title"))))
+        put(JSONObject().put("name", "complete_task").put("description", "Complete one existing task by its local id.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject().put("taskId", JSONObject().put("type", "INTEGER")).put("title", JSONObject().put("type", "STRING")))))
+        put(JSONObject().put("name", "add_shopping_item").put("description", "Add an item to an existing shopping list.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject().put("listId", JSONObject().put("type", "INTEGER")).put("name", JSONObject().put("type", "STRING")).put("quantity", JSONObject().put("type", "STRING"))).put("required", JSONArray().put("listId").put("name"))))
+        put(JSONObject().put("name", "plan_tasks").put("description", "Request a local offline plan preview for open tasks. Gemini does not choose times.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject().put("days", JSONObject().put("type", "INTEGER")))))
+    }
+}
+
 class GeminiGateway(private val secure: GeminiSecureStore) {
     suspend fun models(): GeminiResult<List<GeminiModel>> = request("GET", "/v1beta/models", parse = { body: String ->
         val list = JSONObject(body).optJSONArray("models") ?: JSONArray()
@@ -59,6 +75,46 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
         val instruction = if (language == "en") "Reply only: connection successful" else "Responde únicamente: conexión correcta"
         val payload = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", instruction))))).toString()
         return request("POST", "/v1beta/$model:generateContent", { body -> JSONObject(body).toString() }, payload)
+    }
+
+    suspend fun chat(model: String, language: String, messages: List<GeminiChatMessage>, onText: suspend (String) -> Unit): GeminiResult<GeminiTurn> = withContext(Dispatchers.IO) {
+        val apiKey = secure.read() ?: return@withContext GeminiResult.Error("MISSING_KEY")
+        runCatching {
+            val payload = JSONObject()
+                .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", systemPrompt(language)))))
+                .put("contents", JSONArray().apply { messages.takeLast(20).forEach { put(JSONObject().put("role", it.role).put("parts", JSONArray().put(JSONObject().put("text", it.text.take(2400))))) } })
+                .put("tools", JSONArray().put(JSONObject().put("functionDeclarations", GeminiTools.declarations)))
+                .toString()
+            val connection = (URL("https://generativelanguage.googleapis.com/v1beta/$model:streamGenerateContent?alt=sse&key=$apiKey").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"; connectTimeout = 12_000; readTimeout = 45_000; doOutput = true; setRequestProperty("Content-Type", "application/json")
+                outputStream.use { it.write(payload.toByteArray()) }
+            }
+            if (connection.responseCode !in 200..299) {
+                val code = connection.responseCode
+                throw IOException(if (code == 429) "QUOTA" else "HTTP_$code")
+            }
+            val calls = mutableListOf<GeminiFunctionCall>()
+            connection.inputStream.bufferedReader().use { reader ->
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    val raw = line.removePrefix("data:").trim()
+                    if (raw.isBlank() || raw == "[DONE]") continue
+                    val parts = runCatching { JSONObject(raw).optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts") }.getOrNull() ?: continue
+                    for (i in 0 until parts.length()) {
+                        val part = parts.optJSONObject(i) ?: continue
+                        part.optString("text").takeIf { it.isNotEmpty() }?.let { onText(it) }
+                        part.optJSONObject("functionCall")?.let { calls += GeminiFunctionCall(it.optString("name"), it.optJSONObject("args") ?: JSONObject()) }
+                    }
+                }
+            }
+            GeminiResult.Ok(GeminiTurn(calls))
+        }.getOrElse { error -> GeminiResult.Error(error.message ?: "NETWORK", error.message == "QUOTA") }
+    }
+
+    private fun systemPrompt(language: String): String = if (language == "en") {
+        "You are Horivya AI. Answer in English. Use tools only for requested actions. Never invent times; planning is local. Ask for clarification when an id or list is missing. Sensitive or bulk changes require user confirmation."
+    } else {
+        "Eres Horivya AI. Responde en español. Usa herramientas solo para acciones solicitadas. Nunca inventes horarios; la planificación es local. Pide aclaraciones si falta un id o lista. Los cambios sensibles o masivos requieren confirmación."
     }
 
     private suspend fun <T> request(method: String, path: String, parse: (String) -> T, payload: String? = null): GeminiResult<T> = withContext(Dispatchers.IO) {
