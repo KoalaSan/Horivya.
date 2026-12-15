@@ -7,11 +7,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** All protocol state belongs to this user turn and is discarded on cancellation. */
-internal class AiOrchestrator(private val gateway: AiProvider, private val executor: AiActionExecutor) {
+internal class AiOrchestrator(private val gateway: AiProvider) {
     suspend fun run(
         model: String, language: String, history: List<GeminiChatMessage>, userText: String, mode: AiMode, onUsage: suspend (Int?) -> Unit,
         onText: suspend (String) -> Unit, confirm: suspend (AiActionRequest) -> Boolean,
-        onExecuted: suspend (AiActionRequest, AiActionResult) -> Unit
+        execute: suspend (AiActionRequest) -> AiActionResult
     ): GeminiResult<Unit> {
         val selected = ToolRegistry.relevant(history.takeLast(3).filter { it.role == "user" }.joinToString(" ") { it.text })
         val declarations = JSONArray(selected.map { it.declaration() })
@@ -44,11 +44,11 @@ internal class AiOrchestrator(private val gateway: AiProvider, private val execu
                 val action = AiActionRequest(call.name, call.args)
                 if (action.sensitive && !confirm(action)) return GeminiResult.Ok(Unit)
                 currentCoroutineContext().ensureActive()
-                val result = executor.execute(action).getOrElse { error ->
-                    if (error is kotlinx.coroutines.CancellationException) throw error
+                val result = try { execute(action) } catch (error: kotlinx.coroutines.CancellationException) {
+                    throw error
+                } catch (error: Exception) {
                     return GeminiResult.Error("ACTION_FAILED")
                 }
-                onExecuted(action, result)
                 val responsePart = JSONObject().put("name", call.name)
                     .put("response", JSONObject().put("result", result.message.take(4000)))
                 call.id?.let { responsePart.put("id", it) }

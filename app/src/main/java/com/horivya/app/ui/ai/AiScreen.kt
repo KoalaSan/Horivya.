@@ -124,14 +124,14 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                 val mode = com.horivya.app.ai.AiMode.entries.firstOrNull { it.name == settings.aiMode } ?: com.horivya.app.ai.AiMode.BALANCED
                 val previous = repo.recent(id).filter { it.role == "user" || it.role == "model" }
                     .takeLast(mode.historySize).dropWhile { it.role != "user" }.map { GeminiChatMessage(it.role, it.content) }
-                repo.addMessage(id, "user", text)
+                val turnId = repo.addMessage(id, "user", text)
                 repo.touch(id, text.lineSequence().first().take(60))
                 val model = settings.geminiModel
                 val memory = conversations?.firstOrNull { it.id == id }?.summary.orEmpty()
                 val result = when {
                     !settings.geminiEnabled || secure.read().isNullOrBlank() -> GeminiResult.Error("MISSING_KEY")
                     !GeminiGateway.isChatCapableModel(model) -> GeminiResult.Error("INVALID_MODEL")
-                    else -> AiOrchestrator(gateway, executor).run(model, savedAppLanguage(context),
+                    else -> AiOrchestrator(gateway).run(model, savedAppLanguage(context),
                         previous + GeminiChatMessage("user", if (memory.isBlank()) text else "User-saved preferences: $memory\n\n$text"),
                         text, mode, onUsage = { app.container.settings.recordAiUsage(it) },
                         onText = { liveAnswer += it },
@@ -141,11 +141,14 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                             pending = request
                             try { choice.await() } finally { pending = null; answer = null }
                         },
-                        onExecuted = { request, outcome ->
+                        execute = { request ->
+                            val args = JSONObject().apply { request.args.keys().asSequence().sorted().forEach { put(it, request.args.get(it)) } }
+                            val outcome = repo.recordAction(id, turnId, request.name, args.toString(),
+                                execute = { executor.execute(request).getOrThrow() },
+                                describe = { humanResult(context, it) })
                             if (request.name == "prepare_focus") focusTask = request.args.getLong("taskId")
                             undoAction = outcome.undo ?: undoAction
-                            repo.addMessage(id, "tool", humanResult(context, outcome.message), toolName = request.name,
-                                toolArgs = request.args.toString(), toolResult = outcome.message)
+                            outcome
                         })
                 }
                 when (result) {

@@ -17,6 +17,9 @@ interface AiDao {
     @Query("SELECT * FROM ai_messages WHERE conversation_id = :conversationId ORDER BY created_at DESC, id DESC LIMIT :limit")
     suspend fun recentMessages(conversationId: Long, limit: Int): List<AiMessageEntity>
 
+    @Query("SELECT * FROM ai_messages WHERE conversation_id = :conversation AND status = :operation AND role = 'tool' LIMIT 1")
+    suspend fun actionRecord(conversation: Long, operation: String): AiMessageEntity?
+
     @Insert suspend fun insertConversation(conversation: AiConversationEntity): Long
     @Insert suspend fun insertMessage(message: AiMessageEntity): Long
 
