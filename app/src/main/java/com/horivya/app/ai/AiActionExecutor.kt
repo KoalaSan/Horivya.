@@ -360,7 +360,7 @@ class AiActionExecutor(private val app: AppContainer) {
             created += saved
             val safeTitle = saved.title.replace("|", "/").replace("\n", " ")
             val startText = startTime?.format(TIME_FORMAT).orEmpty()
-            val endText = startTime?.plusMinutes(saved.estimatedMinutes ?: item.minutes)?.format(TIME_FORMAT).orEmpty()
+            val endText = startTime?.plusMinutes((saved.estimatedMinutes ?: item.minutes).toLong())?.format(TIME_FORMAT).orEmpty()
             lines += "${saved.id}|$safeTitle|$startText|$endText|${saved.estimatedMinutes ?: item.minutes}"
         }
         val message = buildString {

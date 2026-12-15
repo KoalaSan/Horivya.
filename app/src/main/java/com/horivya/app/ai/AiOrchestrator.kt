@@ -76,7 +76,7 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
                     args.keys().asSequence().sorted().forEach { put(it); put(args.get(it)) }
                 }.toString()
                 if (!seen.add(signature)) return GeminiResult.Error("TOOL_LIMIT")
-                actions += PendingAction(call, AiActionRequest(call.name, args))
+                actions += PendingAction(listOf(call), AiActionRequest(call.name, args))
             }
 
             // Several untimed create_task calls for the same day are one plan: merge them so the
