@@ -1,12 +1,11 @@
-package com.riyadmondol2006.taskfern.domain
+package com.horivya.app.domain
 
 import com.horivya.app.data.db.AvailabilityBlockEntity
-import com.horivya.app.data.db.AvailabilityKinds
 import com.horivya.app.data.db.Priority
 import java.time.LocalDate
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class OfflinePlannerTest {
     private val monday = LocalDate.of(2026, 1, 5)
