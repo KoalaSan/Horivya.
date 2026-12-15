@@ -55,7 +55,11 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
         buildList { for (i in 0 until list.length()) { val m = list.getJSONObject(i); val methods = m.optJSONArray("supportedGenerationMethods") ?: JSONArray(); if ((0 until methods.length()).any { methods.optString(it) == "generateContent" }) add(GeminiModel(m.optString("name"), m.optString("displayName", m.optString("name")))) } }
     })
 
-    suspend fun test(model: String): GeminiResult<String> = request("POST", "/v1beta/$model:generateContent", { body -> JSONObject(body).toString() }, """{"contents":[{"parts":[{"text":"Responde únicamente: conexión correcta"}]}]}""")
+    suspend fun test(model: String, language: String): GeminiResult<String> {
+        val instruction = if (language == "en") "Reply only: connection successful" else "Responde únicamente: conexión correcta"
+        val payload = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", instruction))))).toString()
+        return request("POST", "/v1beta/$model:generateContent", { body -> JSONObject(body).toString() }, payload)
+    }
 
     private suspend fun <T> request(method: String, path: String, parse: (String) -> T, payload: String? = null): GeminiResult<T> = withContext(Dispatchers.IO) {
         val apiKey = secure.read() ?: return@withContext GeminiResult.Error("Falta la API key")

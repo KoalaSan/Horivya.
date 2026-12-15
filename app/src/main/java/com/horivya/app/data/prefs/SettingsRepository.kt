@@ -53,7 +53,8 @@ data class Settings(
     val lastUpdateCheckAt: Long = 0,
     /** Version code the user chose to skip in the update popup (0 = none). Newer versions are offered again. */
     val skippedUpdateCode: Int = 0,
-    val preferredLanguage: String = "es",
+    /** Empty follows the system locale; otherwise an ISO language tag is selected. */
+    val preferredLanguage: String = "",
     val personalGoals: String = "",
     val onboardingStep: Int = 0,
     val geminiEnabled: Boolean = false,
@@ -163,7 +164,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setUpdateCheck(enabled: Boolean) = context.dataStore.edit { it[Keys.updateCheck] = enabled }
     suspend fun setLastUpdateCheckAt(millis: Long) = context.dataStore.edit { it[Keys.lastUpdateCheck] = millis }
     suspend fun setSkippedUpdateCode(code: Int) = context.dataStore.edit { it[Keys.skippedUpdate] = code }
-    suspend fun setPreferredLanguage(value: String) = context.dataStore.edit { it[Keys.language] = value }
+    suspend fun setPreferredLanguage(value: String) = context.dataStore.edit { it[Keys.language] = value.takeIf { it == "es" || it == "en" }.orEmpty() }
     suspend fun setPersonalGoals(value: String) = context.dataStore.edit { it[Keys.goals] = value.take(500) }
     suspend fun setOnboardingStep(value: Int) = context.dataStore.edit { it[Keys.onboardingStep] = value.coerceIn(0, 7) }
     suspend fun setGeminiEnabled(value: Boolean) = context.dataStore.edit { it[Keys.geminiEnabled] = value }

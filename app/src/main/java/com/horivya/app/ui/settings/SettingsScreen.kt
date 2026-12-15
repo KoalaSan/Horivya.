@@ -100,6 +100,7 @@ import com.horivya.app.data.prefs.SettingsRepository
 import com.horivya.app.data.prefs.ThemeMode
 import com.horivya.app.reminders.Notifications
 import com.horivya.app.ui.common.Formatters
+import com.horivya.app.ui.common.applyAppLanguage
 import com.horivya.app.ui.common.LocalSnackbarHost
 import com.horivya.app.ui.common.TimePickerDialog
 import com.horivya.app.ui.common.showMessage
@@ -125,6 +126,7 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     fun setAmoledBlack(value: Boolean) = write { setAmoledBlack(value) }
     fun setDynamicColor(value: Boolean) = write { setDynamicColor(value) }
     fun setAccent(accent: Accent) = write { setAccent(accent) }
+    fun setPreferredLanguage(value: String) = write { setPreferredLanguage(value) }
     fun setUserName(name: String) = write { setUserName(name) }
     fun setAutoReminder(value: Boolean) = write { setAutoReminder(value) }
     fun setWeekStartsMonday(value: Boolean) = write { setWeekStartsMonday(value) }
@@ -294,6 +296,18 @@ fun SettingsScreen(nav: AppNavigator) {
                         icon = Icons.Outlined.Badge,
                         onClick = { dialog = SettingsDialog.NAME },
                     )
+                    Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp))
+                    Text(stringResource(R.string.settings_language_summary), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                    val languages = listOf("" to R.string.language_system, "es" to R.string.language_spanish, "en" to R.string.language_english)
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        languages.forEachIndexed { i, (code, label) ->
+                            SegmentedButton(
+                                selected = s.preferredLanguage == code,
+                                onClick = { vm.setPreferredLanguage(code); applyAppLanguage(context, code); activity?.recreate() },
+                                shape = SegmentedButtonDefaults.itemShape(i, languages.size),
+                            ) { Text(stringResource(label)) }
+                        }
+                    }
                 }
             }
 

@@ -1,6 +1,8 @@
 package com.horivya.app
 
 import android.content.Intent
+import android.content.Context
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -13,10 +15,22 @@ import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.horivya.app.ui.navigation.HorivyaAppRoot
 import com.horivya.app.ui.onboarding.OnboardingScreen
+import com.horivya.app.ui.common.savedAppLanguage
 import com.horivya.app.ui.theme.HorivyaTheme
 
 class MainActivity : ComponentActivity() {
     private var pendingLink by mutableStateOf<Uri?>(null)
+
+    override fun attachBaseContext(newBase: Context) {
+        val language = savedAppLanguage(newBase)
+        if (language.isBlank() || android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            super.attachBaseContext(newBase)
+        } else {
+            val configuration = Configuration(newBase.resources.configuration)
+            configuration.setLocale(java.util.Locale.forLanguageTag(language))
+            super.attachBaseContext(newBase.createConfigurationContext(configuration))
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
