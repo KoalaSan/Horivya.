@@ -112,19 +112,31 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
         }
     }
 
-    suspend fun models(): GeminiResult<List<GeminiModel>> = request("GET", "/v1beta/models?pageSize=1000", parse = { body: String ->
-        val list = JSONObject(body).optJSONArray("models") ?: JSONArray()
-        buildList {
-            for (i in 0 until list.length()) {
-                val m = list.getJSONObject(i)
-                val methods = m.optJSONArray("supportedGenerationMethods") ?: JSONArray()
-                if ((0 until methods.length()).any { methods.optString(it) == "generateContent" }) {
-                    val name = normalizeModel(m.optString("name"))
-                    if (name.isNotBlank() && isChatCapableModel(name)) add(GeminiModel(name, m.optString("displayName", name)))
+    suspend fun models(): GeminiResult<List<GeminiModel>> {
+        val catalog = linkedMapOf<String, GeminiModel>()
+        val seen = mutableSetOf<String>()
+        var token = ""
+        do {
+            val suffix = if (token.isEmpty()) "" else "&pageToken=" + java.net.URLEncoder.encode(token, "UTF-8")
+            when (val page = request("GET", "/v1beta/models?pageSize=100$suffix", parse = ::JSONObject)) {
+                is GeminiResult.Error -> return page
+                is GeminiResult.Ok -> {
+                    val models = page.value.optJSONArray("models") ?: JSONArray()
+                    for (i in 0 until models.length()) {
+                        val entry = models.getJSONObject(i)
+                        val methods = entry.optJSONArray("supportedGenerationMethods") ?: continue
+                        val name = normalizeModel(entry.optString("name"))
+                        if (isChatCapableModel(name) && (0 until methods.length()).any { methods.optString(it) == "generateContent" }) {
+                            catalog[name] = GeminiModel(name, entry.optString("displayName", name))
+                        }
+                    }
+                    token = page.value.optString("nextPageToken")
                 }
             }
-        }.sortedBy { modelPriority(it.name) }
-    })
+            if (token.isNotEmpty() && (!seen.add(token) || seen.size > 20)) return GeminiResult.Error("REQUEST")
+        } while (token.isNotEmpty())
+        return GeminiResult.Ok(catalog.values.sortedBy { modelPriority(it.name) })
+    }
 
     suspend fun test(model: String, language: String): GeminiResult<String> {
         val instruction = if (language == "en") "Reply only: connection successful" else "Responde únicamente: conexión correcta"

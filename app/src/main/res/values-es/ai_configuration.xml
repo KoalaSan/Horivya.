@@ -1,0 +1,6 @@
+<resources>
+    <string name="ai_show_key">Mostrar</string>
+    <string name="ai_hide_key">Ocultar</string>
+    <string name="ai_remove_key">Eliminar la clave guardada</string>
+    <string name="ai_byok_info">Google procesa los mensajes y resultados de herramientas que necesita tu petición. Se aplican las cuotas y tarifas de tu proyecto.</string>
+</resources>
