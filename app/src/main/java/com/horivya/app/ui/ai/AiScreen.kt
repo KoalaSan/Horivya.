@@ -1,8 +1,5 @@
 package com.horivya.app.ui.ai
 
-import android.app.Activity
-import android.content.Intent
-import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -89,7 +86,7 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
     var focusTask by remember { mutableStateOf<Long?>(null) }
     var undoAction by remember { mutableStateOf<(suspend () -> Unit)?>(null) }
     var autoSendVoice by rememberSaveable { mutableStateOf(false) }
-    var voiceResult by remember { mutableStateOf<String?>(null) }
+    var voiceInputOpen by remember { mutableStateOf(false) }
     var speakingId by remember { mutableStateOf<Long?>(null) }
     val tts = remember { TextToSpeech(context) { status -> if (status == TextToSpeech.ERROR) speakingId = null } }
     androidx.compose.runtime.DisposableEffect(tts) { onDispose { tts.stop(); tts.shutdown() } }
@@ -97,11 +94,8 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
     val secure = remember { GeminiSecureStore(context) }
     val gateway = remember { GeminiGateway(secure) }
     val executor = remember { AiActionExecutor(app.container) }
-    val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) voiceResult = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()?.takeIf { it.isNotBlank() }
-    }
     val microphone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) voice.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, savedAppLanguage(context)).putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true))
+        if (granted) voiceInputOpen = true
     }
 
     LaunchedEffect(conversations != null, conversationId) {
@@ -169,14 +163,6 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                 answer = null
                 generation = null
             }
-        }
-    }
-
-    LaunchedEffect(voiceResult) {
-        voiceResult?.let { spoken ->
-            draft = spoken
-            voiceResult = null
-            if (autoSendVoice) send(spoken)
         }
     }
 
@@ -270,6 +256,12 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                 IconButton(onClick = { microphone.launch(android.Manifest.permission.RECORD_AUDIO) }, enabled = !streaming) { Icon(Icons.Outlined.Mic, stringResource(R.string.ai_voice)) }
                 IconButton(onClick = { if (streaming) generation?.cancel() else send() }, enabled = generation != null || draft.isNotBlank() && !streaming) { Icon(if (streaming) Icons.Outlined.StopCircle else Icons.Outlined.Send, stringResource(if (streaming) R.string.action_cancel else R.string.ai_send)) }
             }
+            VoiceInputOverlay(
+                visible = voiceInputOpen,
+                autoSend = autoSendVoice,
+                onDismiss = { voiceInputOpen = false },
+                onResult = { text -> voiceInputOpen = false; if (autoSendVoice) send(text) else draft = text }
+            )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 androidx.compose.material3.Switch(checked = autoSendVoice, onCheckedChange = { autoSendVoice = it })
                 Text(stringResource(R.string.ai_voice_auto_send), modifier = Modifier.padding(top = 12.dp))

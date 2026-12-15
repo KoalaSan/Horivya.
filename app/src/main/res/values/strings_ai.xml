@@ -69,4 +69,7 @@
     <string name="ai_plan_item_unscheduled">%1$s (no time set)</string>
     <string name="ai_plan_skipped_note">Some already existed and were not duplicated.</string>
     <string name="ai_plan_nothing_new">They already existed; I did not create duplicates.</string>
+    <string name="ai_voice_listening">Listening…</string>
+    <string name="ai_voice_no_result">Nothing was heard.</string>
+    <string name="ai_voice_send">Send</string>
 </resources>
