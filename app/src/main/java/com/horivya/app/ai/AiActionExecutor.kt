@@ -20,7 +20,7 @@ class AiActionExecutor(private val app: AppContainer) {
         when (request.name) {
             "create_task" -> {
                 val title = request.args.optString("title").trim().take(200).also { require(it.isNotBlank()) }
-                val due = request.args.optString("dueDate").takeIf { it.isNotBlank() }?.let { LocalDate.parse(it) }
+                val due = request.args.optString("dueDate").takeIf { it.isNotBlank() }?.let(AiDateParser::parse)
                 val priority = request.args.optInt("priority", 0).coerceIn(0, 3)
                 val estimated = request.args.optInt("estimatedMinutes", 0).takeIf { it > 0 }?.coerceIn(1, 1440)
                 val id = app.tasks.create(TaskDraft(title = title, dueDate = due, priority = priority, estimatedMinutes = estimated))

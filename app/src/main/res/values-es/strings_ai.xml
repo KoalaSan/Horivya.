@@ -40,6 +40,7 @@
     <string name="ai_confirm">Confirmar acción</string>
     <string name="ai_undo">Deshacer acción local</string>
     <string name="ai_action_error">No se ejecutó: %1$s</string>
+    <string name="ai_invalid_due_date">No he podido entender la fecha. Prueba de nuevo, por ejemplo, con «mañana».</string>
     <string name="ai_task_created">Tarea creada localmente.</string>
     <string name="ai_task_completed">Tarea completada y lista para deshacer.</string>
     <string name="ai_shopping_added">Artículo añadido a la compra.</string>

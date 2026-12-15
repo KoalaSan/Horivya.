@@ -9,6 +9,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.time.LocalDate
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -186,9 +187,9 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
     }
 
     private fun systemPrompt(language: String): String = if (language == "en") {
-        "You are Horivya AI. Answer in English. Use tools only for requested actions. Never invent times; planning is local. Ask for clarification when an id or list is missing. Sensitive or bulk changes require user confirmation."
+        "You are Horivya AI. Today is ${LocalDate.now()}. Answer in English. Use ISO dates based on today's date, never an old example. Use tools only for requested actions. Never invent times; planning is local. Ask for clarification when an id or list is missing. Sensitive or bulk changes require user confirmation."
     } else {
-        "Eres Horivya AI. Responde en español. Usa herramientas solo para acciones solicitadas. Nunca inventes horarios; la planificación es local. Pide aclaraciones si falta un id o lista. Los cambios sensibles o masivos requieren confirmación."
+        "Eres Horivya AI. Hoy es ${LocalDate.now()}. Responde en español. Usa fechas ISO basadas en hoy, nunca un ejemplo antiguo. Usa herramientas solo para acciones solicitadas. Nunca inventes horarios; la planificación es local. Pide aclaraciones si falta un id o lista. Los cambios sensibles o masivos requieren confirmación."
     }
 
     private suspend fun <T> request(method: String, path: String, parse: (String) -> T, payload: String? = null): GeminiResult<T> = withContext(Dispatchers.IO) {
