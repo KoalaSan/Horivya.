@@ -41,6 +41,7 @@
     <string name="ai_undo">Undo local action</string>
     <string name="ai_action_error">Not executed: %1$s</string>
     <string name="ai_invalid_due_date">The date could not be understood. Try again with a date such as tomorrow.</string>
+    <string name="ai_invalid_due_time">The time could not be understood. Use 24-hour format, for example 18:00.</string>
     <string name="ai_task_created">Task created locally.</string>
     <string name="ai_task_completed">Task completed and can be undone.</string>
     <string name="ai_shopping_added">Item added to shopping.</string>

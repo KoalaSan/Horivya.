@@ -246,6 +246,8 @@ private fun humanResult(context: android.content.Context, result: String): Strin
     else -> context.getString(R.string.ai_action_done)
 }
 
-private fun actionError(context: android.content.Context, error: Throwable): String =
-    if (error.message == "INVALID_DUE_DATE") context.getString(R.string.ai_invalid_due_date)
-    else error.message ?: context.getString(R.string.ai_connection_error)
+private fun actionError(context: android.content.Context, error: Throwable): String = when (error.message) {
+    "INVALID_DUE_DATE" -> context.getString(R.string.ai_invalid_due_date)
+    "INVALID_DUE_TIME" -> context.getString(R.string.ai_invalid_due_time)
+    else -> error.message ?: context.getString(R.string.ai_connection_error)
+}

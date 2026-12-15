@@ -12,4 +12,8 @@ class AiDateParserTest {
     @Test fun acceptsSpanishNumericDate() {
         assertEquals(LocalDate.of(2026, 12, 15), AiDateParser.parse("15/12/2026"))
     }
+
+    @Test fun acceptsTwentyFourHourTime() {
+        assertEquals(18, AiDateParser.parseTime("18:00").hour)
+    }
 }
