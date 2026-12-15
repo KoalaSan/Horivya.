@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="accessibility_colour">Colour %1$d</string>
     <!-- app_name comes from the build type (resValue) so debug builds are distinguishable. -->
     <string name="app_tagline">Offline to-do list, daily planner &amp; reminders</string>
 

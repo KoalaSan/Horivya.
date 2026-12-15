@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="accessibility_colour">Color %1$d</string>
     <string name="app_tagline">Lista de tareas, agenda diaria y recordatorios sin conexión</string>
     <string name="today">Hoy</string><string name="tomorrow">Mañana</string><string name="yesterday">Ayer</string><string name="no_date">Sin fecha</string><string name="overdue">Vencida</string>
     <string name="nav_today">Hoy</string><string name="nav_tasks">Tareas</string><string name="nav_calendar">Calendario</string><string name="nav_shopping">Compras</string><string name="nav_routines">Rutinas</string><string name="nav_settings">Ajustes</string><string name="nav_search">Buscar</string><string name="view_inbox">Bandeja de entrada</string><string name="view_today">Hoy</string><string name="view_tomorrow">Mañana</string><string name="view_this_week">Esta semana</string><string name="view_upcoming">Próximas</string><string name="view_overdue">Vencidas</string><string name="view_important">Importantes</string><string name="view_no_date">Sin fecha de vencimiento</string><string name="view_completed">Completadas</string><string name="view_recent">Creadas recientemente</string><string name="view_all">Todas las tareas</string><string name="view_trash">Eliminadas recientemente</string><string name="view_archived">Archivadas</string>

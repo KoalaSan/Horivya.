@@ -348,7 +348,7 @@ fun ListEditDialog(initial: TaskListEntity?, onDismiss: () -> Unit, onSave: (Str
                     palette.forEachIndexed { i, c ->
                         Box(
                             Modifier.size(36.dp).clip(CircleShape).background(c).clickable { color = i }
-                                .semantics { contentDescription = "Colour ${i + 1}" },
+                                .semantics { contentDescription = stringResource(R.string.accessibility_colour, i + 1) },
                             contentAlignment = Alignment.Center,
                         ) {
                             if (i == color) Box(Modifier.size(14.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface))
