@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.horivya.app.R
+import com.horivya.app.ui.common.localizedContext
 import com.horivya.app.data.db.RoutineEntity
 import com.horivya.app.data.db.ShoppingListEntity
 import com.horivya.app.data.db.TaskListEntity
@@ -115,7 +116,7 @@ class RoutineWidgetConfigActivity : WidgetConfigActivity() {
             if (selected == UNSET) selected = initialSelection(l.config?.takeIf { it.kind == kind }, l.options.map { it.id })
             value = l
         }
-        val context = LocalContext.current
+        val context = localizedContext(LocalContext.current)
         ConfigScaffold(
             title = stringResource(R.string.widget_config_routine_title),
             loading = loaded == null,

@@ -30,6 +30,7 @@ import androidx.glance.text.TextStyle
 import com.horivya.app.R
 import com.horivya.app.data.db.WidgetKind
 import com.horivya.app.ui.common.Formatters
+import com.horivya.app.ui.common.localizedContext
 import com.horivya.app.widget.config.RoutineWidgetConfigActivity
 
 /** Today's checklist of one routine (chosen per instance). */
@@ -51,7 +52,7 @@ class RoutineWidgetReceiver : GlanceAppWidgetReceiver() {
 
 @Composable
 private fun NoRoutines() {
-    val context = LocalContext.current
+    val context = localizedContext(LocalContext.current)
     WidgetRoot {
         EmptyState(
             title = context.getString(R.string.widget_routine_none),
@@ -77,7 +78,7 @@ private fun statusLine(context: Context, model: RoutineModel.Showing): String = 
 
 @Composable
 private fun RoutineChecklist(model: RoutineModel.Showing, appWidgetId: Int, compact: Boolean) {
-    val context = LocalContext.current
+    val context = localizedContext(LocalContext.current)
     val openRoutine = actionStartActivity(WidgetIntents.routine(context, model.routineId))
     val active = model.status == RoutineStatus.Active
     WidgetRoot(modifier = if (compact) GlanceModifier.clickable(openRoutine) else GlanceModifier) {
@@ -139,7 +140,7 @@ private fun RoutineChecklist(model: RoutineModel.Showing, appWidgetId: Int, comp
 
 @Composable
 private fun StepRow(step: WidgetStep, model: RoutineModel.Showing) {
-    val context = LocalContext.current
+    val context = localizedContext(LocalContext.current)
     val colors = GlanceTheme.colors
     val toggle = actionRunCallback<ToggleRoutineStepAction>(
         RoutineStepRequest(step.id, model.routineId, model.date, checked = !step.checked).toParameters(),

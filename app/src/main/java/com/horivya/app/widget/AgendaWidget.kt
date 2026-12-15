@@ -27,6 +27,7 @@ import androidx.glance.text.Text
 import com.horivya.app.R
 import com.horivya.app.data.db.WidgetKind
 import com.horivya.app.ui.common.Formatters
+import com.horivya.app.ui.common.localizedContext
 import java.time.LocalDate
 
 /** Tasks for today and the next six days, grouped by day, with an overdue badge. */
@@ -43,7 +44,7 @@ class AgendaWidgetReceiver : GlanceAppWidgetReceiver() {
 
 @Composable
 private fun AgendaContent(model: AgendaModel) {
-    val context = LocalContext.current
+    val context = localizedContext(LocalContext.current)
     val short = LocalSize.current.height < 150.dp
     val openCalendar = actionStartActivity(WidgetIntents.calendar(context))
     WidgetRoot(padding = if (short) 10.dp else 12.dp) {
@@ -98,7 +99,7 @@ private fun AgendaContent(model: AgendaModel) {
 
 @Composable
 private fun DayHeader(header: AgendaEntry.DayHeader, today: LocalDate) {
-    val context = LocalContext.current
+    val context = localizedContext(LocalContext.current)
     val day = if (header.isToday || header.date == today.plusDays(1)) {
         "${Formatters.relativeDay(context, header.date, today)} · ${Formatters.shortDate(header.date, today)}"
     } else {
@@ -120,7 +121,7 @@ private fun DayHeader(header: AgendaEntry.DayHeader, today: LocalDate) {
 
 @Composable
 private fun AgendaTaskRow(task: WidgetTask, today: LocalDate) {
-    val context = LocalContext.current
+    val context = localizedContext(LocalContext.current)
     CardRow(onClick = actionStartActivity(WidgetIntents.task(context, task.id)), modifier = GlanceModifier.padding(start = 12.dp)) {
         Column(modifier = GlanceModifier.defaultWeight().padding(vertical = 8.dp)) {
             Text(task.title, style = WidgetTextStyles.body(), maxLines = 1)

@@ -34,6 +34,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.horivya.app.R
+import com.horivya.app.ui.common.localizedContext
 import com.horivya.app.data.db.WidgetKind
 
 /**
@@ -45,7 +46,7 @@ class QuickAddWidget : HorivyaWidget<QuickAddModel>(WidgetKind.QUICK_ADD) {
 
     @Composable
     override fun Content(data: QuickAddModel, appWidgetId: Int) {
-        val context = LocalContext.current
+        val context = localizedContext(LocalContext.current)
         val colors = GlanceTheme.colors
         val listName = data.listName ?: context.getString(R.string.view_inbox)
         val dueLabel = when (data.due) {

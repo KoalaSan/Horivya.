@@ -54,7 +54,8 @@ data class Settings(
     /** Version code the user chose to skip in the update popup (0 = none). Newer versions are offered again. */
     val skippedUpdateCode: Int = 0,
     /** Empty follows the system locale; otherwise an ISO language tag is selected. */
-    val preferredLanguage: String = "",
+    /** Spanish is the first-run default; the language selector can explicitly choose English or system. */
+    val preferredLanguage: String = "es",
     val personalGoals: String = "",
     val onboardingStep: Int = 0,
     val geminiEnabled: Boolean = false,

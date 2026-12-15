@@ -45,6 +45,7 @@ import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.horivya.app.R
+import com.horivya.app.ui.common.localizedContext
 
 /** What a widget renders: its data plus the theme, tagged with the [WidgetSignals] version it was loaded at. */
 class WidgetSnapshot<T>(val version: Long, val look: WidgetLook, val data: T)
@@ -60,7 +61,7 @@ suspend fun <T> loadSnapshot(context: Context, kind: String, load: suspend () ->
  */
 @Composable
 fun <T> rememberSnapshot(kind: String, initial: WidgetSnapshot<T>, load: suspend () -> T): WidgetSnapshot<T> {
-    val context = LocalContext.current
+    val context = localizedContext(LocalContext.current)
     val version by WidgetSignals.flow(kind).collectAsState()
     var current by remember { mutableStateOf(initial) }
     LaunchedEffect(version) {
@@ -166,7 +167,7 @@ fun CheckControl(checked: Boolean, description: String, action: Action, tint: Co
 @Composable
 fun PriorityFlag(priority: Int) {
     val color = LocalWidgetAccents.current.priority(priority) ?: return
-    val context = LocalContext.current
+    val context = localizedContext(LocalContext.current)
     val label = when (priority) {
         3 -> R.string.widget_priority_high
         2 -> R.string.widget_priority_medium

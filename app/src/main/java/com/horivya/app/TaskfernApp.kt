@@ -1,14 +1,20 @@
 package com.horivya.app
 
 import android.app.Application
+import android.content.Context
 import com.horivya.app.reminders.Notifications
 import com.horivya.app.domain.LogicalDay
+import com.horivya.app.ui.common.localizedContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
 class HorivyaApp : Application() {
     lateinit var container: AppContainer
         private set
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(localizedContext(base))
+    }
 
     override fun onCreate() {
         super.onCreate()

@@ -27,6 +27,7 @@ import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.text.Text
 import com.horivya.app.R
+import com.horivya.app.ui.common.localizedContext
 import com.horivya.app.data.db.WidgetKind
 import com.horivya.app.widget.config.ShoppingWidgetConfigActivity
 
@@ -50,7 +51,7 @@ class ShoppingWidgetReceiver : GlanceAppWidgetReceiver() {
 
 @Composable
 private fun NoShoppingLists() {
-    val context = LocalContext.current
+    val context = localizedContext(LocalContext.current)
     WidgetRoot {
         EmptyState(
             title = context.getString(R.string.widget_shopping_no_lists),
@@ -64,7 +65,7 @@ private fun NoShoppingLists() {
 
 @Composable
 private fun ShoppingList(model: ShoppingModel.Showing, appWidgetId: Int, compact: Boolean) {
-    val context = LocalContext.current
+    val context = localizedContext(LocalContext.current)
     val openList = actionStartActivity(WidgetIntents.shoppingList(context, model.listId))
     val remaining = if (model.remaining == 0) {
         context.getString(R.string.widget_shopping_done)
@@ -129,7 +130,7 @@ private fun ShoppingList(model: ShoppingModel.Showing, appWidgetId: Int, compact
 
 @Composable
 private fun ShoppingItemRow(item: WidgetShoppingItem) {
-    val context = LocalContext.current
+    val context = localizedContext(LocalContext.current)
     // Callbacks only inside the list (see TodayWidget): the header and the add button open the list in the app.
     CardRow(onClick = null) {
         CheckControl(

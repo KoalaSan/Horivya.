@@ -1,0 +1,2 @@
+# Horivya — identidad visual
+Propuesta original vectorial: reloj y marca de verificación. SVG editables y PNG transparentes para capas y marcas. Launcher PNG opaco con esquinas transparentes; usar capas separadas para icono adaptativo. El fondo adaptativo es sólido. No usar launcher redondeado como foreground. Verificar máscaras y contraste en dispositivo. El paquete no modifica el repositorio ni contiene APK.

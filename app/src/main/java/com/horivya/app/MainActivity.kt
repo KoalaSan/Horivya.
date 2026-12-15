@@ -23,11 +23,11 @@ class MainActivity : ComponentActivity() {
 
     override fun attachBaseContext(newBase: Context) {
         val language = savedAppLanguage(newBase)
-        if (language.isBlank() || android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+        if (language.isBlank()) {
             super.attachBaseContext(newBase)
         } else {
             val configuration = Configuration(newBase.resources.configuration)
-            configuration.setLocale(java.util.Locale.forLanguageTag(language))
+            configuration.setLocales(android.os.LocaleList.forLanguageTags(language))
             super.attachBaseContext(newBase.createConfigurationContext(configuration))
         }
     }

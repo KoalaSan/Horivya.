@@ -27,6 +27,7 @@ import androidx.glance.text.Text
 import com.horivya.app.R
 import com.horivya.app.data.db.WidgetKind
 import com.horivya.app.ui.common.Formatters
+import com.horivya.app.ui.common.localizedContext
 import java.time.LocalDate
 
 /** Today's tasks: overdue + due today, with check-off, progress and Quick Add. */
@@ -50,7 +51,7 @@ class TodayWidgetReceiver : GlanceAppWidgetReceiver() {
 
 @Composable
 private fun TodayCompact(model: TodayModel, appWidgetId: Int) {
-    val context = LocalContext.current
+    val context = localizedContext(LocalContext.current)
     val openToday = actionStartActivity(WidgetIntents.today(context))
     WidgetRoot(modifier = GlanceModifier.clickable(openToday), padding = 10.dp) {
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -104,7 +105,7 @@ private fun TodayCompact(model: TodayModel, appWidgetId: Int) {
 
 @Composable
 private fun TodayList(model: TodayModel, appWidgetId: Int, detailed: Boolean) {
-    val context = LocalContext.current
+    val context = localizedContext(LocalContext.current)
     val openToday = actionStartActivity(WidgetIntents.today(context))
     WidgetRoot {
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -157,7 +158,7 @@ private fun TodayList(model: TodayModel, appWidgetId: Int, detailed: Boolean) {
 
 @Composable
 private fun TodayTaskRow(task: WidgetTask, today: LocalDate, detailed: Boolean) {
-    val context = LocalContext.current
+    val context = localizedContext(LocalContext.current)
     val colors = GlanceTheme.colors
     // Rows inside the list only run callbacks. Mixing an "open the app" action into collection items makes Glance route
     // every tap through an activity trampoline, which plays a launcher app-open transition on each check-off.

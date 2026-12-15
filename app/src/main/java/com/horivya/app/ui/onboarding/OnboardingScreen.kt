@@ -109,7 +109,7 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
                 Column(Modifier.fillMaxWidth()) {
                     when (current) {
                         0 -> WelcomeStep()
-                        1 -> BasicsStep(name, { name = it }, language, { language = it }, theme, { theme = it }, accent, { accent = it })
+                        1 -> BasicsStep(name, { name = it }, language, { language = it; applyAppLanguage(context, it) }, theme, { theme = it }, accent, { accent = it })
                         2 -> GoalsStep(goals, { goals = it })
                         3 -> ScheduleStep(app, onCreated = { saveProgress(4) })
                         4 -> PreferencesStep(energy, { energy = it }, rest, { rest = it }, onSave = { scope.launch { app.container.availability.savePreferences(AvailabilityPreferencesEntity(setupCompleted = true, minimumBreakMinutes = rest)); saveProgress(5) } })

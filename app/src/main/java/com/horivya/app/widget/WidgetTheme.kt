@@ -27,6 +27,7 @@ import com.horivya.app.data.prefs.Accent
 import com.horivya.app.data.prefs.Settings
 import com.horivya.app.data.prefs.ThemeMode
 import com.horivya.app.ui.theme.seed
+import com.horivya.app.ui.common.localizedContext
 
 /** The theme settings that affect widgets. */
 data class WidgetLook(
@@ -156,7 +157,7 @@ internal fun brandDarkScheme(seed: Color): ColorScheme = darkColorScheme(
 
 @Composable
 fun HorivyaWidgetTheme(look: WidgetLook, content: @Composable () -> Unit) {
-    val context = LocalContext.current
+    val context = localizedContext(LocalContext.current)
     val colors = remember(look) { widgetColors(context, look) }
     val accents = remember(look.mode) { accentsFor(look.mode) }
     GlanceTheme(colors = colors) {

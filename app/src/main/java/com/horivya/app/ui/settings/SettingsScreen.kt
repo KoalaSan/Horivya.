@@ -126,7 +126,7 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     fun setAmoledBlack(value: Boolean) = write { setAmoledBlack(value) }
     fun setDynamicColor(value: Boolean) = write { setDynamicColor(value) }
     fun setAccent(accent: Accent) = write { setAccent(accent) }
-    fun setPreferredLanguage(value: String) = write { setPreferredLanguage(value) }
+    fun setPreferredLanguage(value: String) = write { setPreferredLanguage(value); c.widgets.refreshAll() }
     fun setUserName(name: String) = write { setUserName(name) }
     fun setAutoReminder(value: Boolean) = write { setAutoReminder(value) }
     fun setWeekStartsMonday(value: Boolean) = write { setWeekStartsMonday(value) }
