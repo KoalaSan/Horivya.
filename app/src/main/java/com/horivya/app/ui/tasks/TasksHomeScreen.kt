@@ -346,9 +346,10 @@ fun ListEditDialog(initial: TaskListEntity?, onDismiss: () -> Unit, onSave: (Str
                 Spacer(Modifier.height(16.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     palette.forEachIndexed { i, c ->
+                        val colourDescription = stringResource(R.string.accessibility_colour, i + 1)
                         Box(
                             Modifier.size(36.dp).clip(CircleShape).background(c).clickable { color = i }
-                                .semantics { contentDescription = stringResource(R.string.accessibility_colour, i + 1) },
+                                .semantics { contentDescription = colourDescription },
                             contentAlignment = Alignment.Center,
                         ) {
                             if (i == color) Box(Modifier.size(14.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface))
