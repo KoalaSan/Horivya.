@@ -57,7 +57,7 @@ data class GeminiTurn(val functionCalls: List<GeminiFunctionCall>)
 object GeminiTools {
     val declarations = JSONArray().apply {
         put(JSONObject().put("name", "create_task").put("description", "Create one task in Horivya after local validation.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject().apply {
-            put("title", JSONObject().put("type", "STRING")); put("dueDate", JSONObject().put("type", "STRING").put("description", "ISO date, optional")); put("priority", JSONObject().put("type", "INTEGER"))
+            put("title", JSONObject().put("type", "STRING")); put("dueDate", JSONObject().put("type", "STRING").put("description", "ISO date, optional")); put("priority", JSONObject().put("type", "INTEGER")); put("estimatedMinutes", JSONObject().put("type", "INTEGER").put("description", "Estimated effort in minutes, optional"))
         }).put("required", JSONArray().put("title"))))
         put(JSONObject().put("name", "complete_task").put("description", "Complete one existing task by its local id.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject().put("taskId", JSONObject().put("type", "INTEGER")).put("title", JSONObject().put("type", "STRING")))))
         put(JSONObject().put("name", "add_shopping_item").put("description", "Add an item to an existing shopping list.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject().put("listId", JSONObject().put("type", "INTEGER")).put("name", JSONObject().put("type", "STRING")).put("quantity", JSONObject().put("type", "STRING"))).put("required", JSONArray().put("listId").put("name"))))
@@ -66,6 +66,8 @@ object GeminiTools {
         put(JSONObject().put("name", "availability_summary").put("description", "Read a compact local availability summary; never invent times.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject())))
         put(JSONObject().put("name", "statistics").put("description", "Read compact local task statistics.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject())))
         put(JSONObject().put("name", "gamification_stats").put("description", "Read local points and focus reward statistics.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject())))
+        put(JSONObject().put("name", "get_task_details").put("description", "Read one task's local duration and schedule.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject().put("taskId", JSONObject().put("type", "INTEGER"))).put("required", JSONArray().put("taskId"))))
+        put(JSONObject().put("name", "set_task_duration").put("description", "Change one task's estimated effort after user confirmation.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject().put("taskId", JSONObject().put("type", "INTEGER")).put("estimatedMinutes", JSONObject().put("type", "INTEGER"))).put("required", JSONArray().put("taskId").put("estimatedMinutes"))))
     }
 }
 

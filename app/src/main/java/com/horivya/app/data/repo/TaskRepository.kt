@@ -226,6 +226,8 @@ class TaskRepository(
 
     suspend fun setPriority(ids: Collection<Long>, priority: Int) = edit(ids) { it.copy(priority = priority.coerceIn(0, 3)) }
 
+    suspend fun setEstimatedMinutes(id: Long, minutes: Int?) = edit(listOf(id)) { it.copy(estimatedMinutes = minutes?.coerceIn(1, 1440)) }
+
     suspend fun setPinned(ids: Collection<Long>, pinned: Boolean) = edit(ids) { it.copy(pinned = pinned) }
 
     suspend fun moveToList(ids: Collection<Long>, listId: Long?) {

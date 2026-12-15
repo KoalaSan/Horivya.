@@ -7,4 +7,6 @@
     <string name="gamification_record">Mejor día: %1$d</string>
     <string name="gamification_no_penalty">Las tareas pendientes nunca restan puntos.</string>
     <string name="ai_gamification_read">Estadísticas de gamificación consultadas localmente.</string>
+    <string name="ai_task_details_read">Detalles de la tarea consultados localmente.</string>
+    <string name="ai_task_duration_set">Duración de la tarea actualizada localmente.</string>
 </resources>

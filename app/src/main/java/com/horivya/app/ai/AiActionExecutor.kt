@@ -10,7 +10,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 
 data class AiActionRequest(val name: String, val args: org.json.JSONObject) {
-    val sensitive: Boolean get() = name in setOf("create_task", "complete_task", "add_shopping_item", "plan_tasks")
+    val sensitive: Boolean get() = name in setOf("create_task", "complete_task", "add_shopping_item", "plan_tasks", "set_task_duration")
 }
 
 data class AiActionResult(val message: String, val undo: (suspend () -> Unit)? = null)
@@ -23,7 +23,8 @@ class AiActionExecutor(private val app: AppContainer) {
                 val title = request.args.optString("title").trim().take(200).also { require(it.isNotBlank()) }
                 val due = request.args.optString("dueDate").takeIf { it.isNotBlank() }?.let { LocalDate.parse(it) }
                 val priority = request.args.optInt("priority", 0).coerceIn(0, 3)
-                val id = app.tasks.create(TaskDraft(title = title, dueDate = due, priority = priority))
+                val estimated = request.args.optInt("estimatedMinutes", 0).takeIf { it > 0 }?.coerceIn(1, 1440)
+                val id = app.tasks.create(TaskDraft(title = title, dueDate = due, priority = priority, estimatedMinutes = estimated))
                 AiActionResult("TASK_CREATED:$id")
             }
             "complete_task" -> {
@@ -51,6 +52,17 @@ class AiActionExecutor(private val app: AppContainer) {
             "list_routines" -> AiActionResult("ROUTINES:" + app.routines.getRoutines().take(20).joinToString("; ") { "${it.id}:${it.name}" })
             "availability_summary" -> AiActionResult("AVAILABILITY:${app.availability.allBlocks().size}:${app.availability.preferences().minimumBreakMinutes}")
             "statistics" -> AiActionResult("STATISTICS:${app.tasks.observeOpenCount().first()}:${app.tasks.observeOverdueCount(LocalDate.now()).first()}")
+            "get_task_details" -> {
+                val task = app.tasks.get(request.args.optLong("taskId").also { require(it > 0) }) ?: error("TASK_NOT_FOUND")
+                AiActionResult("TASK_DETAILS:${task.id}:${task.estimatedMinutes ?: 0}:${task.dueDate ?: "none"}")
+            }
+            "set_task_duration" -> {
+                val id = request.args.optLong("taskId").also { require(it > 0) }
+                val minutes = request.args.optInt("estimatedMinutes").also { require(it in 1..1440) }
+                require(app.tasks.get(id) != null)
+                app.tasks.setEstimatedMinutes(id, minutes)
+                AiActionResult("TASK_DURATION_SET:$id:$minutes")
+            }
             "gamification_stats" -> {
                 val events = app.gamification.observeAll().first()
                 AiActionResult("GAMIFICATION:${events.sumOf { it.basePoints }}:${events.sumOf { it.bonusPoints }}:${events.sumOf { it.basePoints + it.bonusPoints }}")

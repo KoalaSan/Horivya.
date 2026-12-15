@@ -180,5 +180,7 @@ private fun humanResult(context: android.content.Context, result: String): Strin
     result.startsWith("AVAILABILITY") -> context.getString(R.string.ai_availability_read)
     result.startsWith("STATISTICS") -> context.getString(R.string.ai_statistics_read)
     result.startsWith("GAMIFICATION") -> context.getString(R.string.ai_gamification_read)
+    result.startsWith("TASK_DETAILS") -> context.getString(R.string.ai_task_details_read)
+    result.startsWith("TASK_DURATION_SET") -> context.getString(R.string.ai_task_duration_set)
     else -> context.getString(R.string.ai_action_done)
 }
