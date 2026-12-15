@@ -1,11 +1,39 @@
 package com.horivya.app.ui.ai
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.horivya.app.R
 import com.horivya.app.ai.AiActionRequest
+import com.horivya.app.ai.PlanItemPreview
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 
 private val actions = mapOf(
     "create_task" to R.string.ai_op_create_task,
@@ -52,5 +80,88 @@ internal fun ActionPreview(action: AiActionRequest) {
     actions[action.name]?.let { Text(stringResource(it), style = MaterialTheme.typography.titleMedium) }
     fields.forEach { (key, label) ->
         if (action.args.has(key)) Text(stringResource(R.string.ai_field_value, stringResource(label), action.args.get(key).toString()))
+    }
+}
+
+private val minuteFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
+
+private fun minuteText(minute: Int): String =
+    java.time.LocalTime.of(minute / 60, minute % 60).format(minuteFormat)
+
+/**
+ * The whole locally planned schedule as visual cards: one confirmation applies everything.
+ * Durations are editable in 15-minute steps; later blocks shift to keep the planned breaks.
+ */
+@Composable
+internal fun PlanPreviewCard(
+    request: AiActionRequest,
+    onConfirm: (AiActionRequest) -> Unit,
+    onCancel: () -> Unit
+) {
+    var items by remember(request) { mutableStateOf(request.plan.orEmpty()) }
+    val date = items.firstOrNull()?.date ?: request.args.optString("date")
+        .let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    fun adjust(index: Int, delta: Int) {
+        val updated = items.mapIndexed { i, item ->
+            if (i == index) item.copy(minutes = (item.minutes + delta).coerceIn(15, 480)) else item
+        }
+        var cursor = updated.firstOrNull { it.scheduled && !it.duplicate }?.startMinute
+        items = updated.map { item ->
+            if (!item.scheduled || item.duplicate || cursor == null) item else {
+                val start: Int = cursor ?: 0
+                val end = start + item.minutes
+                cursor = end + request.breakMinutes.coerceAtLeast(0)
+                if (end <= 1440) item.copy(startMinute = start, endMinute = end)
+                else item.copy(startMinute = null, endMinute = null, scheduled = false)
+            }
+        }
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.ai_confirm_action), style = MaterialTheme.typography.titleSmall)
+        if (date != null) {
+            val label = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
+                .withLocale(Locale.getDefault()).format(date)
+            Text(stringResource(R.string.ai_plan_preview_title, label), style = MaterialTheme.typography.titleMedium)
+        }
+        Text(stringResource(R.string.ai_plan_preview_subtitle), style = MaterialTheme.typography.bodySmall)
+        items.forEachIndexed { index, item ->
+            PlanItemCard(item, onAdjust = { delta -> adjust(index, delta) })
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { onConfirm(request.copy(plan = items)) }) { Text(stringResource(R.string.ai_plan_apply)) }
+            TextButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) }
+        }
+    }
+}
+
+@Composable
+private fun PlanItemCard(item: PlanItemPreview, onAdjust: (Int) -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            when {
+                item.duplicate -> {
+                    Text(item.title, style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.ai_plan_duplicate), color = MaterialTheme.colorScheme.error)
+                }
+                item.scheduled && item.startMinute != null && item.endMinute != null -> Text(
+                    stringResource(R.string.ai_plan_item_time, item.title, minuteText(item.startMinute), minuteText(item.endMinute)),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                else -> {
+                    Text(item.title, style = MaterialTheme.typography.titleSmall)
+                    AssistChip(onClick = {}, enabled = false, label = { Text(stringResource(R.string.ai_plan_no_time)) })
+                }
+            }
+            if (!item.duplicate) Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { onAdjust(-15) }, enabled = item.minutes > 15) {
+                    Icon(Icons.Filled.Remove, stringResource(R.string.ai_plan_less_time))
+                }
+                Text(stringResource(R.string.ai_plan_duration, item.minutes))
+                IconButton(onClick = { onAdjust(15) }, enabled = item.minutes < 480) {
+                    Icon(Icons.Filled.Add, stringResource(R.string.ai_plan_more_time))
+                }
+                Spacer(Modifier.width(4.dp))
+            }
+        }
     }
 }

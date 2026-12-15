@@ -3,11 +3,14 @@ package com.horivya.app.ai
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.horivya.app.HorivyaApp
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class AiExecutionTest {
@@ -29,6 +32,43 @@ class AiExecutionTest {
             assertNull(app.tasks.get(id)?.deletedAt)
         } finally {
             app.tasks.deleteForever(listOf(id))
+        }
+    }
+
+    /** The reported failure, end to end: both homework items are planned for tomorrow afternoon, once. */
+    @Test fun createTasksSchedulesEveryItemInTheAfternoonAndSkipsDuplicates() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<HorivyaApp>().container
+        val executor = AiActionExecutor(app)
+        val date = LocalDate.now().plusDays(1)
+        val args = JSONObject().put("date", date.toString()).put("afternoon", true)
+            .put("tasks", JSONArray()
+                .put(JSONObject().put("title", "Deberes IA tecnologia").put("estimatedMinutes", 45))
+                .put(JSONObject().put("title", "Deberes IA matematicas").put("estimatedMinutes", 60)))
+        val prepared = executor.prepare(AiActionRequest("create_tasks", args))
+        val plan = requireNotNull(prepared.plan)
+        assertEquals(2, plan.size)
+        assertTrue(plan.all { it.scheduled && !it.duplicate })
+        assertTrue(plan.all { (it.startMinute ?: 0) >= 12 * 60 })
+        assertTrue(plan[0].endMinute!! <= plan[1].startMinute!!)
+        assertEquals(45, plan[0].minutes)
+        assertEquals(60, plan[1].minutes)
+        val createdIds = mutableListOf<Long>()
+        try {
+            val first = executor.executePrepared(prepared).getOrThrow()
+            assertTrue(first.message, first.message.startsWith("TASKS_CREATED:2:0:"))
+            val rows = app.tasks.search("Deberes IA").first()
+            createdIds += rows.map { it.task.id }
+            assertEquals(2, rows.size)
+            rows.forEach { row ->
+                assertEquals(date, row.task.dueDate)
+                assertNotNull(row.task.dueTime)
+                assertNotNull(row.task.estimatedMinutes)
+            }
+            val second = executor.executePrepared(executor.prepare(AiActionRequest("create_tasks", args))).getOrThrow()
+            assertTrue(second.message, second.message.startsWith("TASKS_CREATED:0:2:"))
+            assertEquals(2, app.tasks.search("Deberes IA").first().size)
+        } finally {
+            app.tasks.deleteForever(createdIds)
         }
     }
 

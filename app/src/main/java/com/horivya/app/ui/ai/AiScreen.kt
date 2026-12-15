@@ -84,7 +84,7 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
     var menuOpen by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<AiActionRequest?>(null) }
     var pendingError by remember { mutableStateOf<String?>(null) }
-    var answer by remember { mutableStateOf<kotlinx.coroutines.CompletableDeferred<Boolean>?>(null) }
+    var answer by remember { mutableStateOf<kotlinx.coroutines.CompletableDeferred<AiActionRequest?>?>(null) }
     var generation by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var focusTask by remember { mutableStateOf<Long?>(null) }
     var undoAction by remember { mutableStateOf<(suspend () -> Unit)?>(null) }
@@ -136,7 +136,7 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                         text, mode, onUsage = { app.container.settings.recordAiUsage(it) },
                         onText = { liveAnswer += it },
                         confirm = { request ->
-                            val choice = kotlinx.coroutines.CompletableDeferred<Boolean>()
+                            val choice = kotlinx.coroutines.CompletableDeferred<AiActionRequest?>()
                             answer = choice
                             pending = request
                             try { choice.await() } finally { pending = null; answer = null }
@@ -144,12 +144,13 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                         execute = { request ->
                             val args = JSONObject().apply { request.args.keys().asSequence().sorted().forEach { put(it, request.args.get(it)) } }
                             val outcome = repo.recordAction(id, turnId, request.name, args.toString(),
-                                execute = { executor.execute(request).getOrThrow() },
+                                execute = { executor.executePrepared(request).getOrThrow() },
                                 describe = { humanResult(context, it) })
                             if (request.name == "prepare_focus") focusTask = request.args.getLong("taskId")
                             undoAction = outcome.undo ?: undoAction
                             outcome
-                        })
+                        },
+                        prepare = { request -> executor.prepare(request) })
                 }
                 when (result) {
                     is GeminiResult.Error -> { pendingError = result.localized(context); liveAnswer = "" }
@@ -249,7 +250,13 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                 if (streaming || liveAnswer.isNotBlank() && messages.lastOrNull()?.content != liveAnswer) item(key = "stream") { MessageBubble(AiMessageEntity(id = -1, conversationId = conversationId, role = "model", content = liveAnswer.ifBlank { stringResource(R.string.ai_thinking) }, createdAt = 0, status = "streaming")) }
             }
             pending?.let { action ->
-                Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Column(Modifier.padding(12.dp)) { Text(stringResource(R.string.ai_confirm_action), style = MaterialTheme.typography.titleSmall); ActionPreview(action); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onClick = { answer?.complete(true) }) { Text(stringResource(R.string.ai_confirm)) }; TextButton(onClick = { answer?.complete(false) }) { Text(stringResource(R.string.action_cancel)) } } } }
+                if (action.plan != null) {
+                    PlanPreviewCard(action,
+                        onConfirm = { edited -> answer?.complete(edited) },
+                        onCancel = { answer?.complete(null) })
+                } else {
+                    Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Column(Modifier.padding(12.dp)) { Text(stringResource(R.string.ai_confirm_action), style = MaterialTheme.typography.titleSmall); ActionPreview(action); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onClick = { answer?.complete(action) }) { Text(stringResource(R.string.ai_confirm)) }; TextButton(onClick = { answer?.complete(null) }) { Text(stringResource(R.string.action_cancel)) } } } }
+                }
             }
             focusTask?.let { taskId ->
                 AssistChip(onClick = { focusTask = null; openFocus(taskId) }, label = { Text(stringResource(R.string.ai_focus_prepare)) })
@@ -281,8 +288,27 @@ private fun MessageBubble(message: AiMessageEntity, speaking: Boolean = false, o
     }
 }
 
+private fun planReceipt(context: android.content.Context, result: String): String {
+    val header = result.lineSequence().first().split(':')
+    val created = header.getOrNull(1)?.toIntOrNull() ?: 0
+    val skipped = header.getOrNull(2)?.toIntOrNull() ?: 0
+    if (created == 0) return context.getString(R.string.ai_plan_nothing_new)
+    val items = result.lineSequence().drop(1).filter { it.contains('|') }.map { line ->
+        val parts = line.split('|')
+        val title = parts.getOrNull(1).orEmpty()
+        val start = parts.getOrNull(2).orEmpty()
+        val end = parts.getOrNull(3).orEmpty()
+        if (start.isNotBlank() && end.isNotBlank()) context.getString(R.string.ai_plan_item_time, title, start, end)
+        else context.getString(R.string.ai_plan_item_unscheduled, title)
+    }.toList()
+    val done = context.getString(R.string.ai_plan_done, items.joinToString(", "))
+    return if (skipped > 0) done + " " + context.getString(R.string.ai_plan_skipped_note) else done
+}
+
 private fun humanResult(context: android.content.Context, result: String): String = when {
-    result.startsWith("TASK_CREATED") -> context.getString(R.string.ai_task_created)
+    result.startsWith("TASKS_CREATED") -> planReceipt(context, result)
+    result.startsWith("TASK_CREATED") -> result.split(':').getOrNull(2)?.takeIf { it.isNotBlank() }
+        ?.let { context.getString(R.string.ai_task_created, it) } ?: context.getString(R.string.ai_action_done)
     result.startsWith("TASK_COMPLETED") -> context.getString(R.string.ai_task_completed)
     result.startsWith("SHOPPING_ADDED") -> context.getString(R.string.ai_shopping_added)
     result.startsWith("PLAN_PREVIEW") -> context.getString(R.string.ai_plan_ready)

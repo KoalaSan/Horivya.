@@ -14,12 +14,16 @@ internal object RequestedSchedule {
     private val weekdays = listOf("lunes|monday", "martes|tuesday", "miércoles|miercoles|wednesday", "jueves|thursday", "viernes|friday", "sábado|sabado|saturday", "domingo|sunday")
         .map { Regex("""\b(?:$it)\b""") }
 
-    fun check(text: String, today: LocalDate, schedule: AiDateParser.Schedule, hasEnd: Boolean): Boolean {
-        val normalized = text.lowercase(Locale.ROOT).replace(Regex("""\b(?:por|de) la mañana\b"""), "")
+    private fun normalized(text: String) =
+        text.lowercase(Locale.ROOT).replace(Regex("""\b(?:por|de) la mañana\b"""), "").replace(Regex("""\b(?:in the) morning\b"""), "")
+
+    /** The single unambiguous day the user named, or null when they named none. */
+    fun expectedDate(text: String, today: LocalDate): LocalDate? {
+        val normalized = normalized(text)
         val days = weekdays.mapIndexedNotNull { index, re ->
             if (re.containsMatchIn(normalized)) DayOfWeek.of(index + 1) else null
         }
-        val expected = when {
+        return when {
             "pasado mañana" in normalized || "day after tomorrow" in normalized -> today.plusDays(2)
             nextDay.containsMatchIn(normalized) -> today.plusDays(1)
             todayWord.containsMatchIn(normalized) -> today
@@ -27,6 +31,30 @@ internal object RequestedSchedule {
                 today.with(TemporalAdjusters.nextOrSame(days.single()))
             else -> null
         }
+    }
+
+    /** True only when the user stated a clock time ("a las cinco", "at six"). */
+    fun hasExplicitTime(text: String): Boolean = timeWord.containsMatchIn(normalized(text))
+
+    /** True when the user asked for the afternoon of the day ("para la tarde de mañana"). */
+    fun asksAfternoon(text: String): Boolean {
+        val value = text.lowercase(Locale.ROOT)
+        return Regex("""\btarde\b|\bafternoon\b""").containsMatchIn(value)
+    }
+
+    /** True when the user asked for the morning ("por la mañana", "in the morning"). */
+    fun asksMorning(text: String): Boolean =
+        Regex("""\b(?:por|de) la mañana\b|\bmorning\b""").containsMatchIn(text.lowercase(Locale.ROOT))
+
+    /** Batch plans carry no clock times: only their target date must match the day the user named. */
+    fun checkBatch(text: String, today: LocalDate, date: LocalDate?): Boolean {
+        val expected = expectedDate(text, today)
+        return expected == null || date == expected
+    }
+
+    fun check(text: String, today: LocalDate, schedule: AiDateParser.Schedule, hasEnd: Boolean): Boolean {
+        val normalized = normalized(text)
+        val expected = expectedDate(text, today)
         return (expected == null || schedule.date == expected) &&
             (!timeWord.containsMatchIn(normalized) || schedule.start != null) &&
             (!endWord.containsMatchIn(normalized) || !timeWord.containsMatchIn(normalized) || hasEnd)

@@ -8,21 +8,41 @@ internal data class ToolSpec(
     val description: String,
     val fields: Map<String, String> = emptyMap(),
     val required: Set<String> = emptySet(),
-    val writes: Boolean = false
+    val writes: Boolean = false,
+    /** Item schema for an "ARRAY" field: item field name to JSON type (STRING/INTEGER/BOOLEAN). */
+    val itemFields: Map<String, String> = emptyMap(),
+    val itemRequired: Set<String> = emptySet()
 ) {
     fun declaration() = JSONObject().put("name", name).put("description", description).apply {
         if (fields.isNotEmpty()) put("parameters", JSONObject().put("type", "OBJECT")
-            .put("properties", JSONObject().apply { fields.forEach { (key, type) -> put(key, JSONObject().put("type", type)) } })
+            .put("properties", JSONObject().apply {
+                fields.forEach { (key, type) ->
+                    if (type == "ARRAY") put(key, JSONObject().put("type", "ARRAY")
+                        .put("items", JSONObject().put("type", "OBJECT")
+                            .put("properties", JSONObject().apply { itemFields.forEach { (k, t) -> put(k, JSONObject().put("type", t)) } })
+                            .put("required", JSONArray(itemRequired.toList()))))
+                    else put(key, JSONObject().put("type", type))
+                }
+            })
             .put("required", JSONArray(required.toList())))
+    }
+
+    private fun scalarValid(type: String?, value: Any?): Boolean = when (type) {
+        "STRING" -> value is String && value.isNotBlank() && value.length <= 200
+        "INTEGER" -> value is Int || value is Long
+        "BOOLEAN" -> value is Boolean
+        else -> false
     }
 
     fun valid(args: JSONObject): Boolean = required.all { args.has(it) } && args.keys().asSequence().all { key ->
         val value = args.opt(key)
-        when (fields[key]) {
-            "STRING" -> value is String && value.isNotBlank() && value.length <= 200
-            "INTEGER" -> value is Int || value is Long
-            else -> false
-        }
+        if (fields[key] == "ARRAY") {
+            value is JSONArray && value.length() in 1..12 && (0 until value.length()).all { i ->
+                val item = value.optJSONObject(i)
+                item != null && itemRequired.all { item.has(it) } &&
+                    item.keys().asSequence().all { scalarValid(itemFields[it], item.opt(it)) }
+            }
+        } else scalarValid(fields[key], value)
     }
 }
 
@@ -33,7 +53,15 @@ internal object ToolRegistry {
     private val schedule = mapOf("dueDate" to "STRING", "startTime" to "STRING", "endTime" to "STRING")
     private val groups = linkedMapOf(
         "tasks" to listOf(
-            ToolSpec("create_task", "Create one task. Include the requested ISO date, 24-hour start and end times.", title + schedule + duration + mapOf("priority" to "INTEGER", "reminderMinutesBefore" to "INTEGER", "notes" to "STRING"), title.keys, true),
+            ToolSpec("create_task", "Create ONE task at an explicit date/time the user stated. Include the requested ISO date, 24-hour start and end times. To organize several items without fixed times, use create_tasks instead.", title + schedule + duration + mapOf("priority" to "INTEGER", "reminderMinutesBefore" to "INTEGER", "notes" to "STRING"), title.keys, true),
+            ToolSpec(
+                "create_tasks",
+                "Create AND schedule several new tasks in ONE call. Give the target ISO date and EVERY item the user mentioned in tasks as {title, estimatedMinutes}; estimate minutes when the user gave none (homework/study usually 45). Do NOT invent clock times: the local planner assigns real times from availability with breaks. Set afternoon=true only when the user asks for the afternoon. The user reviews the whole plan once before anything is saved.",
+                mapOf("date" to "STRING", "tasks" to "ARRAY", "afternoon" to "BOOLEAN", "morning" to "BOOLEAN"),
+                setOf("date", "tasks"), true,
+                itemFields = mapOf("title" to "STRING", "estimatedMinutes" to "INTEGER"),
+                itemRequired = setOf("title")
+            ),
             ToolSpec("search_tasks", "Find tasks by part of their title.", mapOf("query" to "STRING"), setOf("query")),
             ToolSpec("get_task_details", "Read one task by local id.", id, id.keys),
             ToolSpec("complete_task", "Complete an existing task.", id, id.keys, true),
@@ -82,9 +110,11 @@ internal object ToolRegistry {
             "planning" to listOf("plan", "organiz", "horario", "hueco","agenda","calendar","compromiso", "libre", "availab", "free time", "schedule"),
             "routines" to listOf("rutin", "routin", "habit"),
             "stats" to listOf("punto", "racha", "estad", "progreso", "point", "streak", "stat", "progress"),
-            "tasks" to listOf("tarea", "task", "pendiente", "cumple", "birthday", "cita", "appoint", "priori", "duraci", "duration")
+            "tasks" to listOf("tarea", "task", "pendiente", "cumple", "birthday", "cita", "appoint", "priori", "duraci", "duration", "deber", "homework", "estudi", "study", "examen", "exam")
         )
-        val selected = keywords.filterValues { words -> words.any { it in query } }.keys
+        val selected = keywords.filterValues { words -> words.any { it in query } }.keys.toMutableSet()
+        // Organizing options are usually new work items: planning without tasks cannot create them.
+        if ("planning" in selected) selected += "tasks"
         return (if (selected.isEmpty()) groups.getValue("tasks") else selected.flatMap(groups::getValue)).distinctBy { it.name }
     }
 }

@@ -7,6 +7,8 @@ class ToolRoutingTest {
     @Test fun toolIsAvailableForSixtyBilingualRequests() {
         val pairs = listOf(
             Triple("create_task", "Crea una tarea", "Create a task"),
+            Triple("create_tasks", "Tengo deberes de tecnología informática y matemáticas, organízamelo para la tarde de mañana", "I have computer science and maths homework, organize it for tomorrow afternoon"),
+            Triple("create_task", "Tengo deberes de tecnología informática y matemáticas, organízamelo para la tarde de mañana", "I have computer science and maths homework, organize it for tomorrow afternoon"),
             Triple("create_task", "Mañana tengo un cumpleaños", "I have a birthday tomorrow"),
             Triple("create_task", "Añade una cita a las cinco", "Add an appointment at five"),
             Triple("complete_task", "Completa la tarea 4", "Complete task 4"),

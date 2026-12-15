@@ -23,6 +23,9 @@ named `vMAJOR.MINOR.BUILD` (see [docs/RELEASING.md](docs/RELEASING.md)); the rel
   reject network-state, Wi-Fi-state, broad storage and advertising-ID permissions.
 
 ### Fixed
+- Horivya AI: organizing several items (for example tomorrow afternoon's homework) now schedules every requested
+  item with the offline planner over real availability, shows one editable plan preview to confirm, and never
+  duplicates tasks on a retry.
 - Crashes when acting on a task, list or routine that had just been deleted (stale widgets, open screens, undo).
 - A fast double tap on a repeating task in the app could complete two occurrences.
 - Long-overdue repeating tasks now catch up in one step; negative amounts keep their minus sign; navigation labels

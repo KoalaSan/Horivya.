@@ -17,6 +17,17 @@ class RequestedScheduleTest {
         assertTrue(check(text, "2026-12-16", "18:00", "21:00"))
     }
 
+    @Test fun reportedHomeworkRequestKeepsTomorrowAfternoonWithoutInventedTime() {
+        val text = "Tengo deberes de tecnología informática y matemáticas, organízamelo para la tarde de mañana"
+        assertTrue(RequestedSchedule.checkBatch(text, today, LocalDate.of(2026, 12, 16)))
+        assertFalse(RequestedSchedule.checkBatch(text, today, today))
+        assertFalse(RequestedSchedule.checkBatch(text, today, null))
+        assertFalse(RequestedSchedule.hasExplicitTime(text))
+        assertTrue(RequestedSchedule.asksAfternoon(text))
+        assertTrue(RequestedSchedule.hasExplicitTime("Añade una cita a las cinco"))
+        assertFalse(RequestedSchedule.asksMorning(text))
+    }
+
     @Test fun separatesMorningFromTomorrowAndRecognizesWeekdays() {
         assertTrue(check("el jueves por la mañana", "2026-12-17"))
         assertFalse(check("on Thursday at six", "2026-12-16", "18:00"))

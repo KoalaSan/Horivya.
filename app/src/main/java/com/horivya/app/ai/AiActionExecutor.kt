@@ -1,14 +1,37 @@
 package com.horivya.app.ai
 
 import com.horivya.app.AppContainer
+import com.horivya.app.data.db.TaskEntity
 import com.horivya.app.data.repo.ItemInput
 import com.horivya.app.data.repo.TaskDraft
 import com.horivya.app.domain.LocalPlanningGateway
+import com.horivya.app.domain.OfflinePlanner
 import com.horivya.app.domain.PlanningHorizon
+import com.horivya.app.domain.PlanningTask
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.flow.first
 
-data class AiActionRequest(val name: String, val args: org.json.JSONObject) {
+/** One row of a locally computed plan preview: real task, real date and duration, planner-assigned times. */
+data class PlanItemPreview(
+    val title: String,
+    val minutes: Int,
+    val date: LocalDate? = null,
+    val startMinute: Int? = null,
+    val endMinute: Int? = null,
+    val scheduled: Boolean = false,
+    val duplicate: Boolean = false
+)
+
+data class AiActionRequest(
+    val name: String,
+    val args: org.json.JSONObject,
+    /** Locally computed (and possibly user-edited) preview for task-creation plans; null = no preview. */
+    val plan: List<PlanItemPreview>? = null,
+    val breakMinutes: Int = 15
+) {
     val sensitive get() = ToolRegistry.get(name)?.writes != false || name == "plan_tasks"
 }
 
@@ -18,9 +41,58 @@ data class AiActionResult(val message: String, val undo: (suspend () -> Unit)? =
 class AiActionExecutor(private val app: AppContainer) {
     suspend fun execute(request: AiActionRequest): Result<AiActionResult> = runCatching {
         require(ToolRegistry.get(request.name)?.valid(request.args) == true) { "INVALID_ACTION" }
+        executeInternal(request)
+    }
+
+    /**
+     * Computes the local plan preview for task creation without writing anything.
+     * Times come from [OfflinePlanner] over real availability; the user edits and confirms this preview.
+     */
+    suspend fun prepare(request: AiActionRequest): AiActionRequest = runCatching {
+        when (request.name) {
+            "create_tasks" -> {
+                val date = AiDateParser.parse(request.args.getString("date"))
+                val computed = computePlan(
+                    date, parseBatchItems(request.args),
+                    request.args.optBoolean("afternoon"), request.args.optBoolean("morning")
+                )
+                request.copy(plan = computed.items, breakMinutes = computed.breakMinutes)
+            }
+            "create_task" -> {
+                if (!plannableCreate(request)) request else {
+                    val schedule = AiDateParser.schedule(
+                        request.args.optString("dueDate"), null, null,
+                        if (request.args.isNull("estimatedMinutes")) null else request.args.getInt("estimatedMinutes")
+                    )
+                    val date = requireNotNull(schedule.date)
+                    val computed = computePlan(
+                        date, listOf(request.args.optString("title").trim() to (schedule.minutes ?: DEFAULT_MINUTES)), false, false
+                    )
+                    request.copy(plan = computed.items, breakMinutes = computed.breakMinutes)
+                }
+            }
+            else -> request
+        }
+    }.getOrDefault(request)
+
+    /** Executes a confirmed request, using its edited preview when one is attached. */
+    suspend fun executePrepared(request: AiActionRequest): Result<AiActionResult> = runCatching {
+        require(ToolRegistry.get(request.name)?.valid(request.args) == true) { "INVALID_ACTION" }
+        val effective = when {
+            request.plan != null -> request
+            request.name == "create_tasks" || (request.name == "create_task" && plannableCreate(request)) -> prepare(request)
+            else -> request
+        }
+        executeInternal(effective)
+    }
+
+    private suspend fun executeInternal(request: AiActionRequest): AiActionResult {
+        if (request.name == "create_tasks" || (request.name == "create_task" && request.plan != null)) {
+            return commitPlan(request)
+        }
         suspend fun task() = app.tasks.get(request.args.getLong("taskId"))
             ?.takeIf { it.deletedAt == null } ?: error("TASK_NOT_FOUND")
-        when (request.name) {
+        return when (request.name) {
             "rename_task" -> {
                 val old = task()
                 app.tasks.rename(old.id, request.args.getString("title"))
@@ -181,5 +253,129 @@ class AiActionExecutor(private val app: AppContainer) {
             }
             else -> error("UNKNOWN_ACTION")
         }
+    }
+
+    private fun plannableCreate(request: AiActionRequest): Boolean =
+        request.args.optString("startTime").isBlank() && request.args.optString("endTime").isBlank() &&
+            request.args.optString("dueDate").isNotBlank()
+
+    private fun parseBatchItems(args: org.json.JSONObject): List<Pair<String, Int>> {
+        val tasks = args.getJSONArray("tasks")
+        return (0 until tasks.length()).map { i ->
+            val item = tasks.getJSONObject(i)
+            item.optString("title").trim() to item.optInt("estimatedMinutes", DEFAULT_MINUTES)
+        }
+    }
+
+    private data class ComputedPlan(val items: List<PlanItemPreview>, val breakMinutes: Int)
+
+    /** Runs the offline planner over real availability. Writes nothing; duplicates are flagged, never planned. */
+    private suspend fun computePlan(
+        date: LocalDate, raw: List<Pair<String, Int>>, afternoon: Boolean, morning: Boolean
+    ): ComputedPlan {
+        val base = app.planningRequest(date, PlanningHorizon.DAY)
+        var preferences = base.preferences
+        if (afternoon) preferences = preferences.copy(preferredStartMinute = maxOf(preferences.preferredStartMinute, 12 * 60))
+        if (morning) preferences = preferences.copy(preferredEndMinute = minOf(preferences.preferredEndMinute, 12 * 60))
+        if (preferences.preferredEndMinute <= preferences.preferredStartMinute) preferences = base.preferences
+        val existing = base.tasks.filter { it.dueDate == date }
+            .map { it.title.trim().lowercase(Locale.ROOT) }.toSet()
+        val seen = mutableSetOf<String>()
+        val decorated = raw.map { (title, minutes) ->
+            val item = PlanItemPreview(title.trim(), minutes.coerceIn(5, 1440))
+            val key = item.title.lowercase(Locale.ROOT)
+            item.copy(date = date, duplicate = key in existing || !seen.add(key))
+        }
+        val fresh = decorated.filter { !it.duplicate }
+        val pseudo = fresh.mapIndexed { i, item ->
+            PlanningTask(
+                id = -(i + 1).toLong(), title = item.title, durationMinutes = item.minutes,
+                dueDate = date, dueTime = null, priority = 0, splittable = false
+            )
+        }
+        val result = OfflinePlanner.plan(base.copy(tasks = base.tasks + pseudo, preferences = preferences))
+        val blocks = result.blocks.filter { it.taskId < 0 }.associateBy { it.taskId }
+        var next = 0
+        val all = decorated.map { item ->
+            if (item.duplicate) item else {
+                val block = blocks[-(next + 1).toLong()]
+                next++
+                if (block != null) item.copy(
+                    date = block.date, startMinute = block.startMinute,
+                    endMinute = block.endMinute, scheduled = true
+                ) else item
+            }
+        }
+        val ordered = all.sortedWith(
+            compareBy<PlanItemPreview> { !it.scheduled }.thenBy { it.duplicate }
+                .thenBy { it.startMinute ?: Int.MAX_VALUE }
+        )
+        return ComputedPlan(ordered, preferences.minimumBreakMinutes)
+    }
+
+    /** Creates every confirmed preview item once. Returns "TASKS_CREATED:n:skipped:unscheduled" plus one line per task. */
+    private suspend fun commitPlan(request: AiActionRequest): AiActionResult {
+        val targetDate = if (request.name == "create_tasks") {
+            AiDateParser.parse(request.args.getString("date"))
+        } else {
+            requireNotNull(request.plan?.firstOrNull()?.date) { "INVALID_ACTION" }
+        }
+        val items = request.plan ?: computePlan(
+            targetDate, parseBatchItems(request.args),
+            request.args.optBoolean("afternoon"), request.args.optBoolean("morning")
+        ).items
+        require(items.isNotEmpty() && items.all { it.title.isNotBlank() && it.minutes in 1..1440 }) { "INVALID_ACTION" }
+        var previousEnd = -1
+        items.filter { it.scheduled && !it.duplicate }.sortedBy { it.startMinute ?: Int.MAX_VALUE }.forEach { item ->
+            val start = requireNotNull(item.startMinute) { "INVALID_ACTION" }
+            require(start in 0..1439 && start + item.minutes <= 1440 && start >= previousEnd) { "INVALID_ACTION" }
+            previousEnd = start + item.minutes
+        }
+        val created = mutableListOf<TaskEntity>()
+        val lines = mutableListOf<String>()
+        var skipped = 0
+        var unscheduled = 0
+        for (item in items) {
+            val itemDate = item.date ?: targetDate
+            val already = !item.duplicate && app.tasks.search(item.title).first().any { row ->
+                val task = row.task
+                task.deletedAt == null && !task.isCompleted && task.dueDate == itemDate &&
+                    task.title.trim().equals(item.title.trim(), ignoreCase = true)
+            }
+            if (item.duplicate || already) {
+                skipped++
+                continue
+            }
+            val startTime = if (item.scheduled && item.startMinute != null) {
+                LocalTime.of(item.startMinute / 60, item.startMinute % 60)
+            } else null
+            if (startTime == null) unscheduled++
+            val id = app.tasks.create(
+                TaskDraft(
+                    title = item.title, dueDate = itemDate, dueTime = startTime,
+                    estimatedMinutes = item.minutes.coerceIn(1, 1440)
+                )
+            )
+            val saved = requireNotNull(app.tasks.get(id))
+            created += saved
+            val safeTitle = saved.title.replace("|", "/").replace("\n", " ")
+            val startText = startTime?.format(TIME_FORMAT).orEmpty()
+            val endText = startTime?.plusMinutes(saved.estimatedMinutes ?: item.minutes)?.format(TIME_FORMAT).orEmpty()
+            lines += "${saved.id}|$safeTitle|$startText|$endText|${saved.estimatedMinutes ?: item.minutes}"
+        }
+        val message = buildString {
+            append("TASKS_CREATED:${created.size}:$skipped:$unscheduled")
+            lines.forEach { append('\n'); append(it) }
+        }
+        return AiActionResult(message) {
+            val unchanged = created.filter { app.tasks.get(it.id) == it }.map { it.id }
+            require(unchanged.isNotEmpty() || created.isEmpty()) { "TASK_CHANGED" }
+            if (unchanged.isNotEmpty()) app.tasks.moveToTrash(unchanged)
+        }
+    }
+
+    companion object {
+        const val DEFAULT_MINUTES = 45
+        val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
     }
 }

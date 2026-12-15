@@ -5,19 +5,27 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.LocalDate
 
 /** All protocol state belongs to this user turn and is discarded on cancellation. */
 internal class AiOrchestrator(private val gateway: AiProvider) {
     suspend fun run(
-        model: String, language: String, history: List<GeminiChatMessage>, userText: String, mode: AiMode, onUsage: suspend (Int?) -> Unit,
-        onText: suspend (String) -> Unit, confirm: suspend (AiActionRequest) -> Boolean,
-        execute: suspend (AiActionRequest) -> AiActionResult
+        model: String, language: String, history: List<GeminiChatMessage>, userText: String, mode: AiMode,
+        onUsage: suspend (Int?) -> Unit,
+        onText: suspend (String) -> Unit,
+        /** Shows the exact action (with its computed plan preview) and returns the approved, possibly edited, request; null = refused. */
+        confirm: suspend (AiActionRequest) -> AiActionRequest?,
+        execute: suspend (AiActionRequest) -> AiActionResult,
+        /** Computes the local preview for task-creation requests without writing. */
+        prepare: suspend (AiActionRequest) -> AiActionRequest = { it }
     ): GeminiResult<Unit> {
-        val selected = ToolRegistry.relevant(history.takeLast(3).filter { it.role == "user" }.joinToString(" ") { it.text })
+        val recentText = history.takeLast(3).filter { it.role == "user" }.joinToString(" ") { it.text }
+        val selected = ToolRegistry.relevant("$userText $recentText")
         val declarations = JSONArray(selected.map { it.declaration() })
         val allowed = selected.associateBy { it.name }
         val protocol = mutableListOf<JSONObject>()
         val seen = mutableSetOf<String>()
+        val explicitTime = RequestedSchedule.hasExplicitTime(userText)
         repeat(5) { round ->
             val response = withTimeout(60_000) { gateway.chat(model, language, history, protocol, declarations, mode.outputLimit, onText) }
             if (response is GeminiResult.Error) return response
@@ -25,32 +33,74 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
             onUsage(turn.tokens)
             if (turn.functionCalls.isEmpty()) return GeminiResult.Ok(Unit)
             if (round == 4 || turn.functionCalls.size > 6) return GeminiResult.Error("TOOL_LIMIT")
-            val responses = JSONArray()
+
+            // Validate every call before anything runs; drop clock times the user never stated
+            // so the local planner (not the model) assigns them.
+            val actions = mutableListOf<PendingAction>()
             for (call in turn.functionCalls) {
                 val tool = allowed[call.name] ?: return GeminiResult.Error("REQUEST")
                 if (!tool.valid(call.args)) return GeminiResult.Error("REQUEST")
-                if (call.name == "create_task" || call.name == "move_task") {
-                    val args = call.args
-                    val schedule = runCatching { AiDateParser.schedule(args.optString("dueDate").ifBlank { null },
-                        args.optString("startTime").ifBlank { null }, args.optString("endTime").ifBlank { null },
-                        if (args.has("estimatedMinutes")) args.getInt("estimatedMinutes") else null) }.getOrNull()
-                    if (schedule == null || !RequestedSchedule.check(userText, java.time.LocalDate.now(), schedule, args.has("endTime")))
-                        return GeminiResult.Error("CHECK_SCHEDULE")
+                var args = call.args
+                when (call.name) {
+                    "create_task", "move_task" -> {
+                        val schedule = runCatching {
+                            AiDateParser.schedule(
+                                args.optString("dueDate").ifBlank { null },
+                                args.optString("startTime").ifBlank { null },
+                                args.optString("endTime").ifBlank { null },
+                                if (args.has("estimatedMinutes")) args.getInt("estimatedMinutes") else null
+                            )
+                        }.getOrNull() ?: return GeminiResult.Error("CHECK_SCHEDULE")
+                        if (!RequestedSchedule.check(userText, LocalDate.now(), schedule, args.has("endTime"))) {
+                            return GeminiResult.Error("CHECK_SCHEDULE")
+                        }
+                        if (call.name == "create_task" && !explicitTime) {
+                            args = JSONObject().apply {
+                                args.keys().forEach { key ->
+                                    if (key != "startTime" && key != "endTime") put(key, args.get(key))
+                                }
+                            }
+                        }
+                    }
+                    "create_tasks" -> {
+                        val date = runCatching {
+                            AiDateParser.parse(args.optString("date").ifBlank { null } ?: "")
+                        }.getOrNull() ?: return GeminiResult.Error("CHECK_SCHEDULE")
+                        if (!RequestedSchedule.checkBatch(userText, LocalDate.now(), date)) {
+                            return GeminiResult.Error("CHECK_SCHEDULE")
+                        }
+                        args = withWindows(args, userText)
+                    }
                 }
                 val signature = JSONArray().put(call.name).apply {
-                    call.args.keys().asSequence().sorted().forEach { put(it); put(call.args.get(it)) }
+                    args.keys().asSequence().sorted().forEach { put(it); put(args.get(it)) }
                 }.toString()
                 if (!seen.add(signature)) return GeminiResult.Error("TOOL_LIMIT")
-                val action = AiActionRequest(call.name, call.args)
-                if (action.sensitive && !confirm(action)) return GeminiResult.Ok(Unit)
-                currentCoroutineContext().ensureActive()
-                val result = try { execute(action) } catch (error: kotlinx.coroutines.CancellationException) {
-                    throw error
-                } catch (error: Exception) {
-                    return GeminiResult.Error("ACTION_FAILED")
+                actions += PendingAction(call, AiActionRequest(call.name, args))
+            }
+
+            // Several untimed create_task calls for the same day are one plan: merge them so the
+            // user confirms the complete, locally scheduled plan exactly once.
+            val merged = mergeUntimedCreations(actions, explicitTime, userText)
+            val results = mutableMapOf<GeminiFunctionCall, String>()
+            for (action in merged) {
+                val prepared = if (action.request.sensitive) prepare(action.request) else action.request
+                if (prepared.sensitive) {
+                    val approved = confirm(prepared) ?: return GeminiResult.Ok(Unit)
+                    currentCoroutineContext().ensureActive()
+                    val result = executeOrError(execute, approved) ?: return GeminiResult.Error("ACTION_FAILED")
+                    action.calls.forEach { call -> results[call] = resultFor(call, action, result) }
+                } else {
+                    currentCoroutineContext().ensureActive()
+                    val result = executeOrError(execute, prepared) ?: return GeminiResult.Error("ACTION_FAILED")
+                    action.calls.forEach { call -> results[call] = result.message }
                 }
+            }
+
+            val responses = JSONArray()
+            for (call in turn.functionCalls) {
                 val responsePart = JSONObject().put("name", call.name)
-                    .put("response", JSONObject().put("result", result.message.take(4000)))
+                    .put("response", JSONObject().put("result", (results[call] ?: "ACTION_FAILED").take(4000)))
                 call.id?.let { responsePart.put("id", it) }
                 responses.put(JSONObject().put("functionResponse", responsePart))
             }
@@ -58,5 +108,59 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
             protocol += JSONObject().put("role", "user").put("parts", responses)
         }
         return GeminiResult.Error("TOOL_LIMIT")
+    }
+
+    private data class PendingAction(val calls: List<GeminiFunctionCall>, val request: AiActionRequest)
+
+    private suspend fun executeOrError(
+        execute: suspend (AiActionRequest) -> AiActionResult, request: AiActionRequest
+    ): AiActionResult? = try {
+        execute(request)
+    } catch (error: kotlinx.coroutines.CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        null
+    }
+
+    /** Adds the afternoon/morning window the user asked for, unless the model already set one. */
+    private fun withWindows(args: JSONObject, userText: String): JSONObject = JSONObject().apply {
+        args.keys().forEach { put(it, args.get(it)) }
+        if (!has("afternoon") && RequestedSchedule.asksAfternoon(userText)) put("afternoon", true)
+        if (!has("morning") && RequestedSchedule.asksMorning(userText)) put("morning", true)
+    }
+
+    private fun mergeUntimedCreations(
+        actions: List<PendingAction>, explicitTime: Boolean, userText: String
+    ): List<PendingAction> {
+        if (explicitTime) return actions
+        val creations = actions.filter { it.request.name == "create_task" }
+        if (creations.size < 2) return actions
+        val dates = creations.mapNotNull { pending ->
+            runCatching { AiDateParser.parse(pending.request.args.optString("dueDate")) }.getOrNull()
+        }.distinct()
+        if (dates.size != 1 || dates.size != creations.size) return actions
+        val tasks = JSONArray()
+        creations.forEach { pending ->
+            val item = JSONObject().put("title", pending.request.args.optString("title"))
+            if (!pending.request.args.isNull("estimatedMinutes")) {
+                item.put("estimatedMinutes", pending.request.args.getInt("estimatedMinutes"))
+            }
+            tasks.put(item)
+        }
+        val batchArgs = withWindows(JSONObject().put("date", dates.single().toString()).put("tasks", tasks), userText)
+        val merged = PendingAction(creations.flatMap { it.calls }, AiActionRequest("create_tasks", batchArgs))
+        val insertAt = actions.indexOfFirst { it === creations.first() }
+        return actions.filter { pending -> creations.none { it === pending } }
+            .toMutableList().apply { add(insertAt, merged) }
+    }
+
+    /** Per-call result text: the created task's own line for merged calls, the full result otherwise. */
+    private fun resultFor(call: GeminiFunctionCall, action: PendingAction, result: AiActionResult): String {
+        if (action.calls.size <= 1 || action.request.name != "create_tasks") return result.message
+        val title = call.args.optString("title").trim()
+        val line = result.message.lineSequence().firstOrNull { line ->
+            line.split("|").getOrNull(1)?.equals(title, ignoreCase = true) == true
+        }
+        return line ?: result.message.lineSequence().firstOrNull().orEmpty()
     }
 }
