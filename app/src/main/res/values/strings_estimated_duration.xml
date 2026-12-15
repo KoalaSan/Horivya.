@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_estimated_duration">Estimated effort</string>
+    <string name="editor_estimated_duration_none">Not set</string>
+    <string name="editor_estimated_duration_help">The focus timer uses this duration when you start from the task.</string>
+    <string name="editor_estimated_duration_title">Estimated effort</string>
+    <string name="editor_estimated_duration_label">Minutes</string>
+    <string name="editor_estimated_duration_error">Enter between 1 and 1440 minutes</string>
+    <string name="editor_duration_hours">%1$d h</string>
+    <string name="editor_duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="editor_duration_minutes">%1$d min</string>
+</resources>

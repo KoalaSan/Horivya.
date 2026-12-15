@@ -166,6 +166,7 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
     var moreMenu by remember { mutableStateOf(false) }
     var showDate by remember { mutableStateOf(false) }
     var showTime by remember { mutableStateOf(false) }
+    var showDuration by remember { mutableStateOf(false) }
     var showRepeat by rememberSaveable { mutableStateOf(false) }
     val completed = task?.isCompleted == true
     val inTrash = task?.deletedAt != null
@@ -340,6 +341,17 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
             }
 
             // Reminders
+            FieldRow(Icons.Outlined.Timer) {
+                Column {
+                    Text(stringResource(R.string.editor_estimated_duration), style = MaterialTheme.typography.titleSmall)
+                    TextButton(onClick = { showDuration = true }) {
+                        Text(draft.estimatedMinutes?.let { estimatedDurationLabel(resources, it) } ?: stringResource(R.string.editor_estimated_duration_none))
+                    }
+                    Text(stringResource(R.string.editor_estimated_duration_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+
+            // Reminders
             FieldRow(Icons.Outlined.Alarm) {
                 Column {
                     Text(stringResource(R.string.editor_reminders), style = MaterialTheme.typography.titleSmall)
@@ -480,6 +492,21 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
             onClear = { vm.edit { it.copy(dueTime = null) } },
         )
     }
+    if (showDuration) {
+        TextFieldDialog(
+            title = stringResource(R.string.editor_estimated_duration_title),
+            initial = draft.estimatedMinutes?.toString().orEmpty(),
+            label = stringResource(R.string.editor_estimated_duration_label),
+            maxLength = 4,
+            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+            validate = { text ->
+                val value = text.trim().toIntOrNull()
+                if (value == null || value !in 1..1440) resources.getString(R.string.editor_estimated_duration_error) else null
+            },
+            onConfirm = { minutesText -> vm.edit { draft -> draft.copy(estimatedMinutes = minutesText.toInt()) } },
+            onDismiss = { showDuration = false },
+        )
+    }
     if (showRepeat) {
         RepeatSheet(
             initial = draft.recurrence,
@@ -487,6 +514,16 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
             onSave = vm::setRecurrence,
             onDismiss = { showRepeat = false },
         )
+    }
+}
+
+private fun estimatedDurationLabel(resources: android.content.res.Resources, minutes: Int): String {
+    val hours = minutes / 60
+    val rest = minutes % 60
+    return when {
+        hours > 0 && rest > 0 -> resources.getString(R.string.editor_duration_hours_minutes, hours, rest)
+        hours > 0 -> resources.getString(R.string.editor_duration_hours, hours)
+        else -> resources.getString(R.string.editor_duration_minutes, minutes)
     }
 }
 

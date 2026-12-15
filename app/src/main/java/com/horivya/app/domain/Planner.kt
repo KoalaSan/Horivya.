@@ -26,7 +26,7 @@ data class PlanningTask(
         fun from(task: TaskEntity): PlanningTask {
             val marker = Regex("(?:duration|duración|duracion)\\s*[:=]\\s*(\\d+)", RegexOption.IGNORE_CASE)
                 .find(task.notes)?.groupValues?.getOrNull(1)?.toIntOrNull()
-            return PlanningTask(task.id, task.title, (marker ?: 30).coerceIn(5, 720), task.dueDate, task.dueTime, task.priority)
+            return PlanningTask(task.id, task.title, (task.estimatedMinutes ?: marker ?: 30).coerceIn(5, 1440), task.dueDate, task.dueTime, task.priority)
         }
     }
 }

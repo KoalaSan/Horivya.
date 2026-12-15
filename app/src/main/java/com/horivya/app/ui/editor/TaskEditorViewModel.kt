@@ -40,6 +40,7 @@ data class EditorDraft(
     val priority: Int = 0,
     val dueDate: LocalDate? = null,
     val dueTime: LocalTime? = null,
+    val estimatedMinutes: Int? = null,
     val tags: List<String> = emptyList(),
     val pinned: Boolean = false,
     val recurrence: RecurrenceRule? = null,
@@ -47,7 +48,7 @@ data class EditorDraft(
     val dueScope: Int = DueScope.DAY,
 ) {
     fun toTaskDraft() = TaskDraft(
-        title = title, notes = notes, listId = listId, priority = priority, dueDate = dueDate, dueTime = dueTime,
+        title = title, notes = notes, listId = listId, priority = priority, dueDate = dueDate, dueTime = dueTime, estimatedMinutes = estimatedMinutes,
         tags = tags, pinned = pinned, recurrence = recurrence, reminderOffsets = reminders, dueScope = dueScope,
     )
 }
@@ -101,7 +102,7 @@ class TaskEditorViewModel(
             val t = details.task
             val d = EditorDraft(
                 title = t.title, notes = t.notes, listId = t.listId, priority = t.priority, dueDate = t.dueDate,
-                dueTime = t.dueTime, tags = t.tagList, pinned = t.pinned, recurrence = t.recurrence,
+                dueTime = t.dueTime, estimatedMinutes = t.estimatedMinutes, tags = t.tagList, pinned = t.pinned, recurrence = t.recurrence,
                 reminders = details.reminders.map { it.offsetMinutes }.sorted(),
                 dueScope = t.dueScope,
             )

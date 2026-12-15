@@ -53,7 +53,7 @@ abstract class HorivyaDatabase : RoomDatabase() {
     abstract fun gamificationDao(): GamificationDao
 
     companion object {
-        const val VERSION = 5
+        const val VERSION = 6
         const val NAME = "horivya.db"
 
         /** 1 → 2: tasks can be planned for a week, month or year (`due_scope`, 0 = a single day). */
@@ -111,8 +111,14 @@ abstract class HorivyaDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tasks ADD COLUMN estimated_minutes INTEGER")
+            }
+        }
+
         /** Every migration ever shipped, oldest first. */
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 
         fun build(context: Context, inMemory: Boolean = false): HorivyaDatabase {
             val builder = if (inMemory) {

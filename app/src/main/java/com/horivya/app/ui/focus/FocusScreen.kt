@@ -113,14 +113,14 @@ data class FinishedSession(val sessionId: Long, val minutes: Int, val taskId: Lo
 data class FocusHistoryItem(val session: FocusSessionEntity, val taskTitle: String?)
 
 /** The task offered for linking when the screen was opened from a task. */
-data class LinkedTask(val id: Long, val title: String, val completed: Boolean)
+data class LinkedTask(val id: Long, val title: String, val completed: Boolean, val estimatedMinutes: Int?)
 
 class FocusViewModel(private val c: AppContainer, private val taskId: Long) : ViewModel() {
     val state: StateFlow<FocusState> = c.focus.state
     val defaultMinutes = c.settings.settings.map { it.focusMinutes }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val linkedTask: StateFlow<LinkedTask?> = (if (taskId > 0) c.tasks.observeRow(taskId) else emptyFlow())
-        .map { row -> row?.task?.takeIf { it.deletedAt == null }?.let { LinkedTask(it.id, it.title, it.isCompleted) } }
+        .map { row -> row?.task?.takeIf { it.deletedAt == null }?.let { LinkedTask(it.id, it.title, it.isCompleted, it.estimatedMinutes) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Recent sessions, without the one that is still running. */
@@ -228,7 +228,7 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
     var silenceSounds by rememberSaveable { mutableStateOf(false) }
     var muteVibration by rememberSaveable { mutableStateOf(false) }
     var doNotDisturb by rememberSaveable { mutableStateOf(false) }
-    val minutes = chosen ?: defaultMinutes ?: 25
+    val minutes = chosen ?: linked?.estimatedMinutes ?: defaultMinutes ?: 25
 
     var canNotify by remember { mutableStateOf(Notifications.canPost(context)) }
     LifecycleResumeEffect(Unit) {

@@ -78,6 +78,7 @@ data class BackupTask(
     val priority: Int = 0,
     val dueDate: String? = null,
     val dueTime: String? = null,
+    val estimatedMinutes: Int? = null,
     val tags: List<String> = emptyList(),
     val pinned: Boolean = false,
     val archived: Boolean = false,

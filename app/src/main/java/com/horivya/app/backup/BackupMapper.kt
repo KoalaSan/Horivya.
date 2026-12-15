@@ -112,7 +112,7 @@ object BackupMapper {
             tasks = snapshot.tasks.map { t ->
                 BackupTask(
                     id = t.id, listId = t.listId, title = t.title, notes = t.notes, priority = t.priority,
-                    dueDate = t.dueDate?.let(::date), dueTime = t.dueTime?.let(::time), tags = t.tagList,
+                    dueDate = t.dueDate?.let(::date), dueTime = t.dueTime?.let(::time), estimatedMinutes = t.estimatedMinutes, tags = t.tagList,
                     pinned = t.pinned, archived = t.archived, completed = t.isCompleted, completedAt = t.completedAt,
                     createdAt = t.createdAt, updatedAt = t.updatedAt, deletedAt = t.deletedAt, position = t.position,
                     recurrence = t.recurrence?.let { r ->
@@ -169,7 +169,7 @@ object BackupMapper {
             tasks = file.tasks.map { t ->
                 TaskEntity(
                     id = t.id, listId = t.listId, title = t.title.trim(), notes = t.notes, priority = t.priority,
-                    dueDate = t.dueDate?.let(::parseDate), dueTime = t.dueTime?.let(::parseTime),
+                    dueDate = t.dueDate?.let(::parseDate), dueTime = t.dueTime?.let(::parseTime), estimatedMinutes = t.estimatedMinutes,
                     tags = TaskEntity.tagsToColumn(t.tags), pinned = t.pinned, archived = t.archived,
                     isCompleted = t.completed, completedAt = t.completedAt, createdAt = t.createdAt,
                     updatedAt = t.updatedAt, deletedAt = t.deletedAt, position = t.position,

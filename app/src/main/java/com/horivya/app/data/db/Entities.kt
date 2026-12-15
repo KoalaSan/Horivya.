@@ -97,6 +97,8 @@ data class TaskEntity(
     val priority: Int = Priority.NONE,
     @ColumnInfo(name = "due_date") val dueDate: LocalDate? = null,
     @ColumnInfo(name = "due_time") val dueTime: LocalTime? = null,
+    /** User-estimated effort in minutes; null means use the focus default. */
+    @ColumnInfo(name = "estimated_minutes", defaultValue = "NULL") val estimatedMinutes: Int? = null,
     val tags: String = "",
     val pinned: Boolean = false,
     val archived: Boolean = false,
