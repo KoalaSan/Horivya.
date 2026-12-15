@@ -1,15 +1,14 @@
 package com.horivya.app.ai
 
 import android.content.Context
+import com.horivya.app.R
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.URLEncoder
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -64,10 +63,10 @@ object GeminiTools {
         put(JSONObject().put("name", "complete_task").put("description", "Complete one existing task by its local id.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject().put("taskId", JSONObject().put("type", "INTEGER")).put("title", JSONObject().put("type", "STRING")))))
         put(JSONObject().put("name", "add_shopping_item").put("description", "Add an item to an existing shopping list.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject().put("listId", JSONObject().put("type", "INTEGER")).put("name", JSONObject().put("type", "STRING")).put("quantity", JSONObject().put("type", "STRING"))).put("required", JSONArray().put("listId").put("name"))))
         put(JSONObject().put("name", "plan_tasks").put("description", "Request a local offline plan preview for open tasks. Gemini does not choose times.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject().put("days", JSONObject().put("type", "INTEGER")))))
-        put(JSONObject().put("name", "list_routines").put("description", "Read a compact list of routines from Horivya.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject())))
-        put(JSONObject().put("name", "availability_summary").put("description", "Read a compact local availability summary; never invent times.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject())))
-        put(JSONObject().put("name", "statistics").put("description", "Read compact local task statistics.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject())))
-        put(JSONObject().put("name", "gamification_stats").put("description", "Read local points and focus reward statistics.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject())))
+        put(JSONObject().put("name", "list_routines").put("description", "Read a compact list of routines from Horivya."))
+        put(JSONObject().put("name", "availability_summary").put("description", "Read a compact local availability summary; never invent times."))
+        put(JSONObject().put("name", "statistics").put("description", "Read compact local task statistics."))
+        put(JSONObject().put("name", "gamification_stats").put("description", "Read local points and focus reward statistics."))
         put(JSONObject().put("name", "get_task_details").put("description", "Read one task's local duration and schedule.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject().put("taskId", JSONObject().put("type", "INTEGER"))).put("required", JSONArray().put("taskId"))))
         put(JSONObject().put("name", "set_task_duration").put("description", "Change one task's estimated effort after user confirmation.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject().put("taskId", JSONObject().put("type", "INTEGER")).put("estimatedMinutes", JSONObject().put("type", "INTEGER"))).put("required", JSONArray().put("taskId").put("estimatedMinutes"))))
     }
@@ -77,8 +76,20 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
     companion object {
         /** TTS, embedding and image models may expose generateContent but cannot hold a chat history. */
         fun isChatCapableModel(value: String): Boolean {
-            val id = value.lowercase()
-            return id.isNotBlank() && listOf("tts", "embedding", "imagen", "aqa", "robotics", "computer-use", "live").none(id::contains)
+            val id = value.trim().removePrefix("models/")
+            return Regex("""gemini-(?:[0-9]+(?:[.][0-9]+)?-)?(?:flash(?:-lite)?|pro)(?:-latest|-preview|-00[0-9])?""").matches(id)
+        }
+
+        const val LITE = "models/gemini-3.5-flash-lite"
+
+        fun errorCode(status: Int, detail: String): String = when {
+            status == 429 -> "QUOTA"
+            status == 402 || detail.contains("free tier is not available", true) -> "TIER"
+            status == 401 || detail.contains("API_KEY_INVALID", true) || detail.contains("API key not valid", true) -> "INVALID_KEY"
+            status == 403 -> "DENIED"
+            status == 404 || detail.contains("Multiturn chat", true) -> "INVALID_MODEL"
+            status == 400 -> "REQUEST"
+            else -> "NETWORK"
         }
 
         fun preferredModel(models: List<GeminiModel>): GeminiModel? = models
@@ -100,7 +111,7 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
         }
     }
 
-    suspend fun models(): GeminiResult<List<GeminiModel>> = request("GET", "/v1beta/models", parse = { body: String ->
+    suspend fun models(): GeminiResult<List<GeminiModel>> = request("GET", "/v1beta/models?pageSize=1000", parse = { body: String ->
         val list = JSONObject(body).optJSONArray("models") ?: JSONArray()
         buildList {
             for (i in 0 until list.length()) {
@@ -116,10 +127,12 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
 
     suspend fun test(model: String, language: String): GeminiResult<String> {
         val instruction = if (language == "en") "Reply only: connection successful" else "Responde únicamente: conexión correcta"
-        val payload = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", instruction))))).toString()
-        val normalized = normalizeModel(model)
-        if (normalized.isBlank()) return GeminiResult.Error("INVALID_MODEL")
-        return request("POST", "/v1beta/$normalized:generateContent", { body -> JSONObject(body).toString() }, payload)
+        var received = false
+        val probe = listOf(GeminiChatMessage("user", "Hola"), GeminiChatMessage("model", "Hola"), GeminiChatMessage("user", instruction))
+        return when (val result = chat(model, language, probe) { if (it.isNotBlank()) received = true }) {
+            is GeminiResult.Error -> result
+            is GeminiResult.Ok -> if (received && result.value.functionCalls.isEmpty()) GeminiResult.Ok(model) else GeminiResult.Error("EMPTY")
+        }
     }
 
     suspend fun chat(model: String, language: String, messages: List<GeminiChatMessage>, onText: suspend (String) -> Unit): GeminiResult<GeminiTurn> = withContext(Dispatchers.IO) {
@@ -131,9 +144,8 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
                 .put("tools", JSONArray().put(JSONObject().put("functionDeclarations", GeminiTools.declarations)))
                 .toString()
             val normalized = normalizeModel(model)
-            if (normalized.isBlank()) return@withContext GeminiResult.Error("INVALID_MODEL")
-            val encodedKey = URLEncoder.encode(apiKey, Charsets.UTF_8.name())
-            val connection = (URL("https://generativelanguage.googleapis.com/v1beta/$normalized:streamGenerateContent?alt=sse&key=$encodedKey").openConnection() as HttpURLConnection).apply {
+            if (!isChatCapableModel(normalized)) return@withContext GeminiResult.Error("INVALID_MODEL")
+            val connection = (URL("https://generativelanguage.googleapis.com/v1beta/$normalized:streamGenerateContent?alt=sse").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"; connectTimeout = 12_000; readTimeout = 45_000; doOutput = true; setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("x-goog-api-key", apiKey)
                 outputStream.use { it.write(payload.toByteArray()) }
@@ -143,15 +155,10 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
                 val detail = connection.errorStream?.bufferedReader()?.use { it.readText() }
                     ?.let { runCatching { JSONObject(it).optJSONObject("error")?.optString("message") }.getOrNull() }
                     .orEmpty()
-                throw IOException(
-                    listOf(when {
-                        code == 429 -> "QUOTA"
-                        code == 401 || code == 403 -> "INVALID_KEY"
-                        code == 404 -> "INVALID_MODEL"
-                        else -> "HTTP_$code"
-                    }, detail).filter { it.isNotBlank() }.joinToString("|"),
-                )
+                val reason = errorCode(code, detail)
+                return@withContext GeminiResult.Error(reason, reason == "QUOTA")
             }
+            var received = false
             val calls = mutableListOf<GeminiFunctionCall>()
             connection.inputStream.bufferedReader().use { reader ->
                 while (true) {
@@ -161,13 +168,16 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
                     val parts = runCatching { JSONObject(raw).optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts") }.getOrNull() ?: continue
                     for (i in 0 until parts.length()) {
                         val part = parts.optJSONObject(i) ?: continue
-                        part.optString("text").takeIf { it.isNotEmpty() }?.let { onText(it) }
+                        if (!part.optBoolean("thought")) part.optString("text").takeIf { it.isNotEmpty() }?.let { if (it.isNotBlank()) received = true; onText(it) }
                         part.optJSONObject("functionCall")?.let { calls += GeminiFunctionCall(it.optString("name"), it.optJSONObject("args") ?: JSONObject()) }
                     }
                 }
             }
-            GeminiResult.Ok(GeminiTurn(calls))
-        }.getOrElse { error -> GeminiResult.Error(error.message ?: "NETWORK", error.message == "QUOTA") }
+            if (!received && calls.isEmpty()) GeminiResult.Error("EMPTY") else GeminiResult.Ok(GeminiTurn(calls))
+        }.getOrElse { error ->
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            GeminiResult.Error("NETWORK")
+        }
     }
 
     private fun normalizeModel(value: String): String {
@@ -184,12 +194,8 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
     private suspend fun <T> request(method: String, path: String, parse: (String) -> T, payload: String? = null): GeminiResult<T> = withContext(Dispatchers.IO) {
         val apiKey = secure.read()?.trim()?.takeIf { it.isNotBlank() } ?: return@withContext GeminiResult.Error("MISSING_KEY")
         runCatching {
-            val requestPath = if (path.startsWith("/v1beta/models/") && path.contains(":generateContent")) {
-                val model = path.substringAfter("/v1beta/").substringBefore(":")
-                "/v1beta/${normalizeModel(model)}:generateContent"
-            } else path
-            val encodedKey = URLEncoder.encode(apiKey, Charsets.UTF_8.name())
-            val c = (URL("https://generativelanguage.googleapis.com$requestPath?key=$encodedKey").openConnection() as HttpURLConnection).apply {
+            val requestPath = path
+            val c = (URL("https://generativelanguage.googleapis.com$requestPath").openConnection() as HttpURLConnection).apply {
                 requestMethod = method; connectTimeout = 12_000; readTimeout = 20_000; setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("x-goog-api-key", apiKey)
                 if (payload != null) { doOutput = true; outputStream.use { it.write(payload.toByteArray()) } }
@@ -198,18 +204,25 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
             val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (c.responseCode !in 200..299) {
                 val detail = runCatching { JSONObject(body).optJSONObject("error")?.optString("message") }.getOrNull().orEmpty()
-                val code = when {
-                    c.responseCode == 429 -> "QUOTA"
-                    c.responseCode == 401 || c.responseCode == 403 -> "INVALID_KEY"
-                    c.responseCode == 404 -> "INVALID_MODEL"
-                    else -> "HTTP_${c.responseCode}"
-                }
-                throw IOException(listOf(code, detail).filter { it.isNotBlank() }.joinToString("|"))
+                val code = errorCode(c.responseCode, detail)
+                return@withContext GeminiResult.Error(code, code == "QUOTA")
             }
             GeminiResult.Ok(parse(body))
         }.getOrElse { error ->
-            val message = error.message ?: "NETWORK"
-            GeminiResult.Error(message, message == "QUOTA")
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            GeminiResult.Error("NETWORK")
         }
     }
 }
+
+fun GeminiResult.Error.localized(context: Context): String = context.getString(when (message) {
+    "QUOTA" -> R.string.ai_quota
+    "INVALID_KEY" -> R.string.ai_invalid_key
+    "INVALID_MODEL" -> R.string.ai_invalid_model
+    "MISSING_KEY" -> R.string.ai_missing_key
+    "TIER" -> R.string.ai_tier
+    "DENIED" -> R.string.ai_denied
+    "REQUEST" -> R.string.ai_request
+    "EMPTY" -> R.string.ai_empty_response
+    else -> R.string.ai_connection_error
+})

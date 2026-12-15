@@ -45,4 +45,10 @@
     <string name="ai_availability_read">Availability information read locally.</string>
     <string name="ai_statistics_read">Statistics read locally.</string>
     <string name="ai_action_done">Action completed locally.</string>
+    <string name="ai_try_lite">Test and use Gemini 3.5 Flash-Lite</string>
+    <string name="ai_lite_ok">Gemini 3.5 Flash-Lite responded and is now active.</string>
+    <string name="ai_tier">Check free tier eligibility and billing in AI Studio.</string>
+    <string name="ai_denied">Access denied. Check the project and key restrictions in AI Studio.</string>
+    <string name="ai_request">Gemini rejected the request (400).</string>
+    <string name="ai_empty_response">Gemini did not return text.</string>
 </resources>

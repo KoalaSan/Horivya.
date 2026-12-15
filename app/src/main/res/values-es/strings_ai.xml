@@ -45,4 +45,10 @@
     <string name="ai_availability_read">Disponibilidad consultada localmente.</string>
     <string name="ai_statistics_read">Estadísticas consultadas localmente.</string>
     <string name="ai_action_done">Acción completada localmente.</string>
+    <string name="ai_try_lite">Probar y usar Gemini 3.5 Flash-Lite</string>
+    <string name="ai_lite_ok">Gemini 3.5 Flash-Lite ha respondido y ya está activo.</string>
+    <string name="ai_tier">Revisa el acceso al nivel gratuito y la facturación en AI Studio.</string>
+    <string name="ai_denied">Acceso denegado. Revisa el proyecto y las restricciones de la clave en AI Studio.</string>
+    <string name="ai_request">Gemini ha rechazado la petición (400).</string>
+    <string name="ai_empty_response">Gemini no ha devuelto texto.</string>
 </resources>

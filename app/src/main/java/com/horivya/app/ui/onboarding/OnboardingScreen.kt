@@ -51,6 +51,7 @@ import com.horivya.app.HorivyaApp
 import com.horivya.app.R
 import com.horivya.app.ai.GeminiModel
 import com.horivya.app.ai.GeminiResult
+import com.horivya.app.ai.localized
 import com.horivya.app.ai.GeminiSecureStore
 import com.horivya.app.ai.GeminiGateway
 import com.horivya.app.data.prefs.Accent
@@ -147,10 +148,7 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
                                                 if (models.none { it.name == model } || !GeminiGateway.isChatCapableModel(model)) model = GeminiGateway.preferredModel(models)?.name.orEmpty()
                                                 geminiMessage = context.getString(R.string.onboarding_models_found, models.size)
                                             }
-                                            is GeminiResult.Error -> geminiMessage = when (result.message) {
-                                                "INVALID_KEY" -> context.getString(R.string.ai_invalid_key)
-                                                else -> result.message.substringAfter('|').takeIf { it.isNotBlank() } ?: result.message
-                                            }
+                                            is GeminiResult.Error -> geminiMessage = result.localized(context)
                                         }
                                         geminiBusy = false
                                     }
@@ -164,12 +162,7 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
                                     scope.launch {
                                         geminiMessage = when (val result = gateway.test(model, language)) {
                                             is GeminiResult.Ok -> context.getString(R.string.onboarding_connection_ok)
-                                            is GeminiResult.Error -> when {
-                                                result.quota -> context.getString(R.string.onboarding_quota_limit)
-                                                result.message == "INVALID_KEY" -> context.getString(R.string.ai_invalid_key)
-                                                result.message == "INVALID_MODEL" -> context.getString(R.string.ai_invalid_model)
-                                                else -> result.message.substringAfter('|').takeIf { it.isNotBlank() } ?: result.message
-                                            }
+                                            is GeminiResult.Error -> result.localized(context)
                                         }
                                         geminiBusy = false
                                     }
@@ -191,7 +184,7 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
                                         saveProgress(6)
                                     }
                                 },
-                                enabled = model.isNotBlank() && hasGeminiKey && !geminiBusy,
+                                enabled = GeminiGateway.isChatCapableModel(model) && hasGeminiKey && !geminiBusy,
                                 modifier = Modifier.fillMaxWidth(),
                             ) { Text(stringResource(R.string.onboarding_with_ai)) }
                         }
@@ -287,7 +280,7 @@ private fun ScheduleStep(app: HorivyaApp, onCreated: () -> Unit) {
 
 @Composable private fun PreferencesStep(energy: Int, onEnergy: (Int) -> Unit, rest: Int, onRest: (Int) -> Unit, onSave: () -> Unit) { Text(stringResource(R.string.onboarding_preferences_title), style = MaterialTheme.typography.headlineSmall); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.onboarding_preferences_text)); Text(stringResource(R.string.onboarding_energy, energy)); Slider(energy.toFloat(), { onEnergy(it.toInt().coerceIn(1, 5)) }, valueRange = 1f..5f, steps = 3); Text(stringResource(R.string.onboarding_minimum_break, rest)); Slider(rest.toFloat(), { onRest(it.toInt()) }, valueRange = 0f..60f, steps = 11); Button(onClick = onSave, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_save_preferences)) } }
 
-@Composable private fun GeminiStep(apiKey: String, onKey: (String) -> Unit, model: String, onModel: (String) -> Unit, models: List<GeminiModel>, busy: Boolean, message: String?, hasGeminiKey: Boolean, onSaveKey: () -> Unit, onModels: () -> Unit, onTest: () -> Unit, onSkip: () -> Unit) { val context = LocalContext.current; Text(stringResource(R.string.onboarding_gemini_title), style = MaterialTheme.typography.headlineSmall); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.onboarding_gemini_text)); TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey"))) }) { Text(stringResource(R.string.onboarding_gemini_link)) }; OutlinedTextField(apiKey, onKey, label = { Text(stringResource(R.string.onboarding_api_key)) }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true); Button(onClick = onSaveKey, enabled = apiKey.isNotBlank() && !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_save_securely)) }; Button(onClick = onModels, enabled = hasGeminiKey && !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_detect_models)) }; if (models.isNotEmpty()) { Text(stringResource(R.string.onboarding_model)); models.forEach { item -> FilterChip(model == item.name, { onModel(item.name) }, label = { Text(item.displayName) }) }; Button(onClick = onTest, enabled = model.isNotBlank() && !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_test_connection)) } }; if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp)); if (message != null) Text(message, color = if (message == stringResource(R.string.onboarding_connection_ok)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant); HorizontalDivider(Modifier.padding(vertical = 12.dp)); OutlinedButton(onClick = onSkip, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_without_ai)) } }
+@Composable private fun GeminiStep(apiKey: String, onKey: (String) -> Unit, model: String, onModel: (String) -> Unit, models: List<GeminiModel>, busy: Boolean, message: String?, hasGeminiKey: Boolean, onSaveKey: () -> Unit, onModels: () -> Unit, onTest: () -> Unit, onSkip: () -> Unit) { val context = LocalContext.current; Text(stringResource(R.string.onboarding_gemini_title), style = MaterialTheme.typography.headlineSmall); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.onboarding_gemini_text)); TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey"))) }) { Text(stringResource(R.string.onboarding_gemini_link)) }; OutlinedTextField(apiKey, onKey, label = { Text(stringResource(R.string.onboarding_api_key)) }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true); Button(onClick = onSaveKey, enabled = apiKey.isNotBlank() && !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_save_securely)) }; Button(onClick = onModels, enabled = (hasGeminiKey || apiKey.isNotBlank()) && !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_detect_models)) }; if (models.isNotEmpty()) { Text(stringResource(R.string.onboarding_model)); models.forEach { item -> FilterChip(model == item.name, { onModel(item.name) }, label = { Text(item.displayName) }) }; Button(onClick = onTest, enabled = model.isNotBlank() && !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_test_connection)) } }; if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp)); if (message != null) Text(message, color = if (message == stringResource(R.string.onboarding_connection_ok)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant); HorizontalDivider(Modifier.padding(vertical = 12.dp)); OutlinedButton(onClick = onSkip, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_without_ai)) } }
 
 @Composable private fun PermissionsStep(onRequest: () -> Unit, onContinue: () -> Unit) { Text(stringResource(R.string.onboarding_permissions_title), style = MaterialTheme.typography.headlineSmall); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.onboarding_permissions_text)); Spacer(Modifier.height(12.dp)); Button(onClick = onRequest, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_allow_notifications)) }; OutlinedButton(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_continue)) } }
 

@@ -57,6 +57,8 @@ import com.horivya.app.ai.AiActionExecutor
 import com.horivya.app.ai.AiActionRequest
 import com.horivya.app.ai.GeminiChatMessage
 import com.horivya.app.ai.GeminiGateway
+import com.horivya.app.ai.GeminiResult
+import com.horivya.app.ai.localized
 import com.horivya.app.ai.GeminiSecureStore
 import com.horivya.app.data.db.AiMessageEntity
 import com.horivya.app.ui.common.savedAppLanguage
@@ -96,22 +98,20 @@ fun AiScreen() {
     fun send() {
         val text = draft.trim().take(4000)
         if (text.isBlank() || streaming || conversationId == 0L) return
+        val previous = messages.filter { it.role == "user" || it.role == "model" }.takeLast(16)
+            .dropWhile { it.role != "user" }.map { GeminiChatMessage(it.role, it.content) }
+        val conversationId = conversationId
         draft = ""
+        streaming = true
         scope.launch {
             repo.addMessage(conversationId, "user", text)
             repo.touch(conversationId, text.lineSequence().first().take(60))
             liveAnswer = ""
-            streaming = true
             val localContext = app.container.tasks.openForPlanning(java.time.LocalDate.now()).take(12).joinToString("\n") { "task#${it.id}: ${it.title.take(100)}" }
-            val history = messages.takeLast(16).map { GeminiChatMessage(it.role.takeIf { role -> role == "user" || role == "model" } ?: "user", it.content) } + GeminiChatMessage("user", "Local context (selective, do not invent facts):\n$localContext\n\n$text")
-            val configuredModel = app.container.settings.current().geminiModel
-            val model = if (GeminiGateway.isChatCapableModel(configuredModel)) configuredModel else {
-                when (val discovered = gateway.models()) {
-                    is com.horivya.app.ai.GeminiResult.Ok -> GeminiGateway.preferredModel(discovered.value)?.name?.also { app.container.settings.setGeminiModel(it) }
-                    is com.horivya.app.ai.GeminiResult.Error -> null
-                }
-            }
-            if (model.isNullOrBlank() || secure.read().isNullOrBlank()) {
+            val history = previous + GeminiChatMessage("user", "Local context (selective, do not invent facts):\n$localContext\n\n$text")
+            val settings = app.container.settings.current()
+            val model = settings.geminiModel.takeIf { GeminiGateway.isChatCapableModel(it) } ?: GeminiGateway.LITE
+            if (!settings.geminiEnabled || secure.read().isNullOrBlank()) {
                 liveAnswer = context.getString(R.string.ai_missing_key)
             } else {
                 when (val result = gateway.chat(model, savedAppLanguage(context), history) { chunk -> liveAnswer += chunk }) {
@@ -119,12 +119,10 @@ fun AiScreen() {
                         val action = AiActionRequest(call.name, call.args)
                         if (action.sensitive) pending = action else executor.execute(action).getOrNull()?.let { repo.addMessage(conversationId, "tool", humanResult(context, it.message), toolName = action.name, toolArgs = action.args.toString(), toolResult = it.message) }
                     }
-                    is com.horivya.app.ai.GeminiResult.Error -> liveAnswer = when (result.message) {
-                        "QUOTA" -> context.getString(R.string.ai_quota)
-                        "INVALID_KEY" -> context.getString(R.string.ai_invalid_key)
-                        "INVALID_MODEL" -> context.getString(R.string.ai_invalid_model)
-                        else -> result.message.substringAfter('|').takeIf { it.isNotBlank() }
-                            ?: context.getString(R.string.ai_connection_error)
+                    is GeminiResult.Error -> {
+                        liveAnswer = result.localized(context)
+                        streaming = false
+                        return@launch
                     }
                 }
             }
@@ -133,6 +131,7 @@ fun AiScreen() {
         }
     }
 
+    var diagnostic by remember { mutableStateOf("") }
     Scaffold(topBar = {
         TopAppBar(
             title = { Text(stringResource(R.string.nav_ai)) },
@@ -143,6 +142,23 @@ fun AiScreen() {
         )
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
+            TextButton(enabled = !streaming && pending == null, onClick = {
+                streaming = true
+                diagnostic = ""
+                scope.launch {
+                    try {
+                        when (val result = gateway.test(GeminiGateway.LITE, savedAppLanguage(context))) {
+                            is GeminiResult.Ok -> {
+                                app.container.settings.setGeminiModel(result.value)
+                                app.container.settings.setGeminiEnabled(true)
+                                diagnostic = context.getString(R.string.ai_lite_ok)
+                            }
+                            is GeminiResult.Error -> diagnostic = result.localized(context)
+                        }
+                    } finally { streaming = false }
+                }
+            }) { Text(stringResource(R.string.ai_try_lite)) }
+            if (diagnostic.isNotBlank()) Text(diagnostic)
             if (messages.isEmpty() && !streaming) {
                 Card(Modifier.fillMaxWidth().padding(top = 16.dp)) { Column(Modifier.padding(20.dp)) { Text(stringResource(R.string.ai_welcome), style = MaterialTheme.typography.titleLarge); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.ai_privacy)); Spacer(Modifier.height(16.dp)); AssistChip(onClick = { draft = context.getString(R.string.ai_example_prompt) }, label = { Text(stringResource(R.string.ai_example_chip)) }) } }
             }
