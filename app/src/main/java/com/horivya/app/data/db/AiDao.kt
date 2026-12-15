@@ -20,11 +20,23 @@ interface AiDao {
     @Insert suspend fun insertConversation(conversation: AiConversationEntity): Long
     @Insert suspend fun insertMessage(message: AiMessageEntity): Long
 
-    @Query("UPDATE ai_conversations SET title = CASE WHEN title = '' THEN :title ELSE title END, summary = :summary, updated_at = :updatedAt WHERE id = :id")
-    suspend fun updateConversation(id: Long, title: String, summary: String, updatedAt: Long)
+    @Query("UPDATE ai_conversations SET title = CASE WHEN title = '' THEN :title ELSE title END, updated_at = :updatedAt WHERE id = :id")
+    suspend fun updateConversation(id: Long, title: String, updatedAt: Long)
 
     @Query("UPDATE ai_conversations SET archived = 1, updated_at = :updatedAt WHERE id = :id")
     suspend fun archiveConversation(id: Long, updatedAt: Long)
+
+    @Query("SELECT * FROM ai_conversations ORDER BY updated_at DESC, id DESC")
+    fun observeLibrary(): Flow<List<AiConversationEntity>>
+
+    @Query("UPDATE ai_conversations SET title = :title WHERE id = :id")
+    suspend fun rename(id: Long, title: String)
+
+    @Query("UPDATE ai_conversations SET summary = :memory WHERE id = :id")
+    suspend fun setMemory(id: Long, memory: String)
+
+    @Query("UPDATE ai_conversations SET archived = :archived WHERE id = :id")
+    suspend fun setArchived(id: Long, archived: Boolean)
 
     @Delete suspend fun deleteConversation(conversation: AiConversationEntity)
 }

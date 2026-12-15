@@ -126,11 +126,12 @@ fun AiScreen(openFocus: (Long) -> Unit) {
                 repo.touch(id, text.lineSequence().first().take(60))
                 val settings = app.container.settings.current()
                 val model = settings.geminiModel
+                val memory = conversations?.firstOrNull { it.id == id }?.summary.orEmpty()
                 val result = when {
                     !settings.geminiEnabled || secure.read().isNullOrBlank() -> GeminiResult.Error("MISSING_KEY")
                     !GeminiGateway.isChatCapableModel(model) -> GeminiResult.Error("INVALID_MODEL")
                     else -> AiOrchestrator(gateway, executor).run(model, savedAppLanguage(context),
-                        previous + GeminiChatMessage("user", text),
+                        previous + GeminiChatMessage("user", if (memory.isBlank()) text else "User-saved preferences: $memory\n\n$text"),
                         onText = { liveAnswer += it },
                         confirm = { request ->
                             val choice = kotlinx.coroutines.CompletableDeferred<Boolean>()
@@ -179,7 +180,12 @@ fun AiScreen(openFocus: (Long) -> Unit) {
             title = { Text(stringResource(R.string.nav_ai)) },
             navigationIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.padding(start = 16.dp)) },
             actions = {
-                if (!streaming) BoxMenu(conversations.orEmpty().map { it.id to it.title.ifBlank { stringResource(R.string.ai_new_conversation) } }, menuOpen, { menuOpen = it }, { conversationId = it; menuOpen = false; undoAction = null; focusTask = null; pendingError = null; liveAnswer = "" }, ::newConversation)
+                if (!streaming) {
+                    IconButton(onClick = { menuOpen = true }) { Icon(Icons.Outlined.Add, stringResource(R.string.ai_conversations)) }
+                    if (menuOpen) ConversationLibrary(repo, onDismiss = { menuOpen = false }, onNew = { menuOpen = false; newConversation() },
+                        onSelect = { conversationId = it; menuOpen = false; undoAction = null; focusTask = null; liveAnswer = ""; pendingError = null },
+                        onRemoved = { if (it == conversationId) { conversationId = 0; undoAction = null; focusTask = null; liveAnswer = ""; pendingError = null } })
+                }
             },
         )
     }) { padding ->
@@ -241,19 +247,10 @@ fun AiScreen(openFocus: (Long) -> Unit) {
 }
 
 @Composable
-private fun BoxMenu(items: List<Pair<Long, String>>, open: Boolean, setOpen: (Boolean) -> Unit, select: (Long) -> Unit, newConversation: () -> Unit) {
-    IconButton(onClick = { setOpen(true) }) { Icon(Icons.Outlined.Add, stringResource(R.string.ai_new_conversation)) }
-    DropdownMenu(expanded = open, onDismissRequest = { setOpen(false) }) {
-        DropdownMenuItem(text = { Text(stringResource(R.string.ai_new_conversation)) }, onClick = { newConversation(); setOpen(false) })
-        items.forEach { (id, title) -> DropdownMenuItem(text = { Text(title) }, onClick = { select(id) }) }
-    }
-}
-
-@Composable
 private fun MessageBubble(message: AiMessageEntity, speaking: Boolean = false, onSpeak: (() -> Unit)? = null) {
     Card(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(message.content, Modifier.weight(1f).padding(4.dp), color = MaterialTheme.colorScheme.onSurface)
+            androidx.compose.foundation.text.selection.SelectionContainer(Modifier.weight(1f)) { Text(message.content, Modifier.padding(4.dp), color = MaterialTheme.colorScheme.onSurface) }
             if (message.role == "model" && onSpeak != null) IconButton(onClick = onSpeak) { Icon(if (speaking) Icons.Outlined.StopCircle else Icons.Outlined.VolumeUp, stringResource(if (speaking) R.string.ai_voice_stop else R.string.ai_voice_read)) }
         }
     }

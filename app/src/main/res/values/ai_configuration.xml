@@ -6,4 +6,14 @@
     <string name="ai_tool_limit">Tool limit reached. Review the recorded actions before continuing.</string>
     <string name="ai_operation_failed">The local operation could not be completed.</string>
     <string name="ai_focus_prepare">Open focus preparation</string>
+    <string name="ai_conversations">Conversations</string>
+    <string name="ai_delete_chat">Delete this chat and its messages?</string>
+    <string name="ai_edit_chat">Edit</string>
+    <string name="ai_chat_title">Title</string>
+    <string name="ai_chat_memory">Saved preferences</string>
+    <string name="ai_chat_memory_hint">Only enter preferences you want sent to Gemini with each request in this chat. Clear the field to forget them.</string>
+    <string name="ai_chat_search">Search by title</string>
+    <string name="ai_archived_chats">Archived</string>
+    <string name="ai_restore_chat">Restore</string>
+    <string name="ai_archive_chat">Archive</string>
 </resources>
