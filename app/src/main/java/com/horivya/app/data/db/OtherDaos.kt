@@ -11,6 +11,36 @@ import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
+@Dao
+interface AvailabilityDao {
+    @Query("SELECT * FROM availability_blocks WHERE enabled = 1 ORDER BY weekday, start_minute, id")
+    fun observeBlocks(): Flow<List<AvailabilityBlockEntity>>
+
+    @Query("SELECT * FROM availability_blocks WHERE enabled = 1 AND (weekday = :weekday OR date = :date) ORDER BY start_minute, id")
+    suspend fun blocksFor(weekday: Int, date: LocalDate): List<AvailabilityBlockEntity>
+
+    @Query("SELECT * FROM availability_blocks ORDER BY weekday, start_minute, id")
+    suspend fun allBlocks(): List<AvailabilityBlockEntity>
+
+    @Insert
+    suspend fun insert(block: AvailabilityBlockEntity): Long
+
+    @Update
+    suspend fun update(block: AvailabilityBlockEntity)
+
+    @Query("DELETE FROM availability_blocks WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("DELETE FROM availability_blocks")
+    suspend fun clearBlocks()
+
+    @Query("SELECT * FROM availability_preferences WHERE id = 1")
+    suspend fun preferences(): AvailabilityPreferencesEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun savePreferences(preferences: AvailabilityPreferencesEntity)
+}
+
 data class ShoppingListWithCounts(
     @Embedded val list: ShoppingListEntity,
     @ColumnInfo(name = "total") val total: Int,

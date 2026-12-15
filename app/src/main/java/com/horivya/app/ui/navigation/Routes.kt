@@ -16,6 +16,7 @@ sealed interface Route {
     @Serializable data class RoutineDetail(val routineId: Long) : Route
     @Serializable data class RoutineEditor(val routineId: Long = 0) : Route
     @Serializable data object Settings : Route
+    @Serializable data object Availability : Route
     @Serializable data object Backup : Route
     @Serializable data object Templates : Route
     @Serializable data object Insights : Route
@@ -54,6 +55,7 @@ interface AppNavigator {
     fun openRoutine(routineId: Long)
     fun editRoutine(routineId: Long = 0)
     fun openSettings()
+    fun openAvailability()
     fun openBackup()
     fun openTemplates()
     fun openInsights()

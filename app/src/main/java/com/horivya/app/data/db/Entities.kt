@@ -287,3 +287,38 @@ data class WidgetConfigEntity(
     /** Quick Add widget: due-date preset ("none", "today", "tomorrow"). */
     val option: String = "",
 )
+
+/** A recurring or date-specific personal availability block. Times are minutes after midnight.
+ * An end before the start crosses midnight and continues into the following day. */
+@Entity(
+    tableName = "availability_blocks",
+    indices = [Index("weekday"), Index("date"), Index("kind")],
+)
+data class AvailabilityBlockEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** ISO date for an exception; null means the weekday recurrence applies. */
+    val date: LocalDate? = null,
+    /** ISO weekday 1..7. */
+    val weekday: Int,
+    @ColumnInfo(name = "start_minute") val startMinute: Int,
+    @ColumnInfo(name = "end_minute") val endMinute: Int,
+    /** occupied, free, flexible or protected. */
+    val kind: String = "free",
+    val category: String = "other",
+    val label: String = "",
+    /** Optional rotation key; blocks with the same key form a rotating shift. */
+    @ColumnInfo(name = "rotation_key") val rotationKey: String? = null,
+    val energy: Int = 3,
+    val concentration: Int = 3,
+    @ColumnInfo(name = "minimum_break_minutes") val minimumBreakMinutes: Int = 0,
+    val enabled: Boolean = true,
+)
+
+@Entity(tableName = "availability_preferences")
+data class AvailabilityPreferencesEntity(
+    @PrimaryKey val id: Int = 1,
+    @ColumnInfo(name = "setup_completed") val setupCompleted: Boolean = false,
+    @ColumnInfo(name = "preferred_start_minute") val preferredStartMinute: Int = 480,
+    @ColumnInfo(name = "preferred_end_minute") val preferredEndMinute: Int = 1080,
+    @ColumnInfo(name = "minimum_break_minutes") val minimumBreakMinutes: Int = 15,
+)

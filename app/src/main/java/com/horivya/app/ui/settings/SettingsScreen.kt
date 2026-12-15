@@ -480,6 +480,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- Data ------------------------------------------------------------------------------------------------
             item {
                 SettingsGroup(stringResource(R.string.settings_section_data)) {
+                    NavRow(Icons.Outlined.Schedule, stringResource(R.string.availability_title), stringResource(R.string.availability_settings_summary)) { nav.openAvailability() }
                     NavRow(Icons.Outlined.SettingsBackupRestore, stringResource(R.string.backup_title), stringResource(R.string.settings_backup_summary)) { nav.openBackup() }
                     NavRow(Icons.Outlined.Dashboard, stringResource(R.string.templates_title), stringResource(R.string.settings_templates_summary)) { nav.openTemplates() }
                     NavRow(Icons.Outlined.DeleteOutline, stringResource(R.string.view_trash), pluralStringResource(R.plurals.settings_trash_summary, s.trashRetentionDays, s.trashRetentionDays)) {

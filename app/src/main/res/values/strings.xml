@@ -180,4 +180,38 @@
     <string name="shortcut_shopping_short">Shopping</string>
     <string name="shortcut_shopping_long">Open shopping lists</string>
     <string name="share_target_label">Add to Horivya</string>
+
+    <!-- Personal availability (Spanish by design for the new alpha feature) -->
+    <string name="back">Atrás</string>
+    <string name="save">Guardar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="availability_title">Disponibilidad personal</string>
+    <string name="availability_settings_summary">Horarios, energía y restricciones offline</string>
+    <string name="availability_week">Editor semanal</string>
+    <string name="availability_add">Añadir bloque</string>
+    <string name="availability_add_block">Añadir bloque de horario</string>
+    <string name="availability_delete">Eliminar bloque</string>
+    <string name="availability_duplicate">Duplicar al día siguiente</string>
+    <string name="availability_label">Nombre opcional</string>
+    <string name="availability_start">Inicio (HH:MM)</string>
+    <string name="availability_end">Fin (HH:MM)</string>
+    <string name="availability_duration">Duración (arrastra o ajusta)</string>
+    <string name="availability_energy">Energía %1$d/5</string>
+    <string name="availability_focus">Concentración %1$d/5</string>
+    <string name="availability_summary">Disponibilidad real</string>
+    <string name="availability_minutes">%1$d minutos libres</string>
+    <string name="availability_real">Disponibilidad calculada: %1$d minutos</string>
+    <string name="availability_conflicts">Solapamientos detectados: %1$d</string>
+    <string name="availability_offline">Se guarda en el teléfono. No usa IA ni conexión.</string>
+    <string name="availability_setup_title">Configura tu disponibilidad</string>
+    <string name="availability_setup_text">Puedes definir horarios recurrentes, descansos y excepciones por fecha. Es opcional y editable desde Ajustes.</string>
+    <string name="availability_setup_start">Crear horario laboral</string>
+    <string name="availability_skip">Ahora no</string>
+    <string name="availability_monday">Lunes</string>
+    <string name="availability_tuesday">Martes</string>
+    <string name="availability_wednesday">Miércoles</string>
+    <string name="availability_thursday">Jueves</string>
+    <string name="availability_friday">Viernes</string>
+    <string name="availability_saturday">Sábado</string>
+    <string name="availability_sunday">Domingo</string>
 </resources>
