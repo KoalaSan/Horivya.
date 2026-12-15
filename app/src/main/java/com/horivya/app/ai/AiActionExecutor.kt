@@ -287,9 +287,10 @@ class AiActionExecutor(private val app: AppContainer) {
             item.copy(date = date, duplicate = key in existing || !seen.add(key))
         }
         val fresh = decorated.filter { !it.duplicate }
+        // Negative placeholder ids keep the user's order: the planner tries earlier items first.
         val pseudo = fresh.mapIndexed { i, item ->
             PlanningTask(
-                id = -(i + 1).toLong(), title = item.title, durationMinutes = item.minutes,
+                id = (i - fresh.size).toLong(), title = item.title, durationMinutes = item.minutes,
                 dueDate = date, dueTime = null, priority = 0, splittable = false
             )
         }
@@ -298,7 +299,7 @@ class AiActionExecutor(private val app: AppContainer) {
         var next = 0
         val all = decorated.map { item ->
             if (item.duplicate) item else {
-                val block = blocks[-(next + 1).toLong()]
+                val block = blocks[(next - fresh.size).toLong()]
                 next++
                 if (block != null) item.copy(
                     date = block.date, startMinute = block.startMinute,

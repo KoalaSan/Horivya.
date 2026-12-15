@@ -50,8 +50,8 @@ class AiExecutionTest {
         assertTrue(plan.all { it.scheduled && !it.duplicate })
         assertTrue(plan.all { (it.startMinute ?: 0) >= 12 * 60 })
         assertTrue(plan[0].endMinute!! <= plan[1].startMinute!!)
-        assertEquals(45, plan[0].minutes)
-        assertEquals(60, plan[1].minutes)
+        assertEquals(setOf(45, 60), plan.map { it.minutes }.toSet())
+        assertEquals("Deberes IA tecnologia", plan[0].title)
         val createdIds = mutableListOf<Long>()
         try {
             val first = executor.executePrepared(prepared).getOrThrow()

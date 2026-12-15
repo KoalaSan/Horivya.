@@ -135,10 +135,12 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
         if (explicitTime) return actions
         val creations = actions.filter { it.request.name == "create_task" }
         if (creations.size < 2) return actions
-        val dates = creations.mapNotNull { pending ->
+        val parsed = creations.map { pending ->
             runCatching { AiDateParser.parse(pending.request.args.optString("dueDate")) }.getOrNull()
-        }.distinct()
-        if (dates.size != 1 || dates.size != creations.size) return actions
+        }
+        if (parsed.any { it == null }) return actions
+        val dates = parsed.filterNotNull().distinct()
+        if (dates.size != 1) return actions
         val tasks = JSONArray()
         creations.forEach { pending ->
             val item = JSONObject().put("title", pending.request.args.optString("title"))
