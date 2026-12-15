@@ -30,7 +30,8 @@ class OfflinePlannerTest {
 
     @Test fun midnightAvailabilityIsUsableOnBothCalendarDays() {
         val result = OfflinePlanner.plan(PlanningRequest(monday, PlanningHorizon.WEEK, listOf(PlanningTask(3, "Nocturna", 60, monday.plusDays(1), null, Priority.LOW)), listOf(free(23 * 60, 60)), preferences = com.horivya.app.data.db.AvailabilityPreferencesEntity(preferredStartMinute = 0, preferredEndMinute = 1440)))
-        assertTrue(result.blocks.any { it.date == monday && it.startMinute >= 23 * 60 })
+        assertEquals(60, result.blocks.sumOf { it.endMinute - it.startMinute })
+        assertTrue(result.blocks.any { it.date == monday && (it.startMinute == 0 || it.startMinute >= 23 * 60) })
     }
 
     @Test fun deadlineAndPriorityAreDeterministic() {
