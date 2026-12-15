@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.consume
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
@@ -152,7 +151,7 @@ fun AvailabilityScreen(nav: AppNavigator) {
     Card(Modifier.fillMaxWidth().pointerInput(block.id, block.startMinute) {
         detectDragGestures(
             onDragEnd = { onUpdate(block.copy(startMinute = dragStart, endMinute = (dragStart + duration(block)).let { if (it >= 1440) it - 1440 else it })) },
-        ) { change, amount -> change.consume(); dragStart = (dragStart + (amount.x / 4).toInt()).coerceIn(0, 1439) }
+        ) { _, amount -> dragStart = (dragStart + (amount.x / 4).toInt()).coerceIn(0, 1439) }
     }) { Column(Modifier.background(color).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { Text(block.label.ifBlank { block.category }, style = MaterialTheme.typography.titleMedium); Text("${clock(block.startMinute)} – ${clock(block.endMinute)}${if (block.endMinute <= block.startMinute) " (+1)" else ""}") }
