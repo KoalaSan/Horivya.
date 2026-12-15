@@ -6,7 +6,6 @@ import com.horivya.app.data.repo.TaskDraft
 import com.horivya.app.domain.LocalPlanningGateway
 import com.horivya.app.domain.PlanningHorizon
 import java.time.LocalDate
-import java.time.LocalTime
 import kotlinx.coroutines.flow.first
 
 data class AiActionRequest(val name: String, val args: org.json.JSONObject) {
@@ -21,13 +20,13 @@ class AiActionExecutor(private val app: AppContainer) {
         when (request.name) {
             "create_task" -> {
                 val title = request.args.optString("title").trim().take(200).also { require(it.isNotBlank()) }
-                val due = request.args.optString("dueDate").takeIf { it.isNotBlank() }?.let(AiDateParser::parse)
-                val startTime = request.args.optString("startTime").takeIf { it.isNotBlank() }?.let(AiDateParser::parseTime)
-                val endTime = request.args.optString("endTime").takeIf { it.isNotBlank() }?.let(AiDateParser::parseTime)
-                val priority = request.args.optInt("priority", 0).coerceIn(0, 3)
-                val estimated = request.args.optInt("estimatedMinutes", 0).takeIf { it > 0 }?.coerceIn(1, 1440)
-                    ?: if (startTime != null && endTime != null) ((endTime.toSecondOfDay() - startTime.toSecondOfDay()) / 60).let { if (it <= 0) it + 1440 else it }.coerceIn(1, 1440) else null
-                val id = app.tasks.create(TaskDraft(title = title, dueDate = due, dueTime = startTime, priority = priority, estimatedMinutes = estimated))
+                fun optionalText(name: String) = if (request.args.isNull(name)) null else request.args.getString(name)
+                val schedule = AiDateParser.schedule(
+                    optionalText("dueDate"), optionalText("startTime"), optionalText("endTime"),
+                    if (request.args.isNull("estimatedMinutes")) null else request.args.getInt("estimatedMinutes")
+                )
+                val priority = request.args.optInt("priority", 0).also { require(it in 0..3) }
+                val id = app.tasks.create(TaskDraft(title = title, dueDate = schedule.date, dueTime = schedule.start, priority = priority, estimatedMinutes = schedule.minutes))
                 AiActionResult("TASK_CREATED:$id")
             }
             "complete_task" -> {
