@@ -105,8 +105,8 @@ fun AiScreen() {
     }
 
     fun newConversation() { scope.launch { conversationId = repo.create() } }
-    fun send() {
-        val text = draft.trim().take(4000)
+    fun send(recognizedText: String? = null) {
+        val text = (recognizedText ?: draft).trim().take(4000)
         if (text.isBlank() || streaming || conversationId == 0L) return
         val previous = messages.filter { it.role == "user" || it.role == "model" }.takeLast(16)
             .dropWhile { it.role != "user" }.map { GeminiChatMessage(it.role, it.content) }
@@ -145,7 +145,7 @@ fun AiScreen() {
         voiceResult?.let { spoken ->
             draft = spoken
             voiceResult = null
-            if (autoSendVoice) send()
+            if (autoSendVoice) send(spoken)
         }
     }
 
