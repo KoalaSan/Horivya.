@@ -131,7 +131,46 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
 
 @Composable private fun WelcomeStep() { Text(stringResource(R.string.onboarding_welcome_title), style = MaterialTheme.typography.headlineSmall); Spacer(Modifier.height(12.dp)); Text(stringResource(R.string.onboarding_welcome_text)) }
 
-@Composable private fun BasicsStep(name: String, onName: (String) -> Unit, language: String, onLanguage: (String) -> Unit, theme: ThemeMode, onTheme: (ThemeMode) -> Unit, accent: Accent, onAccent: (Accent) -> Unit) { Text(stringResource(R.string.onboarding_basics_title), style = MaterialTheme.typography.headlineSmall); Spacer(Modifier.height(12.dp)); OutlinedTextField(name, onName, label = { Text(stringResource(R.string.onboarding_name_label)) }, modifier = Modifier.fillMaxWidth(), singleLine = true); Spacer(Modifier.height(16.dp)); Text(stringResource(R.string.onboarding_language)); SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) { listOf("" to R.string.language_system, "es" to R.string.language_spanish, "en" to R.string.language_english).forEachIndexed { i, pair -> SegmentedButton(language == pair.first, { onLanguage(pair.first) }, shape = SegmentedButtonDefaults.itemShape(i, 3)) { Text(stringResource(pair.second)) } } }; Spacer(Modifier.height(16.dp)); Text(stringResource(R.string.onboarding_theme)); SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) { ThemeMode.entries.forEachIndexed { i, value -> SegmentedButton(theme == value, { onTheme(value) }, shape = SegmentedButtonDefaults.itemShape(i, 3)) { Text(stringResource(if (value == ThemeMode.SYSTEM) R.string.theme_system else if (value == ThemeMode.LIGHT) R.string.theme_light else R.string.theme_dark)) } }; Spacer(Modifier.height(16.dp)); Text(stringResource(R.string.onboarding_colour)); Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Accent.entries.forEach { FilterChip(accent == it, { onAccent(it) }, label = { Text(stringResource(accentResource(it))) }) } } }
+@Composable
+private fun BasicsStep(
+    name: String,
+    onName: (String) -> Unit,
+    language: String,
+    onLanguage: (String) -> Unit,
+    theme: ThemeMode,
+    onTheme: (ThemeMode) -> Unit,
+    accent: Accent,
+    onAccent: (Accent) -> Unit,
+) {
+    Text(stringResource(R.string.onboarding_basics_title), style = MaterialTheme.typography.headlineSmall)
+    Spacer(Modifier.height(12.dp))
+    OutlinedTextField(name, onName, label = { Text(stringResource(R.string.onboarding_name_label)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+    Spacer(Modifier.height(16.dp))
+    Text(stringResource(R.string.onboarding_language))
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        listOf("" to R.string.language_system, "es" to R.string.language_spanish, "en" to R.string.language_english).forEachIndexed { i, pair ->
+            SegmentedButton(language == pair.first, { onLanguage(pair.first) }, shape = SegmentedButtonDefaults.itemShape(i, 3)) {
+                Text(stringResource(pair.second))
+            }
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+    Text(stringResource(R.string.onboarding_theme))
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        ThemeMode.entries.forEachIndexed { i, value ->
+            SegmentedButton(theme == value, { onTheme(value) }, shape = SegmentedButtonDefaults.itemShape(i, 3)) {
+                Text(stringResource(if (value == ThemeMode.SYSTEM) R.string.theme_system else if (value == ThemeMode.LIGHT) R.string.theme_light else R.string.theme_dark))
+            }
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+    Text(stringResource(R.string.onboarding_colour))
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Accent.entries.forEach { value ->
+            FilterChip(accent == value, { onAccent(value) }, label = { Text(stringResource(accentResource(value))) })
+        }
+    }
+}
 
 private fun accentResource(accent: Accent): Int = when (accent) {
     Accent.FERN -> R.string.settings_accent_fern
