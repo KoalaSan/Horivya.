@@ -50,10 +50,10 @@ data class GeminiModel(val name: String, val displayName: String)
 sealed interface GeminiResult<out T> { data class Ok<T>(val value: T) : GeminiResult<T>; data class Error(val message: String, val quota: Boolean = false) : GeminiResult<Nothing> }
 
 class GeminiGateway(private val secure: GeminiSecureStore) {
-    suspend fun models(): GeminiResult<List<GeminiModel>> = request("GET", "/v1beta/models") { body ->
+    suspend fun models(): GeminiResult<List<GeminiModel>> = request("GET", "/v1beta/models", parse = { body: String ->
         val list = JSONObject(body).optJSONArray("models") ?: JSONArray()
         buildList { for (i in 0 until list.length()) { val m = list.getJSONObject(i); val methods = m.optJSONArray("supportedGenerationMethods") ?: JSONArray(); if ((0 until methods.length()).any { methods.optString(it) == "generateContent" }) add(GeminiModel(m.optString("name"), m.optString("displayName", m.optString("name")))) } }
-    }
+    })
 
     suspend fun test(model: String): GeminiResult<String> = request("POST", "/v1beta/$model:generateContent", { body -> JSONObject(body).toString() }, """{"contents":[{"parts":[{"text":"Responde únicamente: conexión correcta"}]}]}""")
 
