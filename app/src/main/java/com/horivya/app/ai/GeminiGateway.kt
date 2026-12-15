@@ -74,13 +74,24 @@ object GeminiTools {
 class GeminiGateway(private val secure: GeminiSecureStore) {
     suspend fun models(): GeminiResult<List<GeminiModel>> = request("GET", "/v1beta/models", parse = { body: String ->
         val list = JSONObject(body).optJSONArray("models") ?: JSONArray()
-        buildList { for (i in 0 until list.length()) { val m = list.getJSONObject(i); val methods = m.optJSONArray("supportedGenerationMethods") ?: JSONArray(); if ((0 until methods.length()).any { methods.optString(it) == "generateContent" }) add(GeminiModel(m.optString("name"), m.optString("displayName", m.optString("name")))) } }
+        buildList {
+            for (i in 0 until list.length()) {
+                val m = list.getJSONObject(i)
+                val methods = m.optJSONArray("supportedGenerationMethods") ?: JSONArray()
+                if ((0 until methods.length()).any { methods.optString(it) == "generateContent" }) {
+                    val name = normalizeModel(m.optString("name"))
+                    if (name.isNotBlank()) add(GeminiModel(name, m.optString("displayName", name)))
+                }
+            }
+        }
     })
 
     suspend fun test(model: String, language: String): GeminiResult<String> {
         val instruction = if (language == "en") "Reply only: connection successful" else "Responde únicamente: conexión correcta"
         val payload = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", instruction))))).toString()
-        return request("POST", "/v1beta/$model:generateContent", { body -> JSONObject(body).toString() }, payload)
+        val normalized = normalizeModel(model)
+        if (normalized.isBlank()) return GeminiResult.Error("INVALID_MODEL")
+        return request("POST", "/v1beta/$normalized:generateContent", { body -> JSONObject(body).toString() }, payload)
     }
 
     suspend fun chat(model: String, language: String, messages: List<GeminiChatMessage>, onText: suspend (String) -> Unit): GeminiResult<GeminiTurn> = withContext(Dispatchers.IO) {
@@ -91,13 +102,23 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
                 .put("contents", JSONArray().apply { messages.takeLast(20).forEach { put(JSONObject().put("role", it.role).put("parts", JSONArray().put(JSONObject().put("text", it.text.take(2400))))) } })
                 .put("tools", JSONArray().put(JSONObject().put("functionDeclarations", GeminiTools.declarations)))
                 .toString()
-            val connection = (URL("https://generativelanguage.googleapis.com/v1beta/$model:streamGenerateContent?alt=sse&key=$apiKey").openConnection() as HttpURLConnection).apply {
+            val normalized = normalizeModel(model)
+            if (normalized.isBlank()) return@withContext GeminiResult.Error("INVALID_MODEL")
+            val connection = (URL("https://generativelanguage.googleapis.com/v1beta/$normalized:streamGenerateContent?alt=sse").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"; connectTimeout = 12_000; readTimeout = 45_000; doOutput = true; setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("x-goog-api-key", apiKey)
                 outputStream.use { it.write(payload.toByteArray()) }
             }
             if (connection.responseCode !in 200..299) {
                 val code = connection.responseCode
-                throw IOException(if (code == 429) "QUOTA" else "HTTP_$code")
+                throw IOException(
+                    when {
+                        code == 429 -> "QUOTA"
+                        code == 401 || code == 403 -> "INVALID_KEY"
+                        code == 404 -> "INVALID_MODEL"
+                        else -> "HTTP_$code"
+                    },
+                )
             }
             val calls = mutableListOf<GeminiFunctionCall>()
             connection.inputStream.bufferedReader().use { reader ->
@@ -117,6 +138,11 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
         }.getOrElse { error -> GeminiResult.Error(error.message ?: "NETWORK", error.message == "QUOTA") }
     }
 
+    private fun normalizeModel(value: String): String {
+        val id = value.trim().substringAfterLast('/').removeSuffix(":generateContent").removeSuffix(":streamGenerateContent")
+        return id.takeIf { it.matches(Regex("[A-Za-z0-9._-]{3,120}")) }?.let { "models/$it" }.orEmpty()
+    }
+
     private fun systemPrompt(language: String): String = if (language == "en") {
         "You are Horivya AI. Answer in English. Use tools only for requested actions. Never invent times; planning is local. Ask for clarification when an id or list is missing. Sensitive or bulk changes require user confirmation."
     } else {
@@ -124,16 +150,32 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
     }
 
     private suspend fun <T> request(method: String, path: String, parse: (String) -> T, payload: String? = null): GeminiResult<T> = withContext(Dispatchers.IO) {
-        val apiKey = secure.read() ?: return@withContext GeminiResult.Error("Falta la API key")
+        val apiKey = secure.read()?.trim()?.takeIf { it.isNotBlank() } ?: return@withContext GeminiResult.Error("MISSING_KEY")
         runCatching {
-            val c = (URL("https://generativelanguage.googleapis.com$path?key=$apiKey").openConnection() as HttpURLConnection).apply {
+            val requestPath = if (path.startsWith("/v1beta/models/") && path.contains(":generateContent")) {
+                val model = path.substringAfter("/v1beta/").substringBefore(":")
+                "/v1beta/${normalizeModel(model)}:generateContent"
+            } else path
+            val c = (URL("https://generativelanguage.googleapis.com$requestPath").openConnection() as HttpURLConnection).apply {
                 requestMethod = method; connectTimeout = 12_000; readTimeout = 20_000; setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("x-goog-api-key", apiKey)
                 if (payload != null) { doOutput = true; outputStream.use { it.write(payload.toByteArray()) } }
             }
             val stream = if (c.responseCode in 200..299) c.inputStream else c.errorStream
             val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-            if (c.responseCode !in 200..299) throw IOException(if (c.responseCode == 429) "Cuota o límite temporal agotado" else "Gemini respondió HTTP ${c.responseCode}")
+            if (c.responseCode !in 200..299) {
+                val code = when {
+                    c.responseCode == 429 -> "QUOTA"
+                    c.responseCode == 401 || c.responseCode == 403 -> "INVALID_KEY"
+                    c.responseCode == 404 -> "INVALID_MODEL"
+                    else -> "HTTP_${c.responseCode}"
+                }
+                throw IOException(code)
+            }
             GeminiResult.Ok(parse(body))
-        }.getOrElse { error -> GeminiResult.Error(error.message ?: "No se pudo conectar", error.message?.contains("Cuota", true) == true || error.message?.contains("429") == true) }
+        }.getOrElse { error ->
+            val message = error.message ?: "NETWORK"
+            GeminiResult.Error(message, message == "QUOTA")
+        }
     }
 }

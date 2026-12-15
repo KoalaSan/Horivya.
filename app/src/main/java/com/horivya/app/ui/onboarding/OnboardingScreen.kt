@@ -143,7 +143,10 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
                                                 if (models.none { it.name == model }) model = models.firstOrNull()?.name.orEmpty()
                                                 geminiMessage = context.getString(R.string.onboarding_models_found, models.size)
                                             }
-                                            is GeminiResult.Error -> geminiMessage = result.message
+                                            is GeminiResult.Error -> geminiMessage = when (result.message) {
+                                                "INVALID_KEY" -> context.getString(R.string.ai_invalid_key)
+                                                else -> result.message
+                                            }
                                         }
                                         geminiBusy = false
                                     }
@@ -153,7 +156,12 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
                                     scope.launch {
                                         geminiMessage = when (val result = gateway.test(model, language)) {
                                             is GeminiResult.Ok -> context.getString(R.string.onboarding_connection_ok)
-                                            is GeminiResult.Error -> if (result.quota) context.getString(R.string.onboarding_quota_limit) else result.message
+                                            is GeminiResult.Error -> when {
+                                                result.quota -> context.getString(R.string.onboarding_quota_limit)
+                                                result.message == "INVALID_KEY" -> context.getString(R.string.ai_invalid_key)
+                                                result.message == "INVALID_MODEL" -> context.getString(R.string.ai_invalid_model)
+                                                else -> result.message
+                                            }
                                         }
                                         geminiBusy = false
                                     }

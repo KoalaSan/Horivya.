@@ -86,6 +86,7 @@ class AvailabilityViewModel(private val c: AppContainer) : ViewModel() {
     fun delete(id: Long) = viewModelScope.launch { c.availability.delete(id) }
     fun savePreferences(value: AvailabilityPreferencesEntity) { preferences = value; viewModelScope.launch { c.availability.savePreferences(value) } }
     fun duplicate(block: AvailabilityBlockEntity, day: Int) = viewModelScope.launch { c.availability.add(AvailabilityLogic.duplicateForDay(block, day)) }
+    suspend fun syncCalendar() = c.googleCalendar.syncTasks(c.tasks.openForPlanning(LocalDate.now().plusMonths(12)))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -147,7 +148,7 @@ fun AvailabilityScreen(nav: AppNavigator) {
                 Text(stringResource(R.string.availability_offline), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             item { FilledTonalButton(onClick = { showAdd = true }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.availability_add_block)) } }
-            item { GoogleCalendarSettings(vm.googleCalendar) }
+            item { GoogleCalendarSettings(vm.googleCalendar, vm::syncCalendar) }
         }
     }
     if (showDayOff) DatePickerSheet(

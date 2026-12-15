@@ -30,6 +30,8 @@
     <string name="ai_missing_key">Configura Gemini en Ajustes o continúa sin IA.</string>
     <string name="ai_quota">Se ha alcanzado la cuota de Gemini. Inténtalo más tarde.</string>
     <string name="ai_connection_error">No se pudo conectar con Gemini.</string>
+    <string name="ai_invalid_key">Gemini ha rechazado la API key. Revísala en Ajustes.</string>
+    <string name="ai_invalid_model">El modelo de Gemini seleccionado ya no está disponible. Detecta los modelos de nuevo en Ajustes.</string>
     <string name="ai_new_conversation">Nueva conversación</string>
     <string name="ai_confirm_action">Gemini solicita esta acción. Compruébala antes de ejecutarla.</string>
     <string name="ai_confirm">Confirmar acción</string>

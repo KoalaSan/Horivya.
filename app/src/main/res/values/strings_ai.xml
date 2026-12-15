@@ -30,6 +30,8 @@
     <string name="ai_missing_key">Configure Gemini in Settings or continue without AI.</string>
     <string name="ai_quota">Gemini quota reached. Try again later.</string>
     <string name="ai_connection_error">Could not connect to Gemini.</string>
+    <string name="ai_invalid_key">The Gemini API key was rejected. Check it in Settings.</string>
+    <string name="ai_invalid_model">The selected Gemini model is no longer available. Detect models again in Settings.</string>
     <string name="ai_new_conversation">New conversation</string>
     <string name="ai_confirm_action">Gemini requests this action. Review it before executing.</string>
     <string name="ai_confirm">Confirm action</string>

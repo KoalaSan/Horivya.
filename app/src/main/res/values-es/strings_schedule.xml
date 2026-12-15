@@ -18,6 +18,11 @@
     <string name="google_calendar_add">Añadir al calendario</string>
     <string name="google_calendar_open_failed">No se ha podido abrir este evento en una aplicación de calendario.</string>
     <string name="google_calendar_planning_error">No se ha podido leer Google Calendar. Revisa la conexión en Disponibilidad antes de planificar.</string>
+    <string name="google_calendar_sync">Sincronizar tareas con Google Calendar</string>
+    <string name="google_calendar_synced">Sincronizadas %1$d tareas. Omitidas %2$d.</string>
+    <string name="google_calendar_permission">Se necesitan permisos de lectura y escritura del calendario.</string>
+    <string name="google_calendar_no_writable">No se ha encontrado un calendario de Google editable.</string>
+    <string name="google_calendar_sync_failed">No se ha podido completar la sincronización del calendario.</string>
     <string name="gamification_periods">Hoy %1$d · Esta semana %2$d · Este mes %3$d</string>
     <string name="update_open_releases">Abrir versiones en GitHub</string>
     <string name="update_open_releases_description">Inicia sesión en GitHub para ver las descargas privadas.</string>
