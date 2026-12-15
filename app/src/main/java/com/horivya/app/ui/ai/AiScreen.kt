@@ -133,7 +133,7 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                     !GeminiGateway.isChatCapableModel(model) -> GeminiResult.Error("INVALID_MODEL")
                     else -> AiOrchestrator(gateway, executor).run(model, savedAppLanguage(context),
                         previous + GeminiChatMessage("user", if (memory.isBlank()) text else "User-saved preferences: $memory\n\n$text"),
-                        mode, onUsage = { app.container.settings.recordAiUsage(it) },
+                        text, mode, onUsage = { app.container.settings.recordAiUsage(it) },
                         onText = { liveAnswer += it },
                         confirm = { request ->
                             val choice = kotlinx.coroutines.CompletableDeferred<Boolean>()
@@ -246,15 +246,15 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                 if (streaming || liveAnswer.isNotBlank() && messages.lastOrNull()?.content != liveAnswer) item(key = "stream") { MessageBubble(AiMessageEntity(id = -1, conversationId = conversationId, role = "model", content = liveAnswer.ifBlank { stringResource(R.string.ai_thinking) }, createdAt = 0, status = "streaming")) }
             }
             pending?.let { action ->
-                Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Column(Modifier.padding(12.dp)) { Text(stringResource(R.string.ai_confirm_action), style = MaterialTheme.typography.titleSmall); Text(action.name, style = MaterialTheme.typography.bodyMedium); Text(action.args.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onClick = { answer?.complete(true) }) { Text(stringResource(R.string.ai_confirm)) }; TextButton(onClick = { answer?.complete(false) }) { Text(stringResource(R.string.action_cancel)) } } } }
+                Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Column(Modifier.padding(12.dp)) { Text(stringResource(R.string.ai_confirm_action), style = MaterialTheme.typography.titleSmall); ActionPreview(action); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onClick = { answer?.complete(true) }) { Text(stringResource(R.string.ai_confirm)) }; TextButton(onClick = { answer?.complete(false) }) { Text(stringResource(R.string.action_cancel)) } } } }
             }
             focusTask?.let { taskId ->
                 AssistChip(onClick = { focusTask = null; openFocus(taskId) }, label = { Text(stringResource(R.string.ai_focus_prepare)) })
             }
             undoAction?.let { undo ->
-                AssistChip(onClick = { undoAction = null; scope.launch { undo() } }, label = { Text(stringResource(R.string.ai_undo)) }, modifier = Modifier.padding(bottom = 4.dp))
+                AssistChip(onClick = { undoAction = null; scope.launch { runCatching { undo() }.onFailure { pendingError = context.getString(R.string.ai_operation_failed) } } }, label = { Text(stringResource(R.string.ai_undo)) }, modifier = Modifier.padding(bottom = 4.dp))
             }
-            pendingError?.let { Text(stringResource(R.string.ai_action_error, it), color = MaterialTheme.colorScheme.error) }
+            pendingError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(draft, { draft = it }, Modifier.weight(1f), placeholder = { Text(stringResource(R.string.ai_input_hint)) }, maxLines = 4, enabled = !streaming)
                 IconButton(onClick = { microphone.launch(android.Manifest.permission.RECORD_AUDIO) }, enabled = !streaming) { Icon(Icons.Outlined.Mic, stringResource(R.string.ai_voice)) }

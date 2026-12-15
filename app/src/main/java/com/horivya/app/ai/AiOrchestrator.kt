@@ -9,7 +9,7 @@ import org.json.JSONObject
 /** All protocol state belongs to this user turn and is discarded on cancellation. */
 internal class AiOrchestrator(private val gateway: AiProvider, private val executor: AiActionExecutor) {
     suspend fun run(
-        model: String, language: String, history: List<GeminiChatMessage>, mode: AiMode, onUsage: suspend (Int?) -> Unit,
+        model: String, language: String, history: List<GeminiChatMessage>, userText: String, mode: AiMode, onUsage: suspend (Int?) -> Unit,
         onText: suspend (String) -> Unit, confirm: suspend (AiActionRequest) -> Boolean,
         onExecuted: suspend (AiActionRequest, AiActionResult) -> Unit
     ): GeminiResult<Unit> {
@@ -29,6 +29,14 @@ internal class AiOrchestrator(private val gateway: AiProvider, private val execu
             for (call in turn.functionCalls) {
                 val tool = allowed[call.name] ?: return GeminiResult.Error("REQUEST")
                 if (!tool.valid(call.args)) return GeminiResult.Error("REQUEST")
+                if (call.name == "create_task" || call.name == "move_task") {
+                    val args = call.args
+                    val schedule = runCatching { AiDateParser.schedule(args.optString("dueDate").ifBlank { null },
+                        args.optString("startTime").ifBlank { null }, args.optString("endTime").ifBlank { null },
+                        if (args.has("estimatedMinutes")) args.getInt("estimatedMinutes") else null) }.getOrNull()
+                    if (schedule == null || !RequestedSchedule.check(userText, java.time.LocalDate.now(), schedule, args.has("endTime")))
+                        return GeminiResult.Error("CHECK_SCHEDULE")
+                }
                 val signature = JSONArray().put(call.name).apply {
                     call.args.keys().asSequence().sorted().forEach { put(it); put(call.args.get(it)) }
                 }.toString()

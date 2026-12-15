@@ -131,12 +131,13 @@ class AiActionExecutor(private val app: AppContainer) {
                 val id = app.tasks.create(TaskDraft(title = title, notes = request.args.optString("notes"), reminderOffsets = listOfNotNull(reminder), dueDate = schedule.date, dueTime = schedule.start, priority = priority, estimatedMinutes = schedule.minutes))
                 val saved = app.tasks.get(id) ?: error("ACTION_FAILED")
                 AiActionResult("TASK_CREATED:$id:${saved.title}:${saved.dueDate ?: ""}:${saved.dueTime ?: ""}:${saved.estimatedMinutes ?: ""}") {
-                    if (app.tasks.get(id) == saved) app.tasks.moveToTrash(listOf(id))
+                    require(app.tasks.get(id) == saved) { "TASK_CHANGED" }
+                    app.tasks.moveToTrash(listOf(id))
                 }
             }
             "complete_task" -> {
                 val id = request.args.optLong("taskId").also { require(it > 0) }
-                val task = app.tasks.get(id) ?: error("TASK_NOT_FOUND")
+                val task = task()
                 val undo = app.tasks.complete(id) ?: error("TASK_ALREADY_DONE")
                 AiActionResult("TASK_COMPLETED:${task.title}") { app.tasks.undoCompletion(undo) }
             }

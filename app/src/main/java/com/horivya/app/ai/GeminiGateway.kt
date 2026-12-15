@@ -250,6 +250,7 @@ class GeminiGateway(private val secure: GeminiSecureStore) : AiProvider {
 fun GeminiResult.Error.localized(context: Context): String = context.getString(when (message) {
     "TOOL_LIMIT" -> R.string.ai_tool_limit
     "ACTION_FAILED" -> R.string.ai_operation_failed
+    "CHECK_SCHEDULE" -> R.string.ai_check_schedule
     "QUOTA" -> R.string.ai_quota
     "INVALID_KEY" -> R.string.ai_invalid_key
     "INVALID_MODEL" -> R.string.ai_invalid_model
