@@ -194,7 +194,7 @@ fun AiScreen() {
                 if (streaming || liveAnswer.isNotBlank() && messages.lastOrNull()?.content != liveAnswer) item(key = "stream") { MessageBubble(AiMessageEntity(id = -1, conversationId = conversationId, role = "model", content = liveAnswer.ifBlank { stringResource(R.string.ai_thinking) }, createdAt = 0, status = "streaming")) }
             }
             pending?.let { action ->
-                Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Column(Modifier.padding(12.dp)) { Text(stringResource(R.string.ai_confirm_action), style = MaterialTheme.typography.titleSmall); Text(action.name, style = MaterialTheme.typography.bodyMedium); Text(action.args.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onClick = { scope.launch { val result = executor.execute(action); pending = null; pendingError = result.exceptionOrNull()?.message; result.getOrNull()?.let { undoAction = it.undo; repo.addMessage(conversationId, "tool", humanResult(context, it.message), toolName = action.name, toolArgs = action.args.toString(), toolResult = it.message) } } }) { Text(stringResource(R.string.ai_confirm)) }; TextButton(onClick = { pending = null }) { Text(stringResource(R.string.action_cancel)) } } } }
+                Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Column(Modifier.padding(12.dp)) { Text(stringResource(R.string.ai_confirm_action), style = MaterialTheme.typography.titleSmall); Text(action.name, style = MaterialTheme.typography.bodyMedium); Text(action.args.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onClick = { scope.launch { val result = executor.execute(action); pending = null; pendingError = result.exceptionOrNull()?.let { actionError(context, it) }; result.getOrNull()?.let { undoAction = it.undo; repo.addMessage(conversationId, "tool", humanResult(context, it.message), toolName = action.name, toolArgs = action.args.toString(), toolResult = it.message) } } }) { Text(stringResource(R.string.ai_confirm)) }; TextButton(onClick = { pending = null }) { Text(stringResource(R.string.action_cancel)) } } } }
             }
             undoAction?.let { undo ->
                 AssistChip(onClick = { scope.launch { undo(); undoAction = null } }, label = { Text(stringResource(R.string.ai_undo)) }, modifier = Modifier.padding(bottom = 4.dp))
@@ -245,3 +245,7 @@ private fun humanResult(context: android.content.Context, result: String): Strin
     result.startsWith("TASK_DURATION_SET") -> context.getString(R.string.ai_task_duration_set)
     else -> context.getString(R.string.ai_action_done)
 }
+
+private fun actionError(context: android.content.Context, error: Throwable): String =
+    if (error.message == "INVALID_DUE_DATE") context.getString(R.string.ai_invalid_due_date)
+    else error.message ?: context.getString(R.string.ai_connection_error)
