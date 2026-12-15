@@ -34,4 +34,10 @@
         <item quantity="other">%d minutes, completed</item>
     </plurals>
     <string name="focus_history_stopped">Stopped after %1$d of %2$d min</string>
+    <string name="focus_options_title">Before you start</string>
+    <string name="focus_options_text">Choose optional concentration controls. Horivya restores them when the session ends.</string>
+    <string name="focus_silence_sounds">Silence sounds</string>
+    <string name="focus_mute_vibration">Mute vibration</string>
+    <string name="focus_do_not_disturb">Do not disturb</string>
+    <string name="focus_grant_dnd">Allow Do Not Disturb access</string>
 </resources>

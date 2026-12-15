@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gamification_title">Focus &amp; progress</string>
+    <string name="gamification_points">%1$d points</string>
+    <string name="gamification_breakdown">%1$d base · %2$d focus bonus</string>
+    <string name="gamification_goal">Weekly goal: %1$d</string>
+    <string name="gamification_record">Best day: %1$d</string>
+    <string name="gamification_no_penalty">Pending tasks never remove points.</string>
+    <string name="ai_gamification_read">Gamification statistics read locally.</string>
+</resources>

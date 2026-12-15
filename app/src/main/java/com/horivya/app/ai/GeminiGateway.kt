@@ -65,6 +65,7 @@ object GeminiTools {
         put(JSONObject().put("name", "list_routines").put("description", "Read a compact list of routines from Horivya.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject())))
         put(JSONObject().put("name", "availability_summary").put("description", "Read a compact local availability summary; never invent times.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject())))
         put(JSONObject().put("name", "statistics").put("description", "Read compact local task statistics.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject())))
+        put(JSONObject().put("name", "gamification_stats").put("description", "Read local points and focus reward statistics.").put("parameters", JSONObject().put("type", "OBJECT").put("properties", JSONObject())))
     }
 }
 

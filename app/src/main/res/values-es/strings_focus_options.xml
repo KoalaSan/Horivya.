@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_options_title">Antes de comenzar</string>
+    <string name="focus_options_text">Elige controles opcionales de concentración. Horivya los restaura al terminar la sesión.</string>
+    <string name="focus_silence_sounds">Silenciar sonidos</string>
+    <string name="focus_mute_vibration">Silenciar vibración</string>
+    <string name="focus_do_not_disturb">No molestar</string>
+    <string name="focus_grant_dnd">Permitir acceso a No molestar</string>
+</resources>

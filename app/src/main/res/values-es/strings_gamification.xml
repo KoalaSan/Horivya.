@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gamification_title">Concentración y progreso</string>
+    <string name="gamification_points">%1$d puntos</string>
+    <string name="gamification_breakdown">%1$d base · %2$d extra de concentración</string>
+    <string name="gamification_goal">Objetivo semanal: %1$d</string>
+    <string name="gamification_record">Mejor día: %1$d</string>
+    <string name="gamification_no_penalty">Las tareas pendientes nunca restan puntos.</string>
+    <string name="ai_gamification_read">Estadísticas de gamificación consultadas localmente.</string>
+</resources>

@@ -35,6 +35,7 @@ class RoutineRepository(
     private val db: HorivyaDatabase,
     private val events: DataEvents = DataEvents.None,
     private val clock: Clock = Clock.systemDefaultZone(),
+    private val gamification: GamificationRepository? = null,
 ) {
     private val dao = db.routineDao()
     private fun now() = clock.millis()
@@ -123,7 +124,13 @@ class RoutineRepository(
             if (checked) dao.insertCheck(RoutineCheckEntity(stepId, routineId, date, now())) else dao.deleteCheck(stepId, date)
             true
         }
-        if (changed) events.routinesChanged(listOf(routineId))
+        if (changed) {
+            events.routinesChanged(listOf(routineId))
+            if (checked) {
+                val steps = dao.getStepsWithChecks(routineId, date)
+                if (steps.isNotEmpty() && steps.all { it.checked }) gamification?.recordRoutineCompletion(routineId, date, now())
+            }
+        }
     }
 
     suspend fun toggleStep(stepId: Long, routineId: Long, date: LocalDate) {
@@ -132,6 +139,7 @@ class RoutineRepository(
 
     suspend fun checkAll(routineId: Long, date: LocalDate) {
         db.withTransaction { dao.getSteps(routineId).forEach { dao.insertCheck(RoutineCheckEntity(it.id, routineId, date, now())) } }
+        if (dao.getSteps(routineId).isNotEmpty()) gamification?.recordRoutineCompletion(routineId, date, now())
         events.routinesChanged(listOf(routineId))
     }
 

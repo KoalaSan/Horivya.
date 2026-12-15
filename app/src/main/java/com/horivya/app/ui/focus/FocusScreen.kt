@@ -30,6 +30,8 @@ import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -78,6 +80,8 @@ import com.horivya.app.AppContainer
 import com.horivya.app.R
 import com.horivya.app.data.db.FocusSessionEntity
 import com.horivya.app.focus.FocusState
+import com.horivya.app.focus.FocusInterruptionController
+import com.horivya.app.focus.FocusOptions
 import com.horivya.app.reminders.Notifications
 import com.horivya.app.ui.common.Formatters
 import com.horivya.app.ui.common.LocalSnackbarHost
@@ -104,7 +108,7 @@ import java.time.ZoneId
 import java.util.Locale
 
 /** A session that ended on time while (or just before) the screen was open. */
-data class FinishedSession(val minutes: Int, val taskId: Long?, val taskTitle: String, val taskCompleted: Boolean = false)
+data class FinishedSession(val sessionId: Long, val minutes: Int, val taskId: Long?, val taskTitle: String, val taskCompleted: Boolean = false)
 
 data class FocusHistoryItem(val session: FocusSessionEntity, val taskTitle: String?)
 
@@ -139,7 +143,7 @@ class FocusViewModel(private val c: AppContainer, private val taskId: Long) : Vi
                 val prev = last
                 val ends = prev?.endsAt
                 if (prev != null && ends != null && !s.isActive && ends <= System.currentTimeMillis() + 2_000) {
-                    _finished.value = FinishedSession(prev.plannedMinutes, prev.taskId, prev.taskTitle)
+                    _finished.value = FinishedSession(prev.sessionId, prev.plannedMinutes, prev.taskId, prev.taskTitle)
                 }
                 last = s
             }
@@ -153,16 +157,16 @@ class FocusViewModel(private val c: AppContainer, private val taskId: Long) : Vi
             if (latest.completed && sinceEnd in 0..RECENT_FINISH_MS && _finished.value == null) {
                 val title = latest.taskId?.let { c.tasks.get(it) }
                 _finished.value = FinishedSession(
-                    latest.plannedMinutes, latest.taskId, title?.title.orEmpty(), taskCompleted = title?.isCompleted == true,
+                    latest.id, latest.plannedMinutes, latest.taskId, title?.title.orEmpty(), taskCompleted = title?.isCompleted == true,
                 )
             }
         }
     }
 
-    fun start(minutes: Int) {
+    fun start(minutes: Int, options: FocusOptions = FocusOptions()) {
         val linked = linkedTask.value?.takeIf { !it.completed }
         _finished.value = null
-        c.appScope.launch { c.focus.start(minutes, linked?.id, linked?.title.orEmpty()) }
+        c.appScope.launch { c.focus.start(minutes, linked?.id, linked?.title.orEmpty(), options) }
     }
 
     fun pause() = c.focus.pause()
@@ -177,7 +181,7 @@ class FocusViewModel(private val c: AppContainer, private val taskId: Long) : Vi
         val s = state.value
         val ends = s.endsAt ?: return
         if (ends > now) return
-        _finished.value = FinishedSession(s.plannedMinutes, s.taskId, s.taskTitle)
+        _finished.value = FinishedSession(s.sessionId, s.plannedMinutes, s.taskId, s.taskTitle)
         c.appScope.launch { c.focus.stop(completed = true) }
     }
 
@@ -187,7 +191,10 @@ class FocusViewModel(private val c: AppContainer, private val taskId: Long) : Vi
         c.appScope.launch {
             val undo = c.tasks.complete(id)
             _finished.value = f.copy(taskCompleted = true)
-            if (undo != null) onDone(f.taskTitle)
+            if (undo != null) {
+                c.gamification.recordFocusBonus(f.sessionId, id, taskCompleted = true, valid = true)
+                onDone(f.taskTitle)
+            }
         }
     }
 
@@ -217,6 +224,10 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
 
     var chosen by rememberSaveable { mutableStateOf<Int?>(null) }
     var customDialog by rememberSaveable { mutableStateOf(false) }
+    var startDialog by rememberSaveable { mutableStateOf(false) }
+    var silenceSounds by rememberSaveable { mutableStateOf(false) }
+    var muteVibration by rememberSaveable { mutableStateOf(false) }
+    var doNotDisturb by rememberSaveable { mutableStateOf(false) }
     val minutes = chosen ?: defaultMinutes ?: 25
 
     var canNotify by remember { mutableStateOf(Notifications.canPost(context)) }
@@ -357,7 +368,7 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
                                 Text(stringResource(R.string.focus_stop))
                             }
                         }
-                        else -> Button(onClick = { vm.start(minutes) }, modifier = Modifier.widthIn(min = 160.dp)) {
+                        else -> Button(onClick = { startDialog = true }, modifier = Modifier.widthIn(min = 160.dp)) {
                             Icon(Icons.Outlined.PlayArrow, contentDescription = null)
                             Spacer(Modifier.size(8.dp))
                             Text(stringResource(R.string.focus_start))
@@ -432,6 +443,40 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
             onConfirm = { chosen = it.trim().toInt() },
             onDismiss = { customDialog = false },
         )
+    }
+
+    if (startDialog) {
+        val interruption = remember(context) { FocusInterruptionController(context) }
+        AlertDialog(
+            onDismissRequest = { startDialog = false },
+            title = { Text(stringResource(R.string.focus_options_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.focus_options_text))
+                    FocusOptionRow(stringResource(R.string.focus_silence_sounds), silenceSounds) { silenceSounds = it }
+                    FocusOptionRow(stringResource(R.string.focus_mute_vibration), muteVibration) { muteVibration = it }
+                    FocusOptionRow(stringResource(R.string.focus_do_not_disturb), doNotDisturb) { doNotDisturb = it }
+                    if (doNotDisturb && !interruption.canUseDoNotDisturb()) {
+                        TextButton(onClick = interruption::openDoNotDisturbSettings) { Text(stringResource(R.string.focus_grant_dnd)) }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    startDialog = false
+                    vm.start(minutes, FocusOptions(silenceSounds, muteVibration, doNotDisturb))
+                }) { Text(stringResource(R.string.focus_start)) }
+            },
+            dismissButton = { TextButton(onClick = { startDialog = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun FocusOptionRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Checkbox(checked = checked, onCheckedChange = onCheckedChange)
+        Text(label, modifier = Modifier.padding(start = 8.dp))
     }
 }
 

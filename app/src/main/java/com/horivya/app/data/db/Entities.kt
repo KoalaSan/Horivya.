@@ -296,6 +296,17 @@ data class FocusSessionEntity(
     val completed: Boolean = false,
 )
 
+/** Idempotent local reward ledger. The unique key prevents rewards after undo/retry. */
+@Entity(tableName = "gamification_events", indices = [Index(value = ["event_key"], unique = true), Index("occurred_at")])
+data class GamificationEventEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "event_key") val eventKey: String,
+    val kind: String,
+    @ColumnInfo(name = "base_points") val basePoints: Int = 0,
+    @ColumnInfo(name = "bonus_points") val bonusPoints: Int = 0,
+    @ColumnInfo(name = "occurred_at") val occurredAt: Long,
+)
+
 object WidgetKind {
     const val TODAY = "today"
     const val QUICK_ADD = "quick_add"

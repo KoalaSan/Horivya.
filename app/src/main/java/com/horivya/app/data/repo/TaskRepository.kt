@@ -59,6 +59,7 @@ class TaskRepository(
     private val db: HorivyaDatabase,
     private val events: DataEvents = DataEvents.None,
     private val clock: Clock = Clock.systemDefaultZone(),
+    private val gamification: GamificationRepository? = null,
 ) {
     private val dao = db.taskDao()
 
@@ -330,6 +331,7 @@ class TaskRepository(
             }
         }
         if (undo != null) events.tasksChanged(listOfNotNull(id, undo.snapshotId))
+        if (undo != null) gamification?.recordTaskCompletion(undo.before, now())
         return undo
     }
 

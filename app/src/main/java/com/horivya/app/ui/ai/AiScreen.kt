@@ -179,5 +179,6 @@ private fun humanResult(context: android.content.Context, result: String): Strin
     result.startsWith("ROUTINES") -> context.getString(R.string.ai_routines_read)
     result.startsWith("AVAILABILITY") -> context.getString(R.string.ai_availability_read)
     result.startsWith("STATISTICS") -> context.getString(R.string.ai_statistics_read)
+    result.startsWith("GAMIFICATION") -> context.getString(R.string.ai_gamification_read)
     else -> context.getString(R.string.ai_action_done)
 }

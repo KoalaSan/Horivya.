@@ -65,6 +65,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.map
+import com.horivya.app.HorivyaApp
 import com.horivya.app.R
 import com.horivya.app.data.db.TaskRow
 import com.horivya.app.reminders.Notifications
@@ -89,6 +91,11 @@ fun TodayScreen(nav: AppNavigator) {
     val lists by vm.lists.collectAsStateWithLifecycle()
     val streaks by vm.streaks.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val app = context.applicationContext as HorivyaApp
+    val plannedWeek = remember(state.date) {
+        app.container.tasks.observeDueBetween(state.date, state.date.plusDays(6)).map { rows -> rows.count { !it.task.isCompleted } }
+    }
+    val gamification by remember(state.date) { app.container.gamification.observeSummary(plannedWeek) }.collectAsStateWithLifecycle(null)
     TaskEventsEffect(vm)
 
     var notificationsAllowed by remember { mutableStateOf(true) }
@@ -147,6 +154,7 @@ fun TodayScreen(nav: AppNavigator) {
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "header") { TodayHeader(state) }
+            gamification?.let { points -> item(key = "gamification") { GamificationCard(points) } }
 
             if (!notificationsAllowed && state.hasReminders) {
                 item(key = "notif-banner") {
@@ -414,6 +422,26 @@ private fun ReminderRow(row: TaskRow, onClick: () -> Unit) {
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+@Composable
+private fun GamificationCard(points: com.horivya.app.data.repo.GamificationSummary) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.gamification_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.gamification_points, points.totalPoints), style = MaterialTheme.typography.headlineSmall)
+            LinearProgressIndicator(
+                progress = { (points.weekPoints.toFloat() / points.weeklyGoal.coerceAtLeast(1)).coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(stringResource(R.string.gamification_breakdown, points.basePoints, points.bonusPoints), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.gamification_goal, points.weeklyGoal), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.gamification_record, points.recordDay), style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
 

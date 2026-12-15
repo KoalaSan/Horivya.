@@ -19,4 +19,6 @@ class FocusRepository(private val db: HorivyaDatabase) {
         val s = dao.get(id) ?: return
         dao.update(s.copy(focusedSeconds = focusedSeconds.coerceAtLeast(0), completed = completed))
     }
+
+    suspend fun taskCompleted(taskId: Long): Boolean = db.taskDao().get(taskId)?.isCompleted == true
 }

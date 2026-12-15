@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.content.edit
 import com.horivya.app.R
 import com.horivya.app.data.repo.FocusRepository
+import com.horivya.app.data.repo.GamificationRepository
 import com.horivya.app.reminders.Notifications
 import com.horivya.app.reminders.ReminderScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,15 +40,18 @@ class FocusController(
     private val context: Context,
     private val repo: FocusRepository,
     private val scheduler: ReminderScheduler,
+    private val gamification: GamificationRepository? = null,
 ) {
     private val prefs = context.getSharedPreferences("focus_timer", Context.MODE_PRIVATE)
     private val _state = MutableStateFlow(load())
+    private val interruptions = FocusInterruptionController(context)
     val state: StateFlow<FocusState> = _state.asStateFlow()
 
-    suspend fun start(minutes: Int, taskId: Long?, taskTitle: String) {
+    suspend fun start(minutes: Int, taskId: Long?, taskTitle: String, options: FocusOptions = FocusOptions()) {
         if (_state.value.isActive) stop(completed = false)
         val now = System.currentTimeMillis()
         val id = repo.start(taskId, now, minutes)
+        interruptions.apply(options)
         val s = FocusState(id, taskId, taskTitle, minutes, endsAt = now + minutes * 60_000L)
         save(s)
         scheduler.scheduleFocusEnd(s.endsAt!!)
@@ -75,6 +79,9 @@ class FocusController(
         scheduler.cancelFocusEnd()
         val focusedMs = s.plannedMinutes * 60_000L - s.remainingMs(System.currentTimeMillis())
         repo.finish(s.sessionId, focusedMs / 1000, completed)
+        val taskCompleted = s.taskId?.let { repo.taskCompleted(it) } == true
+        gamification?.recordFocusBonus(s.sessionId, s.taskId, taskCompleted, completed && focusedMs >= s.plannedMinutes * 60_000L)
+        interruptions.restore()
         save(FocusState(plannedMinutes = s.plannedMinutes))
     }
 
