@@ -86,7 +86,7 @@ fun UpdatePrompts() {
             onLater = vm::later,
             onSkip = { vm.skip(release) },
         )
-        s.updateCheck == null && !BuildConfig.DEBUG && !consentPostponed -> UpdateConsentDialog(
+        s.updateCheck == null && !consentPostponed -> UpdateConsentDialog(
             onAnswer = vm::setUpdateCheck,
             onPostpone = { consentPostponed = true },
         )

@@ -9,6 +9,8 @@ import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 
 /**
  * Asks GitHub for the latest release of [repo]. This is the only network request Horivya makes: a single HTTPS GET
@@ -19,7 +21,7 @@ class UpdateChecker(
     private val installedCode: Int = BuildConfig.VERSION_CODE,
     private val userAgent: String = "Horivya/${BuildConfig.VERSION_NAME}",
 ) {
-    val endpoint: String get() = "https://api.github.com/repos/$repo/releases/latest"
+    val endpoint: String get() = "https://api.github.com/repos/$repo/releases" + if (BuildConfig.DEBUG) "?per_page=30" else "/latest"
 
     suspend fun check(): UpdateResult = withContext(Dispatchers.IO) {
         var connection: HttpURLConnection? = null
@@ -40,7 +42,15 @@ class UpdateChecker(
                     if (body == null) {
                         UpdateResult.Failed("response larger than $MAX_RESPONSE_BYTES bytes", reachedServer = true)
                     } else {
-                        UpdatePolicy.evaluate(ReleaseParser.parse(body), installedCode)
+                        if (BuildConfig.DEBUG) {
+                            val releases = runCatching { Json.parseToJsonElement(body) as JsonArray }.getOrNull()
+                            if (releases == null) UpdateResult.Failed("invalid release list", reachedServer = true)
+                            else {
+                                val latest = releases.mapNotNull { (ReleaseParser.parse(it.toString(), allowAlpha = true) as? ParsedRelease.Stable)?.info }
+                                    .maxByOrNull { it.versionCode }
+                                if (latest == null) UpdateResult.NoReleaseYet else UpdatePolicy.evaluate(ParsedRelease.Stable(latest), installedCode)
+                            }
+                        } else UpdatePolicy.evaluate(ReleaseParser.parse(body), installedCode)
                     }
                 }
                 else -> UpdateResult.Failed("HTTP $status", reachedServer = true)

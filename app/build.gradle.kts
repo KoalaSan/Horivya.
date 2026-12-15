@@ -90,7 +90,7 @@ val updateRepo: String = providers.gradleProperty("horivya.updateRepo").orNull?.
         if (!Regex("[A-Za-z0-9-]+/[A-Za-z0-9._-]+").matches(it)) {
             throw GradleException("horivya.updateRepo '$it' must look like owner/repository")
         }
-    } ?: "horivya-org/Horivya"
+    } ?: "KoalaSan/Horivya."
 
 android {
     namespace = "com.horivya.app"
@@ -130,6 +130,7 @@ android {
 
     buildTypes {
         debug {
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             resValue("string", "app_name", "Horivya Debug")

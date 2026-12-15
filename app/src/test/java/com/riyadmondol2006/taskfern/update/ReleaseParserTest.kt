@@ -6,6 +6,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReleaseParserTest {
+    @Test fun alphaIsOfferedOnlyWhenExplicitlyEnabled() {
+        val body = release(tag = "v0.0.14-alpha", prerelease = true)
+        assertEquals(ParsedRelease.NotStable, ReleaseParser.parse(body))
+        val parsed = ReleaseParser.parse(body, allowAlpha = true) as ParsedRelease.Stable
+        assertEquals(14, parsed.info.versionCode)
+        assertEquals("0.0.14-alpha", parsed.info.versionName)
+        assertNull(ReleaseParser.versionCodeOf("v0.0.14-alpha"))
+    }
     private fun release(
         tag: String = "v1.0.42",
         draft: Boolean = false,

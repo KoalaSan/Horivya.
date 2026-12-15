@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      HORIVYA_VERSION_CODE: '13'
-      HORIVYA_VERSION_NAME: 0.0.13-alpha
+      HORIVYA_VERSION_CODE: '14'
+      HORIVYA_VERSION_NAME: 0.0.14-alpha
     steps:
       - uses: actions/checkout@v7
       - uses: gradle/actions/wrapper-validation@v6
@@ -32,28 +32,40 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Accept Android SDK licences
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Restore persistent alpha signing key
+        env:
+          ALPHA_KEYSTORE: ${{ secrets.HORIVYA_ALPHA_KEYSTORE_BASE64 }}
+          ALPHA_PASSWORD: ${{ secrets.HORIVYA_ALPHA_STORE_PASSWORD }}
+        run: |
+          test -n "$ALPHA_KEYSTORE" && test -n "$ALPHA_PASSWORD" || { echo 'Missing alpha signing secrets'; exit 1; }
+          printf '%s' "$ALPHA_KEYSTORE" | base64 -d > "$RUNNER_TEMP/horivya-alpha.p12"
+          echo "HORIVYA_KEYSTORE_PATH=$RUNNER_TEMP/horivya-alpha.p12" >> "$GITHUB_ENV"
+          echo "HORIVYA_STORE_PASSWORD=$ALPHA_PASSWORD" >> "$GITHUB_ENV"
+          echo 'HORIVYA_KEY_ALIAS=horivya-alpha' >> "$GITHUB_ENV"
+          echo "HORIVYA_KEY_PASSWORD=$ALPHA_PASSWORD" >> "$GITHUB_ENV"
+          echo 'HORIVYA_REQUIRE_SIGNING=true' >> "$GITHUB_ENV"
       - name: Unit tests and debug APK
         run: ./gradlew :app:testDebugUnitTest :app:verifyOfflineManifestDebug :app:assembleDebug --stacktrace
       - name: Stage APK
         id: stage
         run: |
           mkdir -p dist
-          apk="Horivya-v0.0.13-alpha-debug.apk"
+          apk="Horivya-v0.0.14-alpha-debug.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "dist/$apk"
           (cd dist && sha256sum "$apk" > "$apk.sha256")
           echo "apk=$apk" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         with:
-          name: horivya-v0.0.13-alpha-debug
+          name: horivya-v0.0.14-alpha-debug
           path: dist/*
           retention-days: 30
-      - name: Publish v0.0.13-alpha
+      - name: Publish v0.0.14-alpha
         env:
           GH_TOKEN: ${{ github.token }}
           APK: ${{ steps.stage.outputs.apk }}
         run: |
-          if gh release view v0.0.13-alpha --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release upload v0.0.13-alpha "dist/$APK" "dist/$APK.sha256" --clobber --repo "$GITHUB_REPOSITORY"
+          if gh release view v0.0.14-alpha --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload v0.0.14-alpha "dist/$APK" "dist/$APK.sha256" --clobber --repo "$GITHUB_REPOSITORY"
           else
-            gh release create v0.0.13-alpha "dist/$APK" "dist/$APK.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Horivya v0.0.13-alpha" --generate-notes --prerelease
+            gh release create v0.0.14-alpha "dist/$APK" "dist/$APK.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Horivya v0.0.14-alpha" --generate-notes --prerelease
           fi

@@ -48,17 +48,19 @@ object ReleaseParser {
     private val json = Json { ignoreUnknownKeys = true }
 
     /** The versionCode encoded in [tag], or null when the tag does not look like v1.0.42. */
-    fun versionCodeOf(tag: String): Int? {
-        val match = TAG.matchEntire(tag.trim()) ?: return null
+    fun versionCodeOf(tag: String, allowAlpha: Boolean = false): Int? {
+        val normalized = tag.trim().let { if (allowAlpha && it.endsWith("-alpha")) it.removeSuffix("-alpha") else it }
+        val match = TAG.matchEntire(normalized) ?: return null
         return match.groupValues[3].toLongOrNull()?.takeIf { it in 1..MAX_VERSION_CODE }?.toInt()
     }
 
-    fun parse(body: String): ParsedRelease {
+    fun parse(body: String, allowAlpha: Boolean = false): ParsedRelease {
         val root = runCatching { json.parseToJsonElement(body) }.getOrNull() as? JsonObject
             ?: return ParsedRelease.Malformed("response is not a JSON object")
-        if (root.flag("draft") || root.flag("prerelease")) return ParsedRelease.NotStable
+        if (root.flag("draft") || (root.flag("prerelease") && !allowAlpha)) return ParsedRelease.NotStable
         val tag = root.text("tag_name")?.trim() ?: return ParsedRelease.Malformed("release has no tag")
-        val code = versionCodeOf(tag) ?: return ParsedRelease.Malformed("unrecognised tag '${tag.take(40)}'")
+        if (root.flag("prerelease") && !tag.endsWith("-alpha")) return ParsedRelease.NotStable
+        val code = versionCodeOf(tag, allowAlpha) ?: return ParsedRelease.Malformed("unrecognised tag '${tag.take(40)}'")
         val page = root.text("html_url")?.takeIf(::isHttps)
         val apk = (root["assets"] as? JsonArray).orEmpty()
             .mapNotNull { it as? JsonObject }
