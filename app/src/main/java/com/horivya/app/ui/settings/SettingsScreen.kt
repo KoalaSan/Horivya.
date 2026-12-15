@@ -134,6 +134,7 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     fun setCurrencySymbol(value: String) = write { setCurrencySymbol(value) }
     fun setFocusMinutes(value: Int) = write { setFocusMinutes(value) }
     fun setDayStartMinutes(value: Int) = write { setDayStartMinutes(value) }
+    fun restartOnboarding() = write { setOnboardingDone(false) }
 
     /** Tasks without a time remind at this time, so every alarm is rebuilt. */
     fun setDefaultReminderMinutes(minutes: Int) = write {
@@ -531,6 +532,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- More ------------------------------------------------------------------------------------------------
             item {
                 SettingsGroup(stringResource(R.string.settings_section_more)) {
+                    NavRow(Icons.Outlined.Dashboard, stringResource(R.string.onboarding_edit), stringResource(R.string.onboarding_edit_summary)) { vm.restartOnboarding() }
                     NavRow(Icons.Outlined.Insights, stringResource(R.string.insights_title), stringResource(R.string.settings_insights_summary)) { nav.openInsights() }
                     NavRow(Icons.Outlined.Timer, stringResource(R.string.focus_title), stringResource(R.string.settings_focus_summary)) { nav.openFocus(0) }
                     NavRow(Icons.Outlined.Info, stringResource(R.string.about_title), stringResource(R.string.settings_about_summary)) { nav.openAbout() }

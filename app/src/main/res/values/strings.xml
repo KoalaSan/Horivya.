@@ -200,6 +200,8 @@
     <string name="availability_rotation_hint">Usa la misma clave para agrupar turnos</string>
     <string name="availability_exception_date">Excepción por fecha (AAAA-MM-DD)</string>
     <string name="availability_exception_hint">Déjalo vacío para repetir cada semana</string>
+    <string name="onboarding_edit">Reabrir configuración inicial</string>
+    <string name="onboarding_edit_summary">Nombre, objetivos, Gemini y permisos</string>
     <string name="availability_delete">Eliminar bloque</string>
     <string name="availability_duplicate">Duplicar al día siguiente</string>
     <string name="availability_label">Nombre opcional</string>

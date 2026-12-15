@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.horivya.app.ui.navigation.HorivyaAppRoot
+import com.horivya.app.ui.onboarding.OnboardingScreen
 import com.horivya.app.ui.theme.HorivyaTheme
 
 class MainActivity : ComponentActivity() {
@@ -27,7 +28,11 @@ class MainActivity : ComponentActivity() {
             val settings by settingsFlow.collectAsState(initial = null)
             val s = settings ?: return@setContent // first frame waits for preferences: no theme flash
             HorivyaTheme(s.themeMode, s.dynamicColor, s.amoledBlack, s.accent) {
-                HorivyaAppRoot(pendingDeepLink = pendingLink, onDeepLinkHandled = { pendingLink = null })
+                if (s.onboardingDone) {
+                    HorivyaAppRoot(pendingDeepLink = pendingLink, onDeepLinkHandled = { pendingLink = null })
+                } else {
+                    OnboardingScreen(s, onFinished = { pendingLink = null })
+                }
             }
         }
     }
