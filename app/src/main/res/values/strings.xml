@@ -190,6 +190,16 @@
     <string name="availability_week">Editor semanal</string>
     <string name="availability_add">Añadir bloque</string>
     <string name="availability_add_block">Añadir bloque de horario</string>
+    <string name="availability_preferences">Preferencias</string>
+    <string name="availability_preferences_text">Define tu franja preferida y el descanso mínimo entre bloques.</string>
+    <string name="availability_preferred_start">Hora preferida de inicio</string>
+    <string name="availability_preferred_end">Hora preferida de fin</string>
+    <string name="availability_break">Descanso mínimo (minutos)</string>
+    <string name="availability_category">Categoría personalizada</string>
+    <string name="availability_rotation">Turno rotativo (clave)</string>
+    <string name="availability_rotation_hint">Usa la misma clave para agrupar turnos</string>
+    <string name="availability_exception_date">Excepción por fecha (AAAA-MM-DD)</string>
+    <string name="availability_exception_hint">Déjalo vacío para repetir cada semana</string>
     <string name="availability_delete">Eliminar bloque</string>
     <string name="availability_duplicate">Duplicar al día siguiente</string>
     <string name="availability_label">Nombre opcional</string>

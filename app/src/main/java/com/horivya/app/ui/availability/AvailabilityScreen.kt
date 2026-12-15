@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.consume
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
@@ -35,6 +38,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -89,6 +93,7 @@ fun AvailabilityScreen(nav: AppNavigator) {
     var selectedDay by remember { mutableIntStateOf(LocalDate.now().dayOfWeek.value) }
     var showSetup by remember { mutableStateOf(false) }
     var showAdd by remember { mutableStateOf(false) }
+    var showPreferences by remember { mutableStateOf(false) }
     LaunchedEffect(blocks.isEmpty(), vm.preferences.setupCompleted) {
         if (blocks.isEmpty() && !vm.preferences.setupCompleted) showSetup = true
     }
@@ -97,7 +102,7 @@ fun AvailabilityScreen(nav: AppNavigator) {
         TopAppBar(
             title = { Text(stringResource(R.string.availability_title)) },
             navigationIcon = { IconButton(onClick = nav::back) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } },
-            actions = { IconButton(onClick = { showAdd = true }) { Icon(Icons.Outlined.Add, stringResource(R.string.availability_add)) } },
+            actions = { TextButton(onClick = { showPreferences = true }) { Text(stringResource(R.string.availability_preferences)) }; IconButton(onClick = { showAdd = true }) { Icon(Icons.Outlined.Add, stringResource(R.string.availability_add)) } },
         )
     }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -129,6 +134,7 @@ fun AvailabilityScreen(nav: AppNavigator) {
     }
     if (showSetup) SetupDialog(onDismiss = { showSetup = false; vm.savePreferences(vm.preferences.copy(setupCompleted = true)) }, onCreate = { vm.add(AvailabilityBlockEntity(weekday = selectedDay, startMinute = 540, endMinute = 1020, kind = AvailabilityKinds.FREE, category = "work")); vm.savePreferences(vm.preferences.copy(setupCompleted = true)); showSetup = false })
     if (showAdd) AddBlockDialog(selectedDay, onDismiss = { showAdd = false }, onAdd = { vm.add(it); showAdd = false })
+    if (showPreferences) PreferencesDialog(vm.preferences, onDismiss = { showPreferences = false }, onSave = { vm.savePreferences(it); showPreferences = false })
 }
 
 @Composable private fun AvailabilitySummary(blocks: List<AvailabilityBlockEntity>, conflicts: Int) {
@@ -141,8 +147,13 @@ fun AvailabilityScreen(nav: AppNavigator) {
 }
 
 @Composable private fun AvailabilityBlockCard(block: AvailabilityBlockEntity, onUpdate: (AvailabilityBlockEntity) -> Unit, onDelete: () -> Unit, onDuplicate: () -> Unit) {
+    var dragStart by remember(block.id, block.startMinute) { mutableIntStateOf(block.startMinute) }
     val color = when (block.kind) { AvailabilityKinds.OCCUPIED -> MaterialTheme.colorScheme.errorContainer; AvailabilityKinds.PROTECTED -> MaterialTheme.colorScheme.tertiaryContainer; AvailabilityKinds.FLEXIBLE -> MaterialTheme.colorScheme.secondaryContainer; else -> MaterialTheme.colorScheme.primaryContainer }
-    Card(Modifier.fillMaxWidth()) { Column(Modifier.background(color).padding(14.dp)) {
+    Card(Modifier.fillMaxWidth().pointerInput(block.id, block.startMinute) {
+        detectDragGestures(
+            onDragEnd = { onUpdate(block.copy(startMinute = dragStart, endMinute = (dragStart + duration(block)).let { if (it >= 1440) it - 1440 else it })) },
+        ) { change, amount -> change.consume(); dragStart = (dragStart + (amount.x / 4).toInt()).coerceIn(0, 1439) }
+    }) { Column(Modifier.background(color).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { Text(block.label.ifBlank { block.category }, style = MaterialTheme.typography.titleMedium); Text("${clock(block.startMinute)} – ${clock(block.endMinute)}${if (block.endMinute <= block.startMinute) " (+1)" else ""}") }
             IconButton(onClick = onDuplicate) { Icon(Icons.Outlined.ContentCopy, stringResource(R.string.availability_duplicate)) }
@@ -160,13 +171,27 @@ private fun clock(minutes: Int) = "%02d:%02d".format(minutes / 60, minutes % 60)
 @Composable private fun SetupDialog(onDismiss: () -> Unit, onCreate: () -> Unit) { AlertDialog(onDismissRequest = onDismiss, icon = { Icon(Icons.Outlined.Info, null) }, title = { Text(stringResource(R.string.availability_setup_title)) }, text = { Text(stringResource(R.string.availability_setup_text)) }, confirmButton = { Button(onClick = onCreate) { Text(stringResource(R.string.availability_setup_start)) } }, dismissButton = { OutlinedButton(onClick = onDismiss) { Text(stringResource(R.string.availability_skip)) } }) }
 
 @Composable private fun AddBlockDialog(day: Int, onDismiss: () -> Unit, onAdd: (AvailabilityBlockEntity) -> Unit) {
-    var label by remember { mutableStateOf("") }; var kind by remember { mutableStateOf(AvailabilityKinds.FREE) }; var category by remember { mutableStateOf("other") }; var start by remember { mutableStateOf("09:00") }; var end by remember { mutableStateOf("10:00") }
+    var label by remember { mutableStateOf("") }; var kind by remember { mutableStateOf(AvailabilityKinds.FREE) }; var category by remember { mutableStateOf("other") }; var start by remember { mutableStateOf("09:00") }; var end by remember { mutableStateOf("10:00") }; var date by remember { mutableStateOf("") }; var rotation by remember { mutableStateOf("") }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.availability_add_block)) }, text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(label, { label = it }, label = { Text(stringResource(R.string.availability_label)) }, singleLine = true)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf(AvailabilityKinds.FREE, AvailabilityKinds.FLEXIBLE, AvailabilityKinds.OCCUPIED, AvailabilityKinds.PROTECTED).forEach { value -> FilterChip(selected = kind == value, onClick = { kind = value }, label = { Text(kindName(value)) }) } }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("work", "study", "sleep", "meal", "transport", "sport", "leisure", "other").forEach { value -> AssistChip(onClick = { category = value }, label = { Text(categoryName(value)) }) } }
+        OutlinedTextField(category, { category = it }, label = { Text(stringResource(R.string.availability_category)) }, singleLine = true)
+        OutlinedTextField(rotation, { rotation = it }, label = { Text(stringResource(R.string.availability_rotation)) }, supportingText = { Text(stringResource(R.string.availability_rotation_hint)) }, singleLine = true)
+        OutlinedTextField(date, { date = it }, label = { Text(stringResource(R.string.availability_exception_date)) }, supportingText = { Text(stringResource(R.string.availability_exception_hint)) }, singleLine = true)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { OutlinedTextField(start, { start = it }, label = { Text(stringResource(R.string.availability_start)) }, modifier = Modifier.weight(1f), singleLine = true); OutlinedTextField(end, { end = it }, label = { Text(stringResource(R.string.availability_end)) }, modifier = Modifier.weight(1f), singleLine = true) }
-    } }, confirmButton = { Button(onClick = { onAdd(AvailabilityBlockEntity(weekday = day, startMinute = parseClock(start), endMinute = parseClock(end), kind = kind, category = category, label = label)) }) { Text(stringResource(R.string.save)) } }, dismissButton = { OutlinedButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
+    } }, confirmButton = { Button(onClick = { onAdd(AvailabilityBlockEntity(weekday = day, date = date.trim().takeIf { it.isNotEmpty() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }, startMinute = parseClock(start), endMinute = parseClock(end), kind = kind, category = category.ifBlank { "other" }, rotationKey = rotation.trim().takeIf { it.isNotEmpty() }, label = label)) }) { Text(stringResource(R.string.save)) } }, dismissButton = { OutlinedButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
+}
+
+@Composable private fun PreferencesDialog(current: AvailabilityPreferencesEntity, onDismiss: () -> Unit, onSave: (AvailabilityPreferencesEntity) -> Unit) {
+    var start by remember { mutableStateOf(clock(current.preferredStartMinute)) }
+    var end by remember { mutableStateOf(clock(current.preferredEndMinute)) }
+    var rest by remember { mutableStateOf(current.minimumBreakMinutes.toString()) }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.availability_preferences)) }, text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.availability_preferences_text))
+        OutlinedTextField(start, { start = it }, label = { Text(stringResource(R.string.availability_preferred_start)) }, singleLine = true)
+        OutlinedTextField(end, { end = it }, label = { Text(stringResource(R.string.availability_preferred_end)) }, singleLine = true)
+        OutlinedTextField(rest, { rest = it }, label = { Text(stringResource(R.string.availability_break)) }, singleLine = true)
+    } }, confirmButton = { Button(onClick = { onSave(current.copy(setupCompleted = true, preferredStartMinute = parseClock(start), preferredEndMinute = parseClock(end), minimumBreakMinutes = rest.toIntOrNull()?.coerceIn(0, 240) ?: current.minimumBreakMinutes)) }) { Text(stringResource(R.string.save)) } }, dismissButton = { OutlinedButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }
 
 private fun parseClock(value: String): Int { val p = value.split(":"); return ((p.getOrNull(0)?.toIntOrNull() ?: 0).coerceIn(0, 23) * 60 + (p.getOrNull(1)?.toIntOrNull() ?: 0).coerceIn(0, 59)) }
