@@ -71,7 +71,7 @@ import org.json.JSONObject
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AiScreen() {
+fun AiScreen(openFocus: (Long) -> Unit) {
     val context = LocalContext.current
     val app = context.applicationContext as HorivyaApp
     val repo = app.container.aiConversations
@@ -86,6 +86,7 @@ fun AiScreen() {
     var pendingError by remember { mutableStateOf<String?>(null) }
     var answer by remember { mutableStateOf<kotlinx.coroutines.CompletableDeferred<Boolean>?>(null) }
     var generation by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var focusTask by remember { mutableStateOf<Long?>(null) }
     var undoAction by remember { mutableStateOf<(suspend () -> Unit)?>(null) }
     var autoSendVoice by rememberSaveable { mutableStateOf(false) }
     var voiceResult by remember { mutableStateOf<String?>(null) }
@@ -108,7 +109,7 @@ fun AiScreen() {
         if (conversationId == 0L) conversationId = loaded.firstOrNull()?.id ?: repo.create()
     }
 
-    fun newConversation() { undoAction = null; pendingError = null; liveAnswer = ""; scope.launch { conversationId = repo.create() } }
+    fun newConversation() { undoAction = null; focusTask = null; pendingError = null; liveAnswer = ""; scope.launch { conversationId = repo.create() } }
     fun send(recognizedText: String? = null) {
         val text = (recognizedText ?: draft).trim().take(4000)
         if (text.isBlank() || streaming || conversationId == 0L) return
@@ -138,6 +139,7 @@ fun AiScreen() {
                             try { choice.await() } finally { pending = null; answer = null }
                         },
                         onExecuted = { request, outcome ->
+                            if (request.name == "prepare_focus") focusTask = request.args.getLong("taskId")
                             undoAction = outcome.undo ?: undoAction
                             repo.addMessage(id, "tool", humanResult(context, outcome.message), toolName = request.name,
                                 toolArgs = request.args.toString(), toolResult = outcome.message)
@@ -177,7 +179,7 @@ fun AiScreen() {
             title = { Text(stringResource(R.string.nav_ai)) },
             navigationIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.padding(start = 16.dp)) },
             actions = {
-                if (!streaming) BoxMenu(conversations.orEmpty().map { it.id to it.title.ifBlank { stringResource(R.string.ai_new_conversation) } }, menuOpen, { menuOpen = it }, { conversationId = it; menuOpen = false; undoAction = null; pendingError = null; liveAnswer = "" }, ::newConversation)
+                if (!streaming) BoxMenu(conversations.orEmpty().map { it.id to it.title.ifBlank { stringResource(R.string.ai_new_conversation) } }, menuOpen, { menuOpen = it }, { conversationId = it; menuOpen = false; undoAction = null; focusTask = null; pendingError = null; liveAnswer = "" }, ::newConversation)
             },
         )
     }) { padding ->
@@ -217,6 +219,9 @@ fun AiScreen() {
             }
             pending?.let { action ->
                 Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Column(Modifier.padding(12.dp)) { Text(stringResource(R.string.ai_confirm_action), style = MaterialTheme.typography.titleSmall); Text(action.name, style = MaterialTheme.typography.bodyMedium); Text(action.args.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onClick = { answer?.complete(true) }) { Text(stringResource(R.string.ai_confirm)) }; TextButton(onClick = { answer?.complete(false) }) { Text(stringResource(R.string.action_cancel)) } } } }
+            }
+            focusTask?.let { taskId ->
+                AssistChip(onClick = { focusTask = null; openFocus(taskId) }, label = { Text(stringResource(R.string.ai_focus_prepare)) })
             }
             undoAction?.let { undo ->
                 AssistChip(onClick = { undoAction = null; scope.launch { undo() } }, label = { Text(stringResource(R.string.ai_undo)) }, modifier = Modifier.padding(bottom = 4.dp))

@@ -5,4 +5,5 @@
     <string name="ai_byok_info">Google procesa los mensajes y resultados de herramientas que necesita tu petición. Se aplican las cuotas y tarifas de tu proyecto.</string>
     <string name="ai_tool_limit">Se ha alcanzado el límite de acciones. Revisa las acciones registradas antes de continuar.</string>
     <string name="ai_operation_failed">No se ha podido completar la operación local.</string>
+    <string name="ai_focus_prepare">Abrir preparación de concentración</string>
 </resources>

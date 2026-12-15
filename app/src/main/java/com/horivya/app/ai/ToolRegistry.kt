@@ -33,22 +33,39 @@ internal object ToolRegistry {
     private val schedule = mapOf("dueDate" to "STRING", "startTime" to "STRING", "endTime" to "STRING")
     private val groups = linkedMapOf(
         "tasks" to listOf(
-            ToolSpec("create_task", "Create one task. Include the requested ISO date, 24-hour start and end times.", title + schedule + duration + ("priority" to "INTEGER"), title.keys, true),
+            ToolSpec("create_task", "Create one task. Include the requested ISO date, 24-hour start and end times.", title + schedule + duration + mapOf("priority" to "INTEGER", "reminderMinutesBefore" to "INTEGER", "notes" to "STRING"), title.keys, true),
             ToolSpec("search_tasks", "Find tasks by part of their title.", mapOf("query" to "STRING"), setOf("query")),
             ToolSpec("get_task_details", "Read one task by local id.", id, id.keys),
             ToolSpec("complete_task", "Complete an existing task.", id, id.keys, true),
             ToolSpec("set_task_duration", "Change estimated minutes.", id + duration, id.keys + duration.keys, true),
             ToolSpec("reopen_task", "Reopen a completed task.", id, id.keys, true),
             ToolSpec("move_task", "Change scheduled date and optional time.", id + schedule.filterKeys { it != "endTime" }, id.keys + "dueDate", true),
+            ToolSpec("rename_task", "Rename one existing task.", id + title, id.keys + title.keys, true),
+            ToolSpec("trash_task", "Move a task to recoverable trash.", id, id.keys, true),
+            ToolSpec("duplicate_task", "Duplicate one local task.", id, id.keys, true),
             ToolSpec("create_subtask", "Add a subtask.", id + title, id.keys + title.keys, true),
             ToolSpec("set_task_priority", "Set priority from zero to three.", id + ("priority" to "INTEGER"), id.keys + "priority", true)
         ),
         "planning" to listOf(
-            ToolSpec("plan_tasks", "Preview the local plan for a day, week or month.", mapOf("days" to "INTEGER")),
+            ToolSpec("plan_tasks", "Preview the local plan for a day, week or month.", mapOf("days" to "INTEGER","date" to "STRING")),
+            ToolSpec("get_day", "Read calendar commitments and tasks for one ISO date.", mapOf("date" to "STRING"), setOf("date")),
+            ToolSpec("get_availability", "Read effective local availability blocks for one ISO date.", mapOf("date" to "STRING"), setOf("date")),
             ToolSpec("availability_summary", "Read local availability settings.")
         ),
-        "routines" to listOf(ToolSpec("list_routines", "Read local routine names and ids.")),
+        "routines" to listOf(
+            ToolSpec("list_routines", "Read local routine names and ids."),
+            ToolSpec("create_routine", "Create a routine with one initial checklist step and ISO weekday mask (Monday=1).", title + mapOf("step" to "STRING","weekdays" to "INTEGER"), setOf("title","step","weekdays"), true),
+            ToolSpec("complete_routine", "Complete all routine steps for one date.", mapOf("routineId" to "INTEGER","date" to "STRING"), setOf("routineId","date"), true)
+        ),
+        "focus" to listOf(
+            ToolSpec("search_tasks", "Find tasks by title.", mapOf("query" to "STRING"), setOf("query")),
+            ToolSpec("prepare_focus", "Prepare a focus session for a task. User starts it on the preparation screen.", id, id.keys, true),
+            ToolSpec("focus_history", "Read recent local focus session durations and completion.")
+        ),
         "shopping" to listOf(
+            ToolSpec("create_shopping_list", "Create a shopping list.", title, title.keys, true),
+            ToolSpec("list_items", "Read shopping items and checked status.", mapOf("listId" to "INTEGER"), setOf("listId")),
+            ToolSpec("check_item", "Mark an existing shopping item purchased.", mapOf("listId" to "INTEGER","itemId" to "INTEGER"), setOf("listId","itemId"), true),
             ToolSpec("list_shopping_lists", "Read shopping list names and ids."),
             ToolSpec("add_shopping_item", "Add a product to a shopping list.", mapOf("listId" to "INTEGER","name" to "STRING","quantity" to "STRING"), setOf("listId","name"), true)
         ),
@@ -60,13 +77,14 @@ internal object ToolRegistry {
     fun relevant(text: String): List<ToolSpec> {
         val query = text.lowercase()
         val keywords = mapOf(
+            "focus" to listOf("focus","concentr","pomodoro"),
             "shopping" to listOf("compr", "supermerc", "leche", "pan ", "shop", "grocer", "milk", "bread"),
-            "planning" to listOf("plan", "organiz", "horario", "hueco", "libre", "availab", "free time", "schedule"),
+            "planning" to listOf("plan", "organiz", "horario", "hueco","agenda","calendar","compromiso", "libre", "availab", "free time", "schedule"),
             "routines" to listOf("rutin", "routin", "habit"),
             "stats" to listOf("punto", "racha", "estad", "progreso", "point", "streak", "stat", "progress"),
             "tasks" to listOf("tarea", "task", "pendiente", "cumple", "birthday", "cita", "appoint", "priori", "duraci", "duration")
         )
         val selected = keywords.filterValues { words -> words.any { it in query } }.keys
-        return (if (selected.isEmpty()) groups.getValue("tasks") else selected.flatMap(groups::getValue)).distinct()
+        return (if (selected.isEmpty()) groups.getValue("tasks") else selected.flatMap(groups::getValue)).distinctBy { it.name }
     }
 }
