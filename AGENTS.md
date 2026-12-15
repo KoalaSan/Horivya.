@@ -6,3 +6,4 @@
 - La compilación oficial requiere Gradle/AGP/Kotlin/Compose; el toolchain Buddy local solo soporta Java/Android framework.
 - Ver `docs/DEPENDENCIES.md` antes de incorporar librerías. No crear funcionalidades nuevas en la fase de preparación.
 - Toda funcionalidad nueva debe incluir recursos localizados para español de España (`values-es`) e inglés (`values`/`values-en`); no añadir texto visible hardcodeado.
+- Para cambios en Horivya AI, seguir `.agents/skills/horivya-gemini/SKILL.md`. Las acciones manuales y por IA deben compartir casos de uso y pruebas de restricciones.
