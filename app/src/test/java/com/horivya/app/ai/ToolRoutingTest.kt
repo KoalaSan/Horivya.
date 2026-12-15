@@ -1,0 +1,46 @@
+package com.horivya.app.ai
+
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ToolRoutingTest {
+    @Test fun toolIsAvailableForSixtyBilingualRequests() {
+        val pairs = listOf(
+            Triple("create_task", "Crea una tarea", "Create a task"),
+            Triple("create_task", "Mañana tengo un cumpleaños", "I have a birthday tomorrow"),
+            Triple("create_task", "Añade una cita a las cinco", "Add an appointment at five"),
+            Triple("complete_task", "Completa la tarea 4", "Complete task 4"),
+            Triple("reopen_task", "Reabre mi tarea de ayer", "Reopen my task from yesterday"),
+            Triple("move_task", "Mueve la tarea al viernes", "Move the task to Friday"),
+            Triple("rename_task", "Cambia el título de la tarea", "Rename the task"),
+            Triple("trash_task", "Envía la tarea a la papelera", "Trash the task"),
+            Triple("duplicate_task", "Duplica la tarea de hoy", "Duplicate today's task"),
+            Triple("create_subtask", "Añade una subtarea", "Add a subtask"),
+            Triple("set_task_priority", "Sube la prioridad", "Raise the priority"),
+            Triple("set_task_duration", "La duración de la tarea es una hora", "Set task duration to one hour"),
+            Triple("search_tasks", "Busca mi tarea de guitarra", "Find my guitar task"),
+            Triple("get_task_details", "¿Cuándo vence esta tarea?", "When is this task due?"),
+            Triple("plan_tasks", "Organiza mi semana", "Organize my week"),
+            Triple("plan_tasks", "Planifica el mes", "Plan the month"),
+            Triple("get_day", "Consulta mi agenda", "Check my calendar"),
+            Triple("get_availability", "¿Tengo algún hueco mañana?", "Am I available tomorrow?"),
+            Triple("availability_summary", "¿Qué horario tengo?", "What is my schedule?"),
+            Triple("list_routines", "Muestra mis rutinas", "Show my routines"),
+            Triple("create_routine", "Crea una rutina de estudio", "Create a study routine"),
+            Triple("complete_routine", "Completa la rutina de hoy", "Complete today's routine"),
+            Triple("list_shopping_lists", "Mis listas de compras", "Show my shopping lists"),
+            Triple("add_shopping_item", "Añade leche", "Add milk"),
+            Triple("create_shopping_list", "Crea una lista de compras", "Create a shopping list"),
+            Triple("check_item", "Marca el pan como comprado", "Mark bread as purchased"),
+            Triple("list_items", "¿Qué falta por comprar?", "What groceries remain?"),
+            Triple("prepare_focus", "Prepara un Pomodoro", "Prepare a focus session"),
+            Triple("focus_history", "Consulta mis sesiones de concentración", "Check focus history"),
+            Triple("gamification_stats", "¿Cuántos puntos llevo?", "How many points do I have?")
+        )
+        for ((tool, es, en) in pairs) for (text in listOf(es, en)) {
+            val names = ToolRegistry.relevant(text).map { it.name }
+            assertTrue(text, tool in names)
+            assertTrue(text, names.size == names.distinct().size)
+        }
+    }
+}
