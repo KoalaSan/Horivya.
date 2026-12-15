@@ -816,6 +816,7 @@
     <string name="update_available_installed">Tienes la versión %1$s.</string>
     <string name="update_available_install_hint">La descarga abre la nueva versión en su navegador. Cuando abres el archivo, Android solicita instalarlo sobre la aplicación actual. Tus tareas, listas y configuraciones permanecen.</string>
     <string name="update_download">Descargar</string>
+    <string name="update_download_error">No se ha podido descargar la actualización.</string>
     <string name="update_later">Más tarde</string>
     <string name="update_skip">Saltar esta versión</string>
     <string name="settings_update_auto">Buscar actualizaciones automáticamente</string>

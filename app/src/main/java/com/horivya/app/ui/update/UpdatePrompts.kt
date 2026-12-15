@@ -33,7 +33,6 @@ import com.horivya.app.R
 import com.horivya.app.ui.common.LocalSnackbarHost
 import com.horivya.app.ui.common.showMessage
 import com.horivya.app.ui.common.horivyaViewModel
-import com.horivya.app.ui.settings.openWebPage
 import com.horivya.app.update.ReleaseInfo
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
@@ -67,7 +66,8 @@ fun UpdatePrompts() {
     val context = LocalContext.current
     val snackbar = LocalSnackbarHost.current
     val scope = rememberCoroutineScope()
-    val noBrowser = stringResource(R.string.about_no_browser)
+    var downloading by rememberSaveable { mutableStateOf(false) }
+    val downloadError = stringResource(R.string.update_download_error)
     val s = settings ?: return
 
     LaunchedEffect(s.updateCheck) {
@@ -79,9 +79,15 @@ fun UpdatePrompts() {
         release != null -> UpdateAvailableDialog(
             release = release,
             onDownload = {
-                // The browser downloads the APK; Horivya never downloads or installs anything itself.
-                if (!context.openWebPage(release.downloadUrl)) scope.showMessage(snackbar, noBrowser)
-                vm.later()
+                if (!downloading) {
+                    downloading = true
+                    scope.launch {
+                        UpdateInstaller.download(context, release.downloadUrl, release.versionCode)
+                            .onSuccess { context.startActivity(it); vm.later() }
+                            .onFailure { scope.showMessage(snackbar, downloadError) }
+                        downloading = false
+                    }
+                }
             },
             onLater = vm::later,
             onSkip = { vm.skip(release) },
