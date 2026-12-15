@@ -55,6 +55,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.horivya.app.HorivyaApp
 import com.horivya.app.R
+import com.horivya.app.ai.AiOrchestrator
 import com.horivya.app.ai.AiActionExecutor
 import com.horivya.app.ai.AiActionRequest
 import com.horivya.app.ai.GeminiChatMessage
@@ -75,7 +76,7 @@ fun AiScreen() {
     val app = context.applicationContext as HorivyaApp
     val repo = app.container.aiConversations
     val scope = rememberCoroutineScope()
-    val conversations by repo.observeConversations().collectAsState(emptyList())
+    val conversations by remember(repo) { repo.observeConversations() }.collectAsState(initial = null)
     var conversationId by rememberSaveable { mutableLongStateOf(0) }
     var draft by rememberSaveable { mutableStateOf("") }
     var streaming by remember { mutableStateOf(false) }
@@ -83,6 +84,8 @@ fun AiScreen() {
     var menuOpen by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<AiActionRequest?>(null) }
     var pendingError by remember { mutableStateOf<String?>(null) }
+    var answer by remember { mutableStateOf<kotlinx.coroutines.CompletableDeferred<Boolean>?>(null) }
+    var generation by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var undoAction by remember { mutableStateOf<(suspend () -> Unit)?>(null) }
     var autoSendVoice by rememberSaveable { mutableStateOf(false) }
     var voiceResult by remember { mutableStateOf<String?>(null) }
@@ -100,44 +103,63 @@ fun AiScreen() {
         if (granted) voice.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, savedAppLanguage(context)).putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true))
     }
 
-    LaunchedEffect(conversations, conversationId) {
-        if (conversationId == 0L) conversationId = conversations.firstOrNull()?.id ?: repo.create()
+    LaunchedEffect(conversations != null, conversationId) {
+        val loaded = conversations ?: return@LaunchedEffect
+        if (conversationId == 0L) conversationId = loaded.firstOrNull()?.id ?: repo.create()
     }
 
-    fun newConversation() { scope.launch { conversationId = repo.create() } }
+    fun newConversation() { undoAction = null; pendingError = null; liveAnswer = ""; scope.launch { conversationId = repo.create() } }
     fun send(recognizedText: String? = null) {
         val text = (recognizedText ?: draft).trim().take(4000)
         if (text.isBlank() || streaming || conversationId == 0L) return
-        val previous = messages.filter { it.role == "user" || it.role == "model" }.takeLast(16)
-            .dropWhile { it.role != "user" }.map { GeminiChatMessage(it.role, it.content) }
-        val conversationId = conversationId
+        val id = conversationId
         draft = ""
         streaming = true
-        scope.launch {
-            repo.addMessage(conversationId, "user", text)
-            repo.touch(conversationId, text.lineSequence().first().take(60))
-            liveAnswer = ""
-            val localContext = app.container.tasks.openForPlanning(java.time.LocalDate.now()).take(12).joinToString("\n") { "task#${it.id}: ${it.title.take(100)}" }
-            val history = previous + GeminiChatMessage("user", "Local context (selective, do not invent facts):\n$localContext\n\n$text")
-            val settings = app.container.settings.current()
-            val model = settings.geminiModel.takeIf { GeminiGateway.isChatCapableModel(it) } ?: GeminiGateway.LITE
-            if (!settings.geminiEnabled || secure.read().isNullOrBlank()) {
-                liveAnswer = context.getString(R.string.ai_missing_key)
-            } else {
-                when (val result = gateway.chat(model, savedAppLanguage(context), history) { chunk -> liveAnswer += chunk }) {
-                    is com.horivya.app.ai.GeminiResult.Ok -> result.value.functionCalls.firstOrNull()?.let { call ->
-                        val action = AiActionRequest(call.name, call.args)
-                        if (action.sensitive) pending = action else executor.execute(action).getOrNull()?.let { repo.addMessage(conversationId, "tool", humanResult(context, it.message), toolName = action.name, toolArgs = action.args.toString(), toolResult = it.message) }
-                    }
-                    is GeminiResult.Error -> {
-                        liveAnswer = result.localized(context)
-                        streaming = false
-                        return@launch
-                    }
+        pendingError = null
+        liveAnswer = ""
+        generation = scope.launch {
+            try {
+                val previous = repo.recent(id).filter { it.role == "user" || it.role == "model" }
+                    .takeLast(10).dropWhile { it.role != "user" }.map { GeminiChatMessage(it.role, it.content) }
+                repo.addMessage(id, "user", text)
+                repo.touch(id, text.lineSequence().first().take(60))
+                val settings = app.container.settings.current()
+                val model = settings.geminiModel
+                val result = when {
+                    !settings.geminiEnabled || secure.read().isNullOrBlank() -> GeminiResult.Error("MISSING_KEY")
+                    !GeminiGateway.isChatCapableModel(model) -> GeminiResult.Error("INVALID_MODEL")
+                    else -> AiOrchestrator(gateway, executor).run(model, savedAppLanguage(context),
+                        previous + GeminiChatMessage("user", text),
+                        onText = { liveAnswer += it },
+                        confirm = { request ->
+                            val choice = kotlinx.coroutines.CompletableDeferred<Boolean>()
+                            answer = choice
+                            pending = request
+                            try { choice.await() } finally { pending = null; answer = null }
+                        },
+                        onExecuted = { request, outcome ->
+                            undoAction = outcome.undo ?: undoAction
+                            repo.addMessage(id, "tool", humanResult(context, outcome.message), toolName = request.name,
+                                toolArgs = request.args.toString(), toolResult = outcome.message)
+                        })
                 }
+                when (result) {
+                    is GeminiResult.Error -> { pendingError = result.localized(context); liveAnswer = "" }
+                    is GeminiResult.Ok -> if (liveAnswer.isNotBlank()) repo.addMessage(id, "model", liveAnswer)
+                }
+            } catch (error: kotlinx.coroutines.TimeoutCancellationException) {
+                pendingError = context.getString(R.string.ai_connection_error)
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                pendingError = context.getString(R.string.ai_operation_failed)
+            } finally {
+                streaming = false
+                liveAnswer = ""
+                pending = null
+                answer = null
+                generation = null
             }
-            if (liveAnswer.isNotBlank()) repo.addMessage(conversationId, "model", liveAnswer)
-            streaming = false
         }
     }
 
@@ -155,7 +177,7 @@ fun AiScreen() {
             title = { Text(stringResource(R.string.nav_ai)) },
             navigationIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.padding(start = 16.dp)) },
             actions = {
-                BoxMenu(conversations.map { it.id to it.title.ifBlank { stringResource(R.string.ai_new_conversation) } }, menuOpen, { menuOpen = it }, { conversationId = it; menuOpen = false }, ::newConversation)
+                if (!streaming) BoxMenu(conversations.orEmpty().map { it.id to it.title.ifBlank { stringResource(R.string.ai_new_conversation) } }, menuOpen, { menuOpen = it }, { conversationId = it; menuOpen = false; undoAction = null; pendingError = null; liveAnswer = "" }, ::newConversation)
             },
         )
     }) { padding ->
@@ -194,16 +216,16 @@ fun AiScreen() {
                 if (streaming || liveAnswer.isNotBlank() && messages.lastOrNull()?.content != liveAnswer) item(key = "stream") { MessageBubble(AiMessageEntity(id = -1, conversationId = conversationId, role = "model", content = liveAnswer.ifBlank { stringResource(R.string.ai_thinking) }, createdAt = 0, status = "streaming")) }
             }
             pending?.let { action ->
-                Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Column(Modifier.padding(12.dp)) { Text(stringResource(R.string.ai_confirm_action), style = MaterialTheme.typography.titleSmall); Text(action.name, style = MaterialTheme.typography.bodyMedium); Text(action.args.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onClick = { scope.launch { val result = executor.execute(action); pending = null; pendingError = result.exceptionOrNull()?.let { actionError(context, it) }; result.getOrNull()?.let { undoAction = it.undo; repo.addMessage(conversationId, "tool", humanResult(context, it.message), toolName = action.name, toolArgs = action.args.toString(), toolResult = it.message) } } }) { Text(stringResource(R.string.ai_confirm)) }; TextButton(onClick = { pending = null }) { Text(stringResource(R.string.action_cancel)) } } } }
+                Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Column(Modifier.padding(12.dp)) { Text(stringResource(R.string.ai_confirm_action), style = MaterialTheme.typography.titleSmall); Text(action.name, style = MaterialTheme.typography.bodyMedium); Text(action.args.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onClick = { answer?.complete(true) }) { Text(stringResource(R.string.ai_confirm)) }; TextButton(onClick = { answer?.complete(false) }) { Text(stringResource(R.string.action_cancel)) } } } }
             }
             undoAction?.let { undo ->
-                AssistChip(onClick = { scope.launch { undo(); undoAction = null } }, label = { Text(stringResource(R.string.ai_undo)) }, modifier = Modifier.padding(bottom = 4.dp))
+                AssistChip(onClick = { undoAction = null; scope.launch { undo() } }, label = { Text(stringResource(R.string.ai_undo)) }, modifier = Modifier.padding(bottom = 4.dp))
             }
             pendingError?.let { Text(stringResource(R.string.ai_action_error, it), color = MaterialTheme.colorScheme.error) }
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(draft, { draft = it }, Modifier.weight(1f), placeholder = { Text(stringResource(R.string.ai_input_hint)) }, maxLines = 4, enabled = !streaming)
                 IconButton(onClick = { microphone.launch(android.Manifest.permission.RECORD_AUDIO) }, enabled = !streaming) { Icon(Icons.Outlined.Mic, stringResource(R.string.ai_voice)) }
-                IconButton(onClick = ::send, enabled = draft.isNotBlank() && !streaming) { Icon(if (streaming) Icons.Outlined.StopCircle else Icons.Outlined.Send, stringResource(R.string.ai_send)) }
+                IconButton(onClick = { if (streaming) generation?.cancel() else send() }, enabled = generation != null || draft.isNotBlank() && !streaming) { Icon(if (streaming) Icons.Outlined.StopCircle else Icons.Outlined.Send, stringResource(if (streaming) R.string.action_cancel else R.string.ai_send)) }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 androidx.compose.material3.Switch(checked = autoSendVoice, onCheckedChange = { autoSendVoice = it })
@@ -226,7 +248,7 @@ private fun BoxMenu(items: List<Pair<Long, String>>, open: Boolean, setOpen: (Bo
 private fun MessageBubble(message: AiMessageEntity, speaking: Boolean = false, onSpeak: (() -> Unit)? = null) {
     Card(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(message.content, Modifier.weight(1f).padding(4.dp), color = if (message.role == "user") MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
+            Text(message.content, Modifier.weight(1f).padding(4.dp), color = MaterialTheme.colorScheme.onSurface)
             if (message.role == "model" && onSpeak != null) IconButton(onClick = onSpeak) { Icon(if (speaking) Icons.Outlined.StopCircle else Icons.Outlined.VolumeUp, stringResource(if (speaking) R.string.ai_voice_stop else R.string.ai_voice_read)) }
         }
     }

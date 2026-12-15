@@ -18,6 +18,7 @@ class AiConversationRepository(private val db: HorivyaDatabase) {
         val now = System.currentTimeMillis()
         dao.insertMessage(AiMessageEntity(conversationId = conversationId, role = role, content = content.take(12000), createdAt = now, status = status, toolName = toolName?.take(80), toolArgs = toolArgs?.take(4000), toolResult = toolResult?.take(4000)))
     }
+    suspend fun recent(id: Long) = dao.recentMessages(id, 16).asReversed()
     suspend fun touch(id: Long, title: String, summary: String = "") = dao.updateConversation(id, title.take(120), summary.take(1000), System.currentTimeMillis())
     suspend fun archive(id: Long) = dao.archiveConversation(id, System.currentTimeMillis())
 }

@@ -14,13 +14,13 @@ interface AiDao {
     @Query("SELECT * FROM ai_messages WHERE conversation_id = :conversationId ORDER BY created_at, id")
     fun observeMessages(conversationId: Long): Flow<List<AiMessageEntity>>
 
-    @Query("SELECT * FROM ai_messages WHERE conversation_id = :conversationId ORDER BY created_at, id LIMIT :limit")
+    @Query("SELECT * FROM ai_messages WHERE conversation_id = :conversationId ORDER BY created_at DESC, id DESC LIMIT :limit")
     suspend fun recentMessages(conversationId: Long, limit: Int): List<AiMessageEntity>
 
     @Insert suspend fun insertConversation(conversation: AiConversationEntity): Long
     @Insert suspend fun insertMessage(message: AiMessageEntity): Long
 
-    @Query("UPDATE ai_conversations SET title = :title, summary = :summary, updated_at = :updatedAt WHERE id = :id")
+    @Query("UPDATE ai_conversations SET title = CASE WHEN title = '' THEN :title ELSE title END, summary = :summary, updated_at = :updatedAt WHERE id = :id")
     suspend fun updateConversation(id: Long, title: String, summary: String, updatedAt: Long)
 
     @Query("UPDATE ai_conversations SET archived = 1, updated_at = :updatedAt WHERE id = :id")

@@ -3,4 +3,6 @@
     <string name="ai_hide_key">Hide</string>
     <string name="ai_remove_key">Remove saved key</string>
     <string name="ai_byok_info">Google processes the messages and tool results used for your request. Your project’s quotas and charges apply.</string>
+    <string name="ai_tool_limit">Tool limit reached. Review the recorded actions before continuing.</string>
+    <string name="ai_operation_failed">The local operation could not be completed.</string>
 </resources>

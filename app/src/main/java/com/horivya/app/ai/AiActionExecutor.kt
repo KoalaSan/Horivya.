@@ -9,7 +9,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 
 data class AiActionRequest(val name: String, val args: org.json.JSONObject) {
-    val sensitive: Boolean get() = name in setOf("create_task", "complete_task", "add_shopping_item", "plan_tasks", "set_task_duration")
+    val sensitive get() = ToolRegistry.get(name)?.writes != false || name == "plan_tasks"
 }
 
 data class AiActionResult(val message: String, val undo: (suspend () -> Unit)? = null)
@@ -17,7 +17,41 @@ data class AiActionResult(val message: String, val undo: (suspend () -> Unit)? =
 /** The only bridge from Gemini to app data. Every argument is bounded and validated before a repository call. */
 class AiActionExecutor(private val app: AppContainer) {
     suspend fun execute(request: AiActionRequest): Result<AiActionResult> = runCatching {
+        require(ToolRegistry.get(request.name)?.valid(request.args) == true) { "INVALID_ACTION" }
+        suspend fun task() = app.tasks.get(request.args.getLong("taskId"))
+            ?.takeIf { it.deletedAt == null } ?: error("TASK_NOT_FOUND")
         when (request.name) {
+            "search_tasks" -> {
+                val matches = app.tasks.search(request.args.getString("query")).first().take(8)
+                AiActionResult(org.json.JSONArray(matches.map { row -> org.json.JSONObject()
+                    .put("id", row.task.id).put("title", row.task.title.take(100)).put("date", row.task.dueDate?.toString()) }).toString())
+            }
+            "list_shopping_lists" -> AiActionResult(org.json.JSONArray(app.shopping.getLists().take(20).map {
+                org.json.JSONObject().put("id", it.id).put("name", it.name.take(100))
+            }).toString())
+            "move_task" -> {
+                val old = task()
+                val schedule = AiDateParser.schedule(request.args.getString("dueDate"), request.args.optString("startTime").ifBlank { null }, null, null)
+                app.tasks.setDueDate(listOf(old.id), schedule.date, schedule.start)
+                AiActionResult("TASK_MOVED:${old.id}:${schedule.date}:${schedule.start ?: old.dueTime ?: ""}")
+            }
+            "reopen_task" -> {
+                val old = task()
+                require(old.isCompleted)
+                app.tasks.reopen(old.id)
+                AiActionResult("TASK_REOPENED:${old.id}")
+            }
+            "set_task_priority" -> {
+                val old = task()
+                val priority = request.args.getInt("priority").also { require(it in 0..3) }
+                app.tasks.setPriority(listOf(old.id), priority)
+                AiActionResult("TASK_PRIORITY:${old.id}:$priority")
+            }
+            "create_subtask" -> {
+                val parent = task()
+                val id = app.tasks.addSubtask(parent.id, request.args.getString("title")) ?: error("ACTION_FAILED")
+                AiActionResult("SUBTASK_CREATED:$id")
+            }
             "create_task" -> {
                 val title = request.args.optString("title").trim().take(200).also { require(it.isNotBlank()) }
                 fun optionalText(name: String) = if (request.args.isNull(name)) null else request.args.getString(name)
@@ -27,7 +61,10 @@ class AiActionExecutor(private val app: AppContainer) {
                 )
                 val priority = request.args.optInt("priority", 0).also { require(it in 0..3) }
                 val id = app.tasks.create(TaskDraft(title = title, dueDate = schedule.date, dueTime = schedule.start, priority = priority, estimatedMinutes = schedule.minutes))
-                AiActionResult("TASK_CREATED:$id")
+                val saved = app.tasks.get(id) ?: error("ACTION_FAILED")
+                AiActionResult("TASK_CREATED:$id:${saved.title}:${saved.dueDate ?: ""}:${saved.dueTime ?: ""}:${saved.estimatedMinutes ?: ""}") {
+                    if (app.tasks.get(id) == saved) app.tasks.moveToTrash(listOf(id))
+                }
             }
             "complete_task" -> {
                 val id = request.args.optLong("taskId").also { require(it > 0) }
