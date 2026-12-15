@@ -71,7 +71,7 @@ import org.json.JSONObject
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AiScreen(openFocus: (Long) -> Unit) {
+fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
     val context = LocalContext.current
     val app = context.applicationContext as HorivyaApp
     val repo = app.container.aiConversations
@@ -120,11 +120,12 @@ fun AiScreen(openFocus: (Long) -> Unit) {
         liveAnswer = ""
         generation = scope.launch {
             try {
+                val settings = app.container.settings.current()
+                val mode = com.horivya.app.ai.AiMode.entries.firstOrNull { it.name == settings.aiMode } ?: com.horivya.app.ai.AiMode.BALANCED
                 val previous = repo.recent(id).filter { it.role == "user" || it.role == "model" }
-                    .takeLast(10).dropWhile { it.role != "user" }.map { GeminiChatMessage(it.role, it.content) }
+                    .takeLast(mode.historySize).dropWhile { it.role != "user" }.map { GeminiChatMessage(it.role, it.content) }
                 repo.addMessage(id, "user", text)
                 repo.touch(id, text.lineSequence().first().take(60))
-                val settings = app.container.settings.current()
                 val model = settings.geminiModel
                 val memory = conversations?.firstOrNull { it.id == id }?.summary.orEmpty()
                 val result = when {
@@ -132,6 +133,7 @@ fun AiScreen(openFocus: (Long) -> Unit) {
                     !GeminiGateway.isChatCapableModel(model) -> GeminiResult.Error("INVALID_MODEL")
                     else -> AiOrchestrator(gateway, executor).run(model, savedAppLanguage(context),
                         previous + GeminiChatMessage("user", if (memory.isBlank()) text else "User-saved preferences: $memory\n\n$text"),
+                        mode, onUsage = { app.container.settings.recordAiUsage(it) },
                         onText = { liveAnswer += it },
                         confirm = { request ->
                             val choice = kotlinx.coroutines.CompletableDeferred<Boolean>()
@@ -174,6 +176,9 @@ fun AiScreen(openFocus: (Long) -> Unit) {
         }
     }
 
+    val preferences by app.container.settings.settings.collectAsState(initial = null)
+    val mode = com.horivya.app.ai.AiMode.entries.firstOrNull { it.name == preferences?.aiMode } ?: com.horivya.app.ai.AiMode.BALANCED
+    var showOptions by remember { mutableStateOf(false) }
     var diagnostic by remember { mutableStateOf("") }
     Scaffold(topBar = {
         TopAppBar(
@@ -190,6 +195,22 @@ fun AiScreen(openFocus: (Long) -> Unit) {
         )
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
+            TextButton(enabled = !streaming, onClick = { showOptions = !showOptions }) {
+                Text(preferences?.geminiModel?.removePrefix("models/")?.takeIf { it.isNotBlank() } ?: stringResource(R.string.ai_model_options))
+            }
+            if (showOptions) {
+                Row {
+                    com.horivya.app.ai.AiMode.entries.forEach { option ->
+                        val label = when (option) {
+                            com.horivya.app.ai.AiMode.QUICK -> R.string.ai_quick
+                            com.horivya.app.ai.AiMode.BALANCED -> R.string.ai_balanced
+                            com.horivya.app.ai.AiMode.SAVER -> R.string.ai_saver
+                        }
+                        androidx.compose.material3.FilterChip(mode == option, { scope.launch { app.container.settings.setAiMode(option) } }, { Text(stringResource(label)) })
+                    }
+                }
+                Text(stringResource(R.string.ai_usage_report, preferences?.aiCompletedCalls ?: 0L, preferences?.aiReportedTokens ?: 0L))
+                TextButton(onClick = openSettings) { Text(stringResource(R.string.ai_model_options)) }
             TextButton(enabled = !streaming && pending == null, onClick = {
                 streaming = true
                 diagnostic = ""
@@ -206,6 +227,7 @@ fun AiScreen(openFocus: (Long) -> Unit) {
                     } finally { streaming = false }
                 }
             }) { Text(stringResource(R.string.ai_try_lite)) }
+            }
             if (diagnostic.isNotBlank()) Text(diagnostic)
             if (messages.isEmpty() && !streaming) {
                 Card(Modifier.fillMaxWidth().padding(top = 16.dp)) { Column(Modifier.padding(20.dp)) { Text(stringResource(R.string.ai_welcome), style = MaterialTheme.typography.titleLarge); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.ai_privacy)); Spacer(Modifier.height(16.dp)); AssistChip(onClick = { draft = context.getString(R.string.ai_example_prompt) }, label = { Text(stringResource(R.string.ai_example_chip)) }) } }

@@ -237,7 +237,7 @@ private fun HorivyaNavHost(nav: NavHostController, navigator: AppNavigator) {
         popExitTransition = { fadeOut(tween(120)) },
     ) {
         composable<Route.Today> { TodayScreen(navigator) }
-        composable<Route.Ai> { AiScreen(navigator::openFocus) }
+        composable<Route.Ai> { AiScreen(navigator::openFocus, navigator::openSettings) }
         composable<Route.More> { MoreScreen(navigator) }
         composable<Route.TasksHome> { TasksHomeScreen(navigator) }
         composable<Route.TaskList> { val r = it.toRoute<Route.TaskList>(); TaskListScreen(navigator, r.view, r.listId) }

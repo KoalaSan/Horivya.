@@ -53,14 +53,26 @@ sealed interface GeminiResult<out T> { data class Ok<T>(val value: T) : GeminiRe
 
 data class GeminiChatMessage(val role: String, val text: String)
 data class GeminiFunctionCall(val name: String, val args: JSONObject, val id: String? = null)
-data class GeminiTurn(val functionCalls: List<GeminiFunctionCall>, val modelParts: JSONArray)
+data class GeminiTurn(val functionCalls: List<GeminiFunctionCall>, val modelParts: JSONArray, val tokens: Int? = null)
 
-class GeminiGateway(private val secure: GeminiSecureStore) {
+enum class AiMode(val historySize: Int, val outputLimit: Int) {
+    QUICK(6, 1024), BALANCED(10, 2048), SAVER(3, 512)
+}
+
+interface AiProvider {
+    suspend fun chat(model: String, language: String, messages: List<GeminiChatMessage>,
+        protocol: List<JSONObject> = emptyList(),
+        tools: JSONArray = JSONArray(),
+        outputLimit: Int = 2048,
+        onText: suspend (String) -> Unit): GeminiResult<GeminiTurn>
+}
+
+class GeminiGateway(private val secure: GeminiSecureStore) : AiProvider {
     companion object {
         /** TTS, embedding and image models may expose generateContent but cannot hold a chat history. */
         fun isChatCapableModel(value: String): Boolean {
             val id = value.trim().removePrefix("models/")
-            return Regex("""gemini-(?:[0-9]+(?:[.][0-9]+)?-)?(?:flash(?:-lite)?|pro)(?:-latest|-preview|-00[0-9])?""").matches(id)
+            return Regex("""gemini-(?:[0-9]+(?:[.][0-9]+)?-)?(?:flash(?:-lite)?|pro)(?:-latest|-preview(?:-[0-9]{2}-[0-9]{2})?|-00[0-9])?""").matches(id)
         }
 
         const val LITE = "models/gemini-3.5-flash-lite"
@@ -130,9 +142,10 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
         }
     }
 
-    suspend fun chat(model: String, language: String, messages: List<GeminiChatMessage>,
-        protocol: List<JSONObject> = emptyList(),
-        tools: JSONArray = JSONArray(),
+    override suspend fun chat(model: String, language: String, messages: List<GeminiChatMessage>,
+        protocol: List<JSONObject>,
+        tools: JSONArray,
+        outputLimit: Int,
         onText: suspend (String) -> Unit): GeminiResult<GeminiTurn> = withContext(Dispatchers.IO) {
         val apiKey = secure.read() ?: return@withContext GeminiResult.Error("MISSING_KEY")
         runCatching {
@@ -142,11 +155,12 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
                     protocol.forEach { put(it) }
                 })
                 .apply { if (tools.length() > 0) put("tools", JSONArray().put(JSONObject().put("functionDeclarations", tools))) }
-                .put("generationConfig", JSONObject().put("maxOutputTokens", 2048))
+                .put("generationConfig", JSONObject().put("maxOutputTokens", outputLimit.coerceIn(256, 4096)))
                 .toString()
             val normalized = normalizeModel(model)
             if (!isChatCapableModel(normalized)) return@withContext GeminiResult.Error("INVALID_MODEL")
             val connection = (URL("https://generativelanguage.googleapis.com/v1beta/$normalized:streamGenerateContent?alt=sse").openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
                 requestMethod = "POST"; connectTimeout = 12_000; readTimeout = 45_000; doOutput = true; setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("x-goog-api-key", apiKey)
                 outputStream.use { it.write(payload.toByteArray()) }
@@ -164,6 +178,7 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
             val calls = mutableListOf<GeminiFunctionCall>()
             val modelParts = JSONArray()
             var finish = ""
+            var tokens: Int? = null
             var size = 0
             connection.inputStream.bufferedReader().use { reader ->
                 while (true) {
@@ -173,7 +188,11 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
                     if (!line.startsWith("data:")) continue
                     size += raw.length
                     if (size > 524288) return@withContext GeminiResult.Error("REQUEST")
-                    val candidate = JSONObject(raw).optJSONArray("candidates")?.optJSONObject(0) ?: continue
+                    val packet = JSONObject(raw)
+                    packet.optJSONObject("usageMetadata")?.let { usage ->
+                        if (usage.has("totalTokenCount")) tokens = usage.getInt("totalTokenCount")
+                    }
+                    val candidate = packet.optJSONArray("candidates")?.optJSONObject(0) ?: continue
                     if (candidate.has("finishReason")) finish = candidate.getString("finishReason")
                     val parts = candidate.optJSONObject("content")?.optJSONArray("parts") ?: continue
                     for (i in 0 until parts.length()) {
@@ -184,7 +203,7 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
                     }
                 }
             }
-            if (finish != "STOP" || !received && calls.isEmpty()) GeminiResult.Error("EMPTY") else GeminiResult.Ok(GeminiTurn(calls, modelParts))
+            if (finish != "STOP" || !received && calls.isEmpty()) GeminiResult.Error("EMPTY") else GeminiResult.Ok(GeminiTurn(calls, modelParts, tokens))
             } finally { connection.disconnect() }
         }.getOrElse { error ->
             if (error is kotlinx.coroutines.CancellationException) throw error
@@ -208,6 +227,7 @@ class GeminiGateway(private val secure: GeminiSecureStore) {
         runCatching {
             val requestPath = path
             val c = (URL("https://generativelanguage.googleapis.com$requestPath").openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
                 requestMethod = method; connectTimeout = 12_000; readTimeout = 20_000; setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("x-goog-api-key", apiKey)
                 if (payload != null) { doOutput = true; outputStream.use { it.write(payload.toByteArray()) } }

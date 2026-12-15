@@ -16,4 +16,9 @@
     <string name="ai_archived_chats">Archivadas</string>
     <string name="ai_restore_chat">Restaurar</string>
     <string name="ai_archive_chat">Archivar</string>
+    <string name="ai_model_options">Ajustes de IA</string>
+    <string name="ai_quick">Rápido</string>
+    <string name="ai_balanced">Equilibrado</string>
+    <string name="ai_saver">Ahorro</string>
+    <string name="ai_usage_report">Llamadas completadas %1$d · Tokens comunicados %2$d</string>
 </resources>

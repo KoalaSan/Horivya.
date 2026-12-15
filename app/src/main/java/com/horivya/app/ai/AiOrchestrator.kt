@@ -7,9 +7,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** All protocol state belongs to this user turn and is discarded on cancellation. */
-internal class AiOrchestrator(private val gateway: GeminiGateway, private val executor: AiActionExecutor) {
+internal class AiOrchestrator(private val gateway: AiProvider, private val executor: AiActionExecutor) {
     suspend fun run(
-        model: String, language: String, history: List<GeminiChatMessage>,
+        model: String, language: String, history: List<GeminiChatMessage>, mode: AiMode, onUsage: suspend (Int?) -> Unit,
         onText: suspend (String) -> Unit, confirm: suspend (AiActionRequest) -> Boolean,
         onExecuted: suspend (AiActionRequest, AiActionResult) -> Unit
     ): GeminiResult<Unit> {
@@ -19,9 +19,10 @@ internal class AiOrchestrator(private val gateway: GeminiGateway, private val ex
         val protocol = mutableListOf<JSONObject>()
         val seen = mutableSetOf<String>()
         repeat(5) { round ->
-            val response = withTimeout(60_000) { gateway.chat(model, language, history, protocol, declarations, onText) }
+            val response = withTimeout(60_000) { gateway.chat(model, language, history, protocol, declarations, mode.outputLimit, onText) }
             if (response is GeminiResult.Error) return response
             val turn = (response as GeminiResult.Ok).value
+            onUsage(turn.tokens)
             if (turn.functionCalls.isEmpty()) return GeminiResult.Ok(Unit)
             if (round == 4 || turn.functionCalls.size > 6) return GeminiResult.Error("TOOL_LIMIT")
             val responses = JSONArray()

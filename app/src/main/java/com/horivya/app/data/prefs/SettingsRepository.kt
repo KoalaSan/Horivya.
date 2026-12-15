@@ -60,6 +60,9 @@ data class Settings(
     val onboardingStep: Int = 0,
     val geminiEnabled: Boolean = false,
     val geminiModel: String = "",
+    val aiMode: String = "BALANCED",
+    val aiReportedTokens: Long = 0,
+    val aiCompletedCalls: Long = 0,
 ) {
     val defaultReminderTime: LocalTime get() = LocalTime.of(defaultReminderMinutes / 60, defaultReminderMinutes % 60)
 }
@@ -98,6 +101,9 @@ class SettingsRepository(private val context: Context) {
         val goals = stringPreferencesKey("personal_goals")
         val onboardingStep = intPreferencesKey("onboarding_step")
         val geminiEnabled = booleanPreferencesKey("gemini_enabled")
+        val aiMode = stringPreferencesKey("ai_mode")
+        val aiReportedTokens = longPreferencesKey("ai_reported_tokens")
+        val aiCompletedCalls = longPreferencesKey("ai_completed_calls")
         val geminiModel = stringPreferencesKey("gemini_model")
     }
 
@@ -132,6 +138,9 @@ class SettingsRepository(private val context: Context) {
             personalGoals = p[Keys.goals] ?: d.personalGoals,
             onboardingStep = p[Keys.onboardingStep] ?: d.onboardingStep,
             geminiEnabled = p[Keys.geminiEnabled] ?: d.geminiEnabled,
+            aiMode = p[Keys.aiMode] ?: d.aiMode,
+            aiReportedTokens = p[Keys.aiReportedTokens] ?: 0L,
+            aiCompletedCalls = p[Keys.aiCompletedCalls] ?: 0L,
             geminiModel = p[Keys.geminiModel] ?: d.geminiModel,
         )
     }.distinctUntilChanged()
@@ -169,5 +178,10 @@ class SettingsRepository(private val context: Context) {
     suspend fun setPersonalGoals(value: String) = context.dataStore.edit { it[Keys.goals] = value.take(500) }
     suspend fun setOnboardingStep(value: Int) = context.dataStore.edit { it[Keys.onboardingStep] = value.coerceIn(0, 7) }
     suspend fun setGeminiEnabled(value: Boolean) = context.dataStore.edit { it[Keys.geminiEnabled] = value }
+    suspend fun setAiMode(mode: com.horivya.app.ai.AiMode) = context.dataStore.edit { it[Keys.aiMode] = mode.name }
+    suspend fun recordAiUsage(reportedTokens: Int?) = context.dataStore.edit {
+        it[Keys.aiCompletedCalls] = (it[Keys.aiCompletedCalls] ?: 0L) + 1
+        if (reportedTokens != null && reportedTokens >= 0) it[Keys.aiReportedTokens] = (it[Keys.aiReportedTokens] ?: 0L) + reportedTokens
+    }
     suspend fun setGeminiModel(value: String) = context.dataStore.edit { it[Keys.geminiModel] = value.take(120) }
 }
