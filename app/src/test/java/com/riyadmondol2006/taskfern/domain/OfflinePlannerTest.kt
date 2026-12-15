@@ -29,9 +29,18 @@ class OfflinePlannerTest {
     }
 
     @Test fun midnightAvailabilityIsUsableOnBothCalendarDays() {
-        val result = OfflinePlanner.plan(PlanningRequest(monday, PlanningHorizon.WEEK, listOf(PlanningTask(3, "Nocturna", 60, monday.plusDays(1), null, Priority.LOW)), listOf(free(23 * 60, 60)), preferences = com.horivya.app.data.db.AvailabilityPreferencesEntity(preferredStartMinute = 0, preferredEndMinute = 1440)))
-        assertEquals(60, result.blocks.sumOf { it.endMinute - it.startMinute })
-        assertTrue(result.blocks.any { it.date == monday && (it.startMinute == 0 || it.startMinute >= 23 * 60) })
+        val tuesday = monday.plusDays(1)
+        val request = PlanningRequest(
+            monday, PlanningHorizon.WEEK, listOf(PlanningTask(3, "Nocturna", 120, tuesday, null, Priority.LOW)),
+            listOf(free(23 * 60, 60)),
+            preferences = com.horivya.app.data.db.AvailabilityPreferencesEntity(preferredStartMinute = 0, preferredEndMinute = 1440),
+        )
+        val blocks = OfflinePlanner.plan(request).blocks.associateBy { it.date }
+        assertEquals(setOf(monday, tuesday), blocks.keys)
+        assertEquals(23 * 60, blocks.getValue(monday).startMinute)
+        assertEquals(1440, blocks.getValue(monday).endMinute)
+        assertEquals(0, blocks.getValue(tuesday).startMinute)
+        assertEquals(60, blocks.getValue(tuesday).endMinute)
     }
 
     @Test fun deadlineAndPriorityAreDeterministic() {
