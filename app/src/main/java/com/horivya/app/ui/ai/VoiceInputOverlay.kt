@@ -54,6 +54,7 @@ fun VoiceInputOverlay(
     var result by remember { mutableStateOf<String?>(null) }
     var noResult by remember { mutableStateOf(false) }
     var text by remember { mutableStateOf("") }
+    var partialText by remember { mutableStateOf("") }
     var retry by remember { mutableStateOf(0) }
     val recognizer = remember(context) {
         runCatching {
@@ -72,6 +73,7 @@ fun VoiceInputOverlay(
         }
         listening = true
         noResult = false
+        partialText = ""
         recognizer.cancel()
         val listener = object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle) {}
@@ -80,14 +82,21 @@ fun VoiceInputOverlay(
             override fun onBufferReceived(buffer: ByteArray) {}
             override fun onEndOfSpeech() {}
             override fun onError(error: Int) {
-                noResult = true
                 listening = false
+                if (partialText.isNotBlank()) {
+                    result = partialText
+                    text = partialText
+                    if (autoSend) onResult(partialText)
+                } else {
+                    noResult = true
+                }
             }
             override fun onResults(results: Bundle) {
                 val parts = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 if (parts != null && parts.isNotEmpty() && parts[0].isNotBlank()) {
                     result = parts[0].trim()
                     text = parts[0].trim()
+                    partialText = text
                     listening = false
                     if (autoSend) onResult(result!!)
                 }
@@ -95,7 +104,10 @@ fun VoiceInputOverlay(
             override fun onPartialResults(partialResults: Bundle) {
                 val partial = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     ?.firstOrNull()?.trim().orEmpty()
-                if (partial.isNotBlank() && result == null) text = partial
+                if (partial.isNotBlank() && result == null) {
+                    partialText = partial
+                    text = partial
+                }
             }
             override fun onEvent(eventType: Int, params: Bundle) {}
         }
@@ -107,7 +119,9 @@ fun VoiceInputOverlay(
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, language)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            // Do not force offline mode when the fallback recognizer has no
+            // downloaded language pack; that otherwise produces false empty results.
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false)
         })
     }
     LaunchedEffect(visible) {
