@@ -64,6 +64,7 @@ interface AiProvider {
         protocol: List<JSONObject> = emptyList(),
         tools: JSONArray = JSONArray(),
         outputLimit: Int = 2048,
+        systemContext: String = "",
         onText: suspend (String) -> Unit): GeminiResult<GeminiTurn>
 }
 
@@ -72,7 +73,7 @@ class GeminiGateway(private val secure: GeminiSecureStore) : AiProvider {
         /** TTS, embedding and image models may expose generateContent but cannot hold a chat history. */
         fun isChatCapableModel(value: String): Boolean {
             val id = value.trim().removePrefix("models/")
-            return Regex("""gemini-(?:[0-9]+(?:[.][0-9]+)?-)?(?:flash(?:-lite)?|pro)(?:-latest|-preview(?:-[0-9]{2}-[0-9]{2})?|-00[0-9])?""").matches(id)
+            return Regex("""gemini-(?:[0-9]+(?:[.][0-9]+)?-)?(?:flash(?:-lite)?|pro|hydrogen|neon|carbon)(?:-latest|-preview(?:-[0-9]{2}-[0-9]{2})?|-00[0-9])?""").matches(id)
         }
 
         const val LITE = "models/gemini-3.5-flash-lite"
@@ -100,6 +101,9 @@ class GeminiGateway(private val secure: GeminiSecureStore) : AiProvider {
                 "3.8-flash" in id -> 2
                 "3.6-flash" in id -> 3
                 "3-flash" in id -> 4
+                "4-hydrogen" in id -> 5
+                "4-neon" in id -> 6
+                "4-carbon" in id -> 7
                 "2.5-flash-lite" in id -> 5
                 else -> 20
             }
@@ -146,11 +150,12 @@ class GeminiGateway(private val secure: GeminiSecureStore) : AiProvider {
         protocol: List<JSONObject>,
         tools: JSONArray,
         outputLimit: Int,
+        systemContext: String,
         onText: suspend (String) -> Unit): GeminiResult<GeminiTurn> = withContext(Dispatchers.IO) {
         val apiKey = secure.read() ?: return@withContext GeminiResult.Error("MISSING_KEY")
         runCatching {
             val payload = JSONObject()
-                .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", systemPrompt(language)))))
+                .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", systemPrompt(language) + systemContext.take(3000)))))
                 .put("contents", JSONArray().apply { messages.takeLast(20).forEach { put(JSONObject().put("role", it.role).put("parts", JSONArray().put(JSONObject().put("text", it.text.take(2400))))) }
                     protocol.forEach { put(it) }
                 })
@@ -250,6 +255,7 @@ class GeminiGateway(private val secure: GeminiSecureStore) : AiProvider {
 }
 
 fun GeminiResult.Error.localized(context: Context): String = context.getString(when (message) {
+    "LOCAL_LIMIT" -> R.string.ai_local_limit
     "TOOL_LIMIT" -> R.string.ai_tool_limit
     "ACTION_FAILED" -> R.string.ai_operation_failed
     "CHECK_SCHEDULE" -> R.string.ai_check_schedule

@@ -70,6 +70,7 @@ import com.horivya.app.ui.settings.AboutScreen
 import com.horivya.app.ui.settings.BackupScreen
 import com.horivya.app.ui.settings.InsightsScreen
 import com.horivya.app.ui.settings.SettingsScreen
+import com.horivya.app.ui.settings.AiSettingsScreen
 import com.horivya.app.ui.settings.TemplatesScreen
 import com.horivya.app.ui.availability.AvailabilityScreen
 import com.horivya.app.ui.ai.AiScreen
@@ -116,6 +117,7 @@ private class NavControllerNavigator(
     override fun openRoutines() = switchTab(Route.Routines)
     override fun editRoutine(routineId: Long) = nav.navigate(Route.RoutineEditor(routineId)) { launchSingleTop = true }
     override fun openSettings() = nav.navigate(Route.Settings) { launchSingleTop = true }
+    override fun openAiSettings() = nav.navigate(Route.AiSettings) { launchSingleTop = true }
     override fun openAvailability() = nav.navigate(Route.Availability) { launchSingleTop = true }
     override fun openPlanning() = nav.navigate(Route.Planning) { launchSingleTop = true }
     override fun openBackup() = nav.navigate(Route.Backup) { launchSingleTop = true }
@@ -237,7 +239,7 @@ private fun HorivyaNavHost(nav: NavHostController, navigator: AppNavigator) {
         popExitTransition = { fadeOut(tween(120)) },
     ) {
         composable<Route.Today> { TodayScreen(navigator) }
-        composable<Route.Ai> { AiScreen(navigator::openFocus, navigator::openSettings) }
+        composable<Route.Ai> { AiScreen(navigator::openFocus, navigator::openAiSettings) }
         composable<Route.More> { MoreScreen(navigator) }
         composable<Route.TasksHome> { TasksHomeScreen(navigator) }
         composable<Route.TaskList> { val r = it.toRoute<Route.TaskList>(); TaskListScreen(navigator, r.view, r.listId) }
@@ -250,6 +252,7 @@ private fun HorivyaNavHost(nav: NavHostController, navigator: AppNavigator) {
         composable<Route.RoutineDetail> { RoutineDetailScreen(navigator, it.toRoute<Route.RoutineDetail>().routineId) }
         composable<Route.RoutineEditor> { RoutineEditorScreen(navigator, it.toRoute<Route.RoutineEditor>().routineId) }
         composable<Route.Settings> { SettingsScreen(navigator) }
+        composable<Route.AiSettings> { AiSettingsScreen(navigator) }
         composable<Route.Availability> { AvailabilityScreen(navigator) }
         composable<Route.Planning> { PlanningScreen(navigator) }
         composable<Route.Backup> { BackupScreen(navigator) }

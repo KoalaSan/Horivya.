@@ -62,8 +62,27 @@ data class Settings(
     val geminiModel: String = "",
     val aiMode: String = "BALANCED",
     val aiReadAloud: Boolean = false,
+    val aiAutoSendVoice: Boolean = false,
     val aiReportedTokens: Long = 0,
     val aiCompletedCalls: Long = 0,
+    val aiPersonality: String = "friendly",
+    val aiResponseStyle: String = "concise",
+    val aiResponseLength: Int = 2,
+    val aiCustomInstructions: String = "",
+    val aiMemoryEnabled: Boolean = true,
+    val aiContextTurns: Int = 10,
+    val aiAutonomy: String = "ASSISTED",
+    val aiConfirmActions: Boolean = true,
+    val aiDefaultTaskMinutes: Int = 45,
+    val aiBreakMinutes: Int = 15,
+    val aiAutoReplan: Boolean = false,
+    val aiProtectedStart: Int = 22 * 60,
+    val aiProtectedEnd: Int = 7 * 60,
+    val aiRequestLimit: Int = 20,
+    val aiTokenLimit: Int = 20_000,
+    val aiDisabledTools: String = "",
+    val aiSendMemory: Boolean = false,
+    val aiErrorLogging: Boolean = true,
 ) {
     val defaultReminderTime: LocalTime get() = LocalTime.of(defaultReminderMinutes / 60, defaultReminderMinutes % 60)
 }
@@ -104,9 +123,28 @@ class SettingsRepository(private val context: Context) {
         val geminiEnabled = booleanPreferencesKey("gemini_enabled")
         val aiMode = stringPreferencesKey("ai_mode")
         val aiReadAloud = booleanPreferencesKey("ai_read_aloud")
+        val aiAutoSendVoice = booleanPreferencesKey("ai_auto_send_voice")
         val aiReportedTokens = longPreferencesKey("ai_reported_tokens")
         val aiCompletedCalls = longPreferencesKey("ai_completed_calls")
         val geminiModel = stringPreferencesKey("gemini_model")
+        val aiPersonality = stringPreferencesKey("ai_personality")
+        val aiResponseStyle = stringPreferencesKey("ai_response_style")
+        val aiResponseLength = intPreferencesKey("ai_response_length")
+        val aiCustomInstructions = stringPreferencesKey("ai_custom_instructions")
+        val aiMemoryEnabled = booleanPreferencesKey("ai_memory_enabled")
+        val aiContextTurns = intPreferencesKey("ai_context_turns")
+        val aiAutonomy = stringPreferencesKey("ai_autonomy")
+        val aiConfirmActions = booleanPreferencesKey("ai_confirm_actions")
+        val aiDefaultTaskMinutes = intPreferencesKey("ai_default_task_minutes")
+        val aiBreakMinutes = intPreferencesKey("ai_break_minutes")
+        val aiAutoReplan = booleanPreferencesKey("ai_auto_replan")
+        val aiProtectedStart = intPreferencesKey("ai_protected_start")
+        val aiProtectedEnd = intPreferencesKey("ai_protected_end")
+        val aiRequestLimit = intPreferencesKey("ai_request_limit")
+        val aiTokenLimit = intPreferencesKey("ai_token_limit")
+        val aiDisabledTools = stringPreferencesKey("ai_disabled_tools")
+        val aiSendMemory = booleanPreferencesKey("ai_send_memory")
+        val aiErrorLogging = booleanPreferencesKey("ai_error_logging")
     }
 
     val settings: Flow<Settings> = context.dataStore.data.map { p ->
@@ -142,9 +180,28 @@ class SettingsRepository(private val context: Context) {
             geminiEnabled = p[Keys.geminiEnabled] ?: d.geminiEnabled,
             aiMode = p[Keys.aiMode] ?: d.aiMode,
             aiReadAloud = p[Keys.aiReadAloud] ?: d.aiReadAloud,
+            aiAutoSendVoice = p[Keys.aiAutoSendVoice] ?: d.aiAutoSendVoice,
             aiReportedTokens = p[Keys.aiReportedTokens] ?: 0L,
             aiCompletedCalls = p[Keys.aiCompletedCalls] ?: 0L,
             geminiModel = p[Keys.geminiModel] ?: d.geminiModel,
+            aiPersonality = p[Keys.aiPersonality] ?: d.aiPersonality,
+            aiResponseStyle = p[Keys.aiResponseStyle] ?: d.aiResponseStyle,
+            aiResponseLength = p[Keys.aiResponseLength] ?: d.aiResponseLength,
+            aiCustomInstructions = p[Keys.aiCustomInstructions] ?: d.aiCustomInstructions,
+            aiMemoryEnabled = p[Keys.aiMemoryEnabled] ?: d.aiMemoryEnabled,
+            aiContextTurns = p[Keys.aiContextTurns] ?: d.aiContextTurns,
+            aiAutonomy = p[Keys.aiAutonomy] ?: d.aiAutonomy,
+            aiConfirmActions = p[Keys.aiConfirmActions] ?: d.aiConfirmActions,
+            aiDefaultTaskMinutes = p[Keys.aiDefaultTaskMinutes] ?: d.aiDefaultTaskMinutes,
+            aiBreakMinutes = p[Keys.aiBreakMinutes] ?: d.aiBreakMinutes,
+            aiAutoReplan = p[Keys.aiAutoReplan] ?: d.aiAutoReplan,
+            aiProtectedStart = p[Keys.aiProtectedStart] ?: d.aiProtectedStart,
+            aiProtectedEnd = p[Keys.aiProtectedEnd] ?: d.aiProtectedEnd,
+            aiRequestLimit = p[Keys.aiRequestLimit] ?: d.aiRequestLimit,
+            aiTokenLimit = p[Keys.aiTokenLimit] ?: d.aiTokenLimit,
+            aiDisabledTools = p[Keys.aiDisabledTools] ?: d.aiDisabledTools,
+            aiSendMemory = p[Keys.aiSendMemory] ?: d.aiSendMemory,
+            aiErrorLogging = p[Keys.aiErrorLogging] ?: d.aiErrorLogging,
         )
     }.distinctUntilChanged()
 
@@ -183,9 +240,36 @@ class SettingsRepository(private val context: Context) {
     suspend fun setGeminiEnabled(value: Boolean) = context.dataStore.edit { it[Keys.geminiEnabled] = value }
     suspend fun setAiMode(mode: com.horivya.app.ai.AiMode) = context.dataStore.edit { it[Keys.aiMode] = mode.name }
     suspend fun setAiReadAloud(value: Boolean) = context.dataStore.edit { it[Keys.aiReadAloud] = value }
+    suspend fun setAiAutoSendVoice(value: Boolean) = context.dataStore.edit { it[Keys.aiAutoSendVoice] = value }
     suspend fun recordAiUsage(reportedTokens: Int?) = context.dataStore.edit {
         it[Keys.aiCompletedCalls] = (it[Keys.aiCompletedCalls] ?: 0L) + 1
         if (reportedTokens != null && reportedTokens >= 0) it[Keys.aiReportedTokens] = (it[Keys.aiReportedTokens] ?: 0L) + reportedTokens
     }
     suspend fun setGeminiModel(value: String) = context.dataStore.edit { it[Keys.geminiModel] = value.take(120) }
+    suspend fun setAiPersonality(value: String) = context.dataStore.edit { it[Keys.aiPersonality] = value.take(32) }
+    suspend fun setAiResponseStyle(value: String) = context.dataStore.edit { it[Keys.aiResponseStyle] = value.take(32) }
+    suspend fun setAiResponseLength(value: Int) = context.dataStore.edit { it[Keys.aiResponseLength] = value.coerceIn(1, 3) }
+    suspend fun setAiCustomInstructions(value: String) = context.dataStore.edit { it[Keys.aiCustomInstructions] = value.trim().take(1000) }
+    suspend fun setAiMemoryEnabled(value: Boolean) = context.dataStore.edit { it[Keys.aiMemoryEnabled] = value }
+    suspend fun setAiContextTurns(value: Int) = context.dataStore.edit { it[Keys.aiContextTurns] = value.coerceIn(2, 20) }
+    suspend fun setAiAutonomy(value: String) = context.dataStore.edit { it[Keys.aiAutonomy] = value.take(24) }
+    suspend fun setAiConfirmActions(value: Boolean) = context.dataStore.edit { it[Keys.aiConfirmActions] = value }
+    suspend fun setAiDefaultTaskMinutes(value: Int) = context.dataStore.edit { it[Keys.aiDefaultTaskMinutes] = value.coerceIn(5, 240) }
+    suspend fun setAiBreakMinutes(value: Int) = context.dataStore.edit { it[Keys.aiBreakMinutes] = value.coerceIn(0, 60) }
+    suspend fun setAiAutoReplan(value: Boolean) = context.dataStore.edit { it[Keys.aiAutoReplan] = value }
+    suspend fun setAiProtectedStart(value: Int) = context.dataStore.edit { it[Keys.aiProtectedStart] = value.coerceIn(0, 1439) }
+    suspend fun setAiProtectedEnd(value: Int) = context.dataStore.edit { it[Keys.aiProtectedEnd] = value.coerceIn(0, 1439) }
+    suspend fun setAiRequestLimit(value: Int) = context.dataStore.edit { it[Keys.aiRequestLimit] = value.coerceIn(1, 200) }
+    suspend fun setAiTokenLimit(value: Int) = context.dataStore.edit { it[Keys.aiTokenLimit] = value.coerceIn(1000, 1_000_000) }
+    suspend fun setAiDisabledTools(value: Set<String>) = context.dataStore.edit { it[Keys.aiDisabledTools] = value.joinToString(",").take(2000) }
+    suspend fun setAiSendMemory(value: Boolean) = context.dataStore.edit { it[Keys.aiSendMemory] = value }
+    suspend fun setAiErrorLogging(value: Boolean) = context.dataStore.edit { it[Keys.aiErrorLogging] = value }
+    suspend fun resetAiUsage() = context.dataStore.edit { it[Keys.aiReportedTokens] = 0L; it[Keys.aiCompletedCalls] = 0L }
+    suspend fun resetAiSettings() = context.dataStore.edit {
+        listOf(Keys.aiPersonality, Keys.aiResponseStyle, Keys.aiResponseLength, Keys.aiCustomInstructions,
+            Keys.aiMemoryEnabled, Keys.aiContextTurns, Keys.aiAutonomy, Keys.aiConfirmActions, Keys.aiAutoSendVoice,
+            Keys.aiDefaultTaskMinutes, Keys.aiBreakMinutes, Keys.aiAutoReplan, Keys.aiProtectedStart,
+            Keys.aiProtectedEnd, Keys.aiRequestLimit, Keys.aiTokenLimit, Keys.aiDisabledTools,
+            Keys.aiSendMemory, Keys.aiErrorLogging).forEach(it::remove)
+    }
 }

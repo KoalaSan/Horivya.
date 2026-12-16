@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material.icons.outlined.StopCircle
 import androidx.compose.material.icons.outlined.VolumeUp
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -119,8 +120,9 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                 var latestActionReceipt: String? = null
                 val settings = app.container.settings.current()
                 val mode = com.horivya.app.ai.AiMode.entries.firstOrNull { it.name == settings.aiMode } ?: com.horivya.app.ai.AiMode.BALANCED
-                val previous = repo.recent(id).filter { it.role == "user" || it.role == "model" }
-                    .takeLast(mode.historySize).dropWhile { it.role != "user" }.map { GeminiChatMessage(it.role, it.content) }
+                val previous = if (settings.aiMemoryEnabled) repo.recent(id).filter { it.role == "user" || it.role == "model" }
+                    .takeLast(settings.aiContextTurns.coerceAtMost(mode.historySize)).dropWhile { it.role != "user" }
+                    .map { GeminiChatMessage(it.role, it.content) } else emptyList()
                 val turnId = repo.addMessage(id, "user", text)
                 repo.touch(id, text.lineSequence().first().take(60))
                 val model = settings.geminiModel
@@ -128,8 +130,9 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                 val result = when {
                     !settings.geminiEnabled || secure.read().isNullOrBlank() -> GeminiResult.Error("MISSING_KEY")
                     !GeminiGateway.isChatCapableModel(model) -> GeminiResult.Error("INVALID_MODEL")
+                    settings.aiCompletedCalls >= settings.aiRequestLimit || settings.aiReportedTokens >= settings.aiTokenLimit -> GeminiResult.Error("LOCAL_LIMIT")
                     else -> AiOrchestrator(gateway).run(model, savedAppLanguage(context),
-                        previous + GeminiChatMessage("user", scopedCurrentRequest(text, memory, savedAppLanguage(context))),
+                        previous + GeminiChatMessage("user", scopedCurrentRequest(text, if (settings.aiSendMemory) memory else "", savedAppLanguage(context))),
                         text, mode, onUsage = { app.container.settings.recordAiUsage(it) },
                         onText = { liveAnswer += it },
                         confirm = { request ->
@@ -148,7 +151,12 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                             latestActionReceipt = humanResult(context, outcome.message)
                             outcome
                         },
-                        prepare = { request -> executor.prepare(request) })
+                        prepare = { request -> executor.prepare(request) },
+                        systemContext = aiSystemContext(settings),
+                        blockedTools = settings.aiDisabledTools.split(',').map(String::trim).filter(String::isNotBlank).toSet(),
+                        allowWrites = settings.aiAutonomy != "CONSULTIVE",
+                        maxRounds = 5,
+                        outputLimit = (mode.outputLimit * settings.aiResponseLength.coerceIn(1, 3) / 2).coerceIn(256, 4096))
                 }
                 when (result) {
                     is GeminiResult.Error -> { pendingError = result.localized(context); liveAnswer = "" }
@@ -183,6 +191,9 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
     LaunchedEffect(preferences?.aiReadAloud) {
         preferences?.let { autoReadAloud = it.aiReadAloud }
     }
+    LaunchedEffect(preferences?.aiAutoSendVoice) {
+        preferences?.let { autoSendVoice = it.aiAutoSendVoice }
+    }
     val mode = com.horivya.app.ai.AiMode.entries.firstOrNull { it.name == preferences?.aiMode } ?: com.horivya.app.ai.AiMode.BALANCED
     var showOptions by remember { mutableStateOf(false) }
     var diagnostic by remember { mutableStateOf("") }
@@ -191,6 +202,7 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
             title = { Text(stringResource(R.string.nav_ai)) },
             navigationIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.padding(start = 16.dp)) },
             actions = {
+                IconButton(onClick = openSettings) { Icon(Icons.Outlined.Settings, stringResource(R.string.ai_settings)) }
                 if (!streaming) {
                     IconButton(onClick = { menuOpen = true }) { Icon(Icons.Outlined.Add, stringResource(R.string.ai_conversations)) }
                     if (menuOpen) ConversationLibrary(repo, onDismiss = { menuOpen = false }, onNew = { menuOpen = false; newConversation() },
@@ -212,7 +224,7 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Outlined.Mic, contentDescription = stringResource(R.string.ai_voice))
                     Text(stringResource(R.string.ai_voice_auto_send), style = MaterialTheme.typography.labelSmall, maxLines = 2)
-                    androidx.compose.material3.Switch(checked = autoSendVoice, onCheckedChange = { autoSendVoice = it })
+                    androidx.compose.material3.Switch(checked = autoSendVoice, onCheckedChange = { autoSendVoice = it; scope.launch { app.container.settings.setAiAutoSendVoice(it) } })
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Outlined.VolumeUp, contentDescription = stringResource(R.string.ai_voice_read))
@@ -306,6 +318,18 @@ private fun isGenericActionAcknowledgement(value: String): Boolean =
         "listo", "listo.", "hecho", "hecho.", "tarea creada localmente", "tarea creada localmente.",
         "done", "done.", "completed", "completed."
     )
+
+private fun aiSystemContext(settings: com.horivya.app.data.prefs.Settings): String = buildString {
+    append("\nUSER AI PREFERENCES: personality=").append(settings.aiPersonality)
+    append(", response_style=").append(settings.aiResponseStyle)
+    append(", response_length=").append(settings.aiResponseLength)
+    if (settings.aiCustomInstructions.isNotBlank()) append(". Custom instructions: ").append(settings.aiCustomInstructions)
+    append(". Default task duration is ").append(settings.aiDefaultTaskMinutes).append(" minutes; planner break is ").append(settings.aiBreakMinutes).append(" minutes.")
+    if (settings.aiAutoReplan) append(" Automatic replanning is allowed only as a proposal and still needs confirmation.")
+    if (settings.aiAutonomy == "CONSULTIVE") append(" CONSULTIVE MODE: do not write or modify anything; explain what would be done.")
+    append(" Protected quiet hours are ").append(settings.aiProtectedStart).append("-").append(settings.aiProtectedEnd).append(" minutes after midnight; never schedule over them.")
+    append(" Keep answers natural, in the selected language, and respect the configured length and style.")
+}
 
 private fun scopedCurrentRequest(text: String, memory: String, language: String): String {
     val scope = if (language == "en") {

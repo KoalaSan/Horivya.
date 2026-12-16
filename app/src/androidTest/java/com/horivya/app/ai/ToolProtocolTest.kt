@@ -16,7 +16,7 @@ class ToolProtocolTest {
 
     private class Fixture(private val respond: (List<JSONObject>) -> GeminiTurn) : AiProvider {
         override suspend fun chat(model: String, language: String, messages: List<GeminiChatMessage>,
-            protocol: List<JSONObject>, tools: JSONArray, outputLimit: Int, onText: suspend (String) -> Unit
+            protocol: List<JSONObject>, tools: JSONArray, outputLimit: Int, systemContext: String, onText: suspend (String) -> Unit
         ): GeminiResult<GeminiTurn> = GeminiResult.Ok(respond(protocol))
     }
 

@@ -17,17 +17,22 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
         confirm: suspend (AiActionRequest) -> AiActionRequest?,
         execute: suspend (AiActionRequest) -> AiActionResult,
         /** Computes the local preview for task-creation requests without writing. */
-        prepare: suspend (AiActionRequest) -> AiActionRequest = { it }
+        prepare: suspend (AiActionRequest) -> AiActionRequest = { it },
+        systemContext: String = "",
+        blockedTools: Set<String> = emptySet(),
+        allowWrites: Boolean = true,
+        maxRounds: Int = 5,
+        outputLimit: Int = mode.outputLimit
     ): GeminiResult<Unit> {
         val recentText = history.takeLast(3).filter { it.role == "user" }.joinToString(" ") { it.text }
-        val selected = ToolRegistry.relevant("$userText $recentText")
+        val selected = ToolRegistry.relevant("$userText $recentText").filterNot { it.name in blockedTools }
         val declarations = JSONArray(selected.map { it.declaration() })
         val allowed = selected.associateBy { it.name }
         val protocol = mutableListOf<JSONObject>()
         val seen = mutableSetOf<String>()
         val explicitTime = RequestedSchedule.hasExplicitTime(userText)
-        repeat(5) { round ->
-            val response = withTimeout(60_000) { gateway.chat(model, language, history, protocol, declarations, mode.outputLimit, onText) }
+        repeat(maxRounds.coerceIn(1, 8)) { round ->
+            val response = withTimeout(60_000) { gateway.chat(model, language, history, protocol, declarations, outputLimit, systemContext, onText) }
             if (response is GeminiResult.Error) return response
             val turn = (response as GeminiResult.Ok).value
             onUsage(turn.tokens)
@@ -39,6 +44,7 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
             val actions = mutableListOf<PendingAction>()
             for (call in turn.functionCalls) {
                 val tool = allowed[call.name] ?: return GeminiResult.Error("REQUEST")
+                if (!allowWrites && tool.writes) return GeminiResult.Error("AI_READ_ONLY")
                 if (!tool.valid(call.args)) return GeminiResult.Error("REQUEST")
                 var args = call.args
                 when (call.name) {

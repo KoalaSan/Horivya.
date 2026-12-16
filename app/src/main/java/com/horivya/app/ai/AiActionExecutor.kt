@@ -11,6 +11,7 @@ import com.horivya.app.domain.AvailabilityLogic
 import com.horivya.app.domain.OfflinePlanner
 import com.horivya.app.domain.PlanningHorizon
 import com.horivya.app.domain.PlanningTask
+import com.horivya.app.domain.ManualPlanBlock
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -56,7 +57,7 @@ class AiActionExecutor(private val app: AppContainer) {
             "create_tasks" -> {
                 val date = AiDateParser.parse(request.args.getString("date"))
                 val computed = computePlan(
-                    date, parseBatchItems(request.args),
+                    date, parseBatchItems(request.args, app.settings.current().aiDefaultTaskMinutes),
                     request.args.optBoolean("afternoon"), request.args.optBoolean("morning")
                 )
                 request.copy(plan = computed.items, breakMinutes = computed.breakMinutes)
@@ -69,7 +70,7 @@ class AiActionExecutor(private val app: AppContainer) {
                     )
                     val date = requireNotNull(schedule.date)
                     val computed = computePlan(
-                        date, listOf(request.args.optString("title").trim() to (schedule.minutes ?: DEFAULT_MINUTES)), false, false
+                        date, listOf(request.args.optString("title").trim() to (schedule.minutes ?: app.settings.current().aiDefaultTaskMinutes)), false, false
                     )
                     request.copy(plan = computed.items, breakMinutes = computed.breakMinutes)
                 }
@@ -318,11 +319,11 @@ class AiActionExecutor(private val app: AppContainer) {
         request.args.optString("startTime").isBlank() && request.args.optString("endTime").isBlank() &&
             request.args.optString("dueDate").isNotBlank()
 
-    private fun parseBatchItems(args: org.json.JSONObject): List<Pair<String, Int>> {
+    private fun parseBatchItems(args: org.json.JSONObject, defaultMinutes: Int): List<Pair<String, Int>> {
         val tasks = args.getJSONArray("tasks")
         return (0 until tasks.length()).map { i ->
             val item = tasks.getJSONObject(i)
-            item.optString("title").trim() to item.optInt("estimatedMinutes", DEFAULT_MINUTES)
+            item.optString("title").trim() to item.optInt("estimatedMinutes", defaultMinutes)
         }
     }
 
@@ -333,12 +334,22 @@ class AiActionExecutor(private val app: AppContainer) {
         date: LocalDate, raw: List<Pair<String, Int>>, afternoon: Boolean, morning: Boolean
     ): ComputedPlan {
         val base = app.planningRequest(date, PlanningHorizon.DAY)
-        var preferences = base.preferences
+        val aiSettings = app.settings.current()
+        var preferences = base.preferences.copy(minimumBreakMinutes = aiSettings.aiBreakMinutes)
+        val protected = buildList {
+            if (aiSettings.aiProtectedStart > aiSettings.aiProtectedEnd) {
+                add(ManualPlanBlock("ai-protected-start", date, aiSettings.aiProtectedStart, 1440, "Horivya protected hours"))
+                add(ManualPlanBlock("ai-protected-end", date, 0, aiSettings.aiProtectedEnd, "Horivya protected hours"))
+            } else if (aiSettings.aiProtectedStart < aiSettings.aiProtectedEnd) {
+                add(ManualPlanBlock("ai-protected", date, aiSettings.aiProtectedStart, aiSettings.aiProtectedEnd, "Horivya protected hours"))
+            }
+        }
+        val baseWithProtected = base.copy(manualBlocks = base.manualBlocks + protected)
         if (afternoon) preferences = preferences.copy(
             preferredStartMinute = maxOf(preferences.preferredStartMinute, RequestedSchedule.AFTERNOON_START_MINUTE)
         )
         if (morning) preferences = preferences.copy(preferredEndMinute = minOf(preferences.preferredEndMinute, 12 * 60))
-        val existing = base.tasks.filter { it.dueDate == date }
+        val existing = baseWithProtected.tasks.filter { it.dueDate == date }
             .map { it.title.trim().lowercase(Locale.ROOT) }.toSet()
         val seen = mutableSetOf<String>()
         val decorated = raw.map { (title, minutes) ->
@@ -354,7 +365,7 @@ class AiActionExecutor(private val app: AppContainer) {
                 dueDate = date, dueTime = null, priority = 0, splittable = false
             )
         }
-        val result = OfflinePlanner.plan(base.copy(tasks = base.tasks + pseudo, preferences = preferences))
+        val result = OfflinePlanner.plan(baseWithProtected.copy(tasks = base.tasks + pseudo, preferences = preferences))
         val blocks = result.blocks.filter { it.taskId < 0 }.associateBy { it.taskId }
         var next = 0
         val all = decorated.map { item ->

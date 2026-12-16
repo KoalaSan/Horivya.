@@ -56,6 +56,7 @@ import androidx.compose.material.icons.outlined.AlarmAdd
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Update
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -557,6 +558,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- More ------------------------------------------------------------------------------------------------
             item {
                 SettingsGroup(stringResource(R.string.settings_section_more)) {
+                    NavRow(Icons.Outlined.AutoAwesome, stringResource(R.string.ai_settings), stringResource(R.string.ai_settings_intro)) { nav.openAiSettings() }
                     NavRow(Icons.Outlined.Dashboard, stringResource(R.string.onboarding_edit), stringResource(R.string.onboarding_edit_summary)) { vm.restartOnboarding() }
                     NavRow(Icons.Outlined.Insights, stringResource(R.string.insights_title), stringResource(R.string.settings_insights_summary)) { nav.openInsights() }
                     NavRow(Icons.Outlined.Timer, stringResource(R.string.focus_title), stringResource(R.string.settings_focus_summary)) { nav.openFocus(0) }
