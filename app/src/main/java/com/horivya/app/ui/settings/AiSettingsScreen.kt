@@ -205,7 +205,7 @@ fun AiSettingsScreen(nav: AppNavigator) {
 
 @Composable
 private fun AiCategory(title: Int, summary: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
-    SettingsGroup("") { SettingsItem(stringResource(title), stringResource(summary), icon, onClick = onClick, trailing = { Icon(androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight, null) }) }
+    SettingsGroup("") { SettingsItem(stringResource(title), stringResource(summary), icon, onClick = onClick, trailing = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null) }) }
 }
 
 @Composable
