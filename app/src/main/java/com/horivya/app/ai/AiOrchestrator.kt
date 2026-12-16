@@ -22,7 +22,8 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
         blockedTools: Set<String> = emptySet(),
         allowWrites: Boolean = true,
         maxRounds: Int = 5,
-        outputLimit: Int = mode.outputLimit
+        outputLimit: Int = mode.outputLimit,
+        onProgress: suspend (String) -> Unit = {}
     ): GeminiResult<Unit> {
         val intentAnalysis = AiIntentClassifier.analyze(userText)
         val selected = ToolRegistry.relevant(userText).filterNot { it.name in blockedTools }
@@ -33,12 +34,15 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
         val explicitTime = RequestedSchedule.hasExplicitTime(userText)
         val roundLimit = maxRounds.coerceIn(1, 8)
         repeat(roundLimit) { round ->
-            val response = withTimeout(60_000) {
+            onProgress("request:$round")
+            val started = System.nanoTime()
+            val response = withTimeout(90_000) {
                 gateway.chat(model, language, history, protocol, declarations, outputLimit,
                     systemContext + intentAnalysis.systemHint(language), onText)
             }
             if (response is GeminiResult.Error) return response
             val turn = (response as GeminiResult.Ok).value
+            onProgress("response:$round:${(System.nanoTime() - started) / 1_000_000}:${turn.functionCalls.size}")
             onUsage(turn.tokens)
             if (turn.functionCalls.isEmpty()) return GeminiResult.Ok(Unit)
             if (round == roundLimit - 1 || turn.functionCalls.size > 12) return GeminiResult.Error("TOOL_LIMIT")
@@ -95,9 +99,12 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
             val grouped = groupSensitiveActions(merged)
             val results = mutableMapOf<GeminiFunctionCall, String>()
             for (action in grouped) {
+                onProgress(if (action.request.sensitive) "preparing" else "reading:${action.request.name}")
                 val prepared = if (action.request.sensitive) prepare(action.request) else action.request
                 if (prepared.sensitive) {
+                    onProgress("confirmation")
                     val approved = confirm(prepared) ?: return GeminiResult.Ok(Unit)
+                    onProgress("applying")
                     currentCoroutineContext().ensureActive()
                     val result = executeOrError(execute, approved) ?: return GeminiResult.Error("ACTION_FAILED")
                     action.calls.forEach { call -> results[call] = resultFor(call, action, result) }

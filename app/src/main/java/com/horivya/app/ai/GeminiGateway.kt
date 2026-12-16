@@ -110,6 +110,14 @@ class GeminiGateway(
 
         const val LITE = "models/gemini-3.5-flash-lite"
 
+        /** Only send documented thinking controls; unknown model families keep provider defaults. */
+        fun thinkingLevel(model: String, outputLimit: Int): String? {
+            val id = model.removePrefix("models/").removeSuffix("-preview").removeSuffix("-latest")
+            val minimal = id in setOf("gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3-flash")
+            val low = minimal || id in setOf("gemini-3.8-flash", "gemini-3.1-pro", "gemini-3-pro", "gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen")
+            return when { minimal && outputLimit <= 1024 -> "MINIMAL"; low -> "LOW"; else -> null }
+        }
+
         fun errorCode(status: Int, detail: String): String = when {
             status == 408 || status == 499 -> "TIMEOUT"
             status == 429 -> "QUOTA"
@@ -222,13 +230,15 @@ class GeminiGateway(
                     protocol.forEach { put(it) }
                 })
                 .apply { if (tools.length() > 0) put("tools", JSONArray().put(JSONObject().put("functionDeclarations", tools))) }
-                .put("generationConfig", JSONObject().put("maxOutputTokens", outputLimit.coerceIn(256, 4096)))
+                .put("generationConfig", JSONObject().put("maxOutputTokens", outputLimit.coerceIn(256, 4096)).apply {
+                    thinkingLevel(model, outputLimit)?.let { put("thinkingConfig", JSONObject().put("thinkingLevel", it)) }
+                })
                 .toString()
             val normalized = normalizeModel(model)
             if (!isChatCapableModel(normalized)) return@withContext GeminiResult.Error("INVALID_MODEL")
             val connection = connectionFactory(URL("https://generativelanguage.googleapis.com/v1beta/$normalized:streamGenerateContent?alt=sse")).apply {
                 instanceFollowRedirects = false
-                requestMethod = "POST"; connectTimeout = 12_000; readTimeout = 45_000; doOutput = true; setRequestProperty("Content-Type", "application/json")
+                requestMethod = "POST"; connectTimeout = 12_000; readTimeout = 75_000; doOutput = true; setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("x-goog-api-key", apiKey)
                 setRequestProperty("Accept", "text/event-stream")
             }

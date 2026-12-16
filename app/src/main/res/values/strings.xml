@@ -254,4 +254,7 @@
     <string name="ai_shopping_added_named">Added to your shopping list: %1$s.</string>
     <string name="ai_shopping_unchanged">The product is already on your shopping list; no duplicate was added.</string>
     <string name="ai_consultive_only">Consultative mode can read and suggest, but cannot apply changes. Select an assistant mode in AI settings to enable confirmed changes.</string>
+    <string name="ai_reading_local">Checking your local data…</string>
+    <string name="ai_preparing_plan">Preparing your plan with real availability…</string>
+    <string name="ai_applying_actions">Applying confirmed changes…</string>
 </resources>

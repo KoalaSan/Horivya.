@@ -129,6 +129,12 @@ internal object ToolRegistry {
         }
         // Organizing options are usually new work items: planning without tasks cannot create them.
         if ("planning" in selected) selected += "tasks"
-        return (if (selected.isEmpty()) groups.getValue("tasks") else selected.flatMap(groups::getValue)).distinctBy { it.name }
+        val tools = (if (selected.isEmpty()) groups.getValue("tasks") else selected.flatMap(groups::getValue)).distinctBy { it.name }
+        val changesExisting = listOf("cambia", "mueve", "elimina", "borra", "modifica", "completa", "reabre", "duplica", "horario", "trabaj", "libre", "disponib", "priori", "duraci", "pendiente", "mis tareas", "change", "move", "delete", "remove", "update", "complete", "reopen", "duplicate", "work", "free", "availability", "existing", "my tasks").any { it in query }
+        if (intentAnalysis.kinds.size < 2 || changesExisting) return tools
+        val creationTools = setOf("create_task", "create_tasks", "search_tasks", "get_task_details", "get_day", "get_availability",
+            "find_available_slots", "list_shopping_lists", "list_items", "shopping_summary", "add_shopping_item", "create_shopping_list",
+            "create_routine", "list_routines", "prepare_focus", "focus_history", "statistics", "gamification_stats")
+        return tools.filter { it.name in creationTools }
     }
 }

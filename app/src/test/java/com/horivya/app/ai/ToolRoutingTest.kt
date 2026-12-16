@@ -4,6 +4,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ToolRoutingTest {
+    @Test fun mixedCreationGetsCompactToolsWithoutDroppingAvailabilityChanges() {
+        val tools = ToolRegistry.relevant("Mañana tengo que comprar aguacate, queso y pan y estudiar inglés y matemáticas")
+        assertTrue(tools.size <= 14)
+        assertTrue(tools.any { it.name == "create_tasks" })
+        assertTrue(tools.any { it.name == "add_shopping_item" })
+        val changes = ToolRegistry.relevant("Mañana trabajo hasta las seis y tengo que estudiar y comprar pan")
+        assertTrue(changes.any { it.name == "set_availability_block" })
+    }
     @Test fun datedErrandsKeepSchedulingAndShoppingToolsTogether() {
         for (text in listOf("Mañana voy a entrenar y a comprar pan", "Tomorrow I train and buy bread")) {
             val names = ToolRegistry.relevant(text).map { it.name }

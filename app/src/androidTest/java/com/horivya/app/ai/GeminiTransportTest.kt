@@ -75,6 +75,7 @@ class GeminiTransportTest {
         val sent = connection.sent.toString("UTF-8")
         assertFalse(sent.contains("test-only-key"))
         assertEquals("test-only-key", connection.getRequestProperty("x-goog-api-key"))
+        assertEquals("LOW", JSONObject(sent).getJSONObject("generationConfig").getJSONObject("thinkingConfig").getString("thinkingLevel"))
         assertEquals(message, JSONObject(sent).getJSONArray("contents").getJSONObject(0).getJSONArray("parts").getJSONObject(0).getString("text"))
         assertTrue(connection.closed)
     }

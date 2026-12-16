@@ -82,6 +82,7 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
     var draft by rememberSaveable { mutableStateOf("") }
     var streaming by remember { mutableStateOf(false) }
     var liveAnswer by remember { mutableStateOf("") }
+    var processingLabel by remember { mutableStateOf(R.string.ai_thinking) }
     var menuOpen by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<AiActionRequest?>(null) }
     var pendingError by remember { mutableStateOf<String?>(null) }
@@ -130,6 +131,7 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
         streaming = true
         pendingError = null
         liveAnswer = ""
+        processingLabel = R.string.ai_thinking
         generation = scope.launch {
             try {
                 var latestActionReceipt: String? = null
@@ -179,7 +181,16 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                         blockedTools = settings.aiDisabledTools.split(',').map(String::trim).filter(String::isNotBlank).toSet(),
                         allowWrites = settings.aiAutonomy != "CONSULTIVE",
                         maxRounds = 5,
-                        outputLimit = (mode.outputLimit * settings.aiResponseLength.coerceIn(1, 3) / 2).coerceIn(256, 4096))
+                        outputLimit = (mode.outputLimit * settings.aiResponseLength.coerceIn(1, 3) / 2).coerceIn(256, 4096),
+                        onProgress = { stage ->
+                            processingLabel = when {
+                                stage.startsWith("reading") -> R.string.ai_reading_local
+                                stage == "preparing" -> R.string.ai_preparing_plan
+                                stage == "applying" -> R.string.ai_applying_actions
+                                else -> R.string.ai_thinking
+                            }
+                            if (settings.aiErrorLogging) android.util.Log.i("HorivyaAI", "stage=$stage")
+                        })
                 }
                 when (result) {
                     is GeminiResult.Error -> {
@@ -319,7 +330,7 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                 if ((streaming && pending == null) || liveAnswer.isNotBlank() && messages.lastOrNull()?.content != liveAnswer) {
                     item(key = "stream") {
                         MessageBubble(AiMessageEntity(id = -1, conversationId = conversationId, role = "model",
-                            content = liveAnswer.ifBlank { stringResource(if (pending != null) R.string.ai_plan_ready else R.string.ai_thinking) },
+                            content = liveAnswer.ifBlank { stringResource(if (pending != null) R.string.ai_plan_ready else processingLabel) },
                             createdAt = 0, status = "streaming"))
                     }
                 }

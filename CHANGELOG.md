@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.42-alpha
+
+- Live checks on 0.0.41 confirmed text generation and Function Calling with the configured model, but the mixed shopping/study request timed out before producing a proposal.
+- Bound thinking to documented LOW/MINIMAL levels for compatible models, compact the tools for mixed creation requests, and retain full editing tools for existing-data and availability changes.
+- Show real local-reading, planning and applying stages, with optional diagnostics containing only stage, round, elapsed time and call count. Keep network waits bounded and cancellable.
+
 ## 0.0.41-alpha
 
 - Stabilized the conversation subscription and scroll to new messages; differentiated user, assistant and error bubbles and moved voice controls into existing AI settings.

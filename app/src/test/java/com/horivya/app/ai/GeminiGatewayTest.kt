@@ -4,6 +4,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class GeminiGatewayTest {
+    @Test fun thinkingControlsAreBoundedAndOnlySentForDocumentedModels() {
+        assertEquals("LOW", GeminiGateway.thinkingLevel("models/gemini-3.6-flash", 2048))
+        assertEquals("MINIMAL", GeminiGateway.thinkingLevel(GeminiGateway.LITE, 512))
+        assertEquals("LOW", GeminiGateway.thinkingLevel("models/gemini-4-hydrogen", 512))
+        assertNull(GeminiGateway.thinkingLevel("models/gemini-unknown", 2048))
+    }
     @Test fun excludesSpecializedModels() {
         for (suffix in listOf("preview-tts", "image", "native-audio", "live", "lite-image")) {
             assertFalse(GeminiGateway.isChatCapableModel("models/gemini-3.5-flash-$suffix"))
