@@ -275,9 +275,10 @@ class AiActionExecutor(private val app: AppContainer) {
     ): ComputedPlan {
         val base = app.planningRequest(date, PlanningHorizon.DAY)
         var preferences = base.preferences
-        if (afternoon) preferences = preferences.copy(preferredStartMinute = maxOf(preferences.preferredStartMinute, 12 * 60))
+        if (afternoon) preferences = preferences.copy(
+            preferredStartMinute = maxOf(preferences.preferredStartMinute, RequestedSchedule.AFTERNOON_START_MINUTE)
+        )
         if (morning) preferences = preferences.copy(preferredEndMinute = minOf(preferences.preferredEndMinute, 12 * 60))
-        if (preferences.preferredEndMinute <= preferences.preferredStartMinute) preferences = base.preferences
         val existing = base.tasks.filter { it.dueDate == date }
             .map { it.title.trim().lowercase(Locale.ROOT) }.toSet()
         val seen = mutableSetOf<String>()

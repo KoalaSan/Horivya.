@@ -26,6 +26,7 @@ class RequestedScheduleTest {
         assertTrue(RequestedSchedule.asksAfternoon(text))
         assertTrue(RequestedSchedule.hasExplicitTime("Añade una cita a las cinco"))
         assertFalse(RequestedSchedule.asksMorning(text))
+        assertEquals(14 * 60, RequestedSchedule.AFTERNOON_START_MINUTE)
     }
 
     @Test fun separatesMorningFromTomorrowAndRecognizesWeekdays() {

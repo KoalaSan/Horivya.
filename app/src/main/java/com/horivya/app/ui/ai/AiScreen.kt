@@ -114,6 +114,7 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
         liveAnswer = ""
         generation = scope.launch {
             try {
+                var latestActionReceipt: String? = null
                 val settings = app.container.settings.current()
                 val mode = com.horivya.app.ai.AiMode.entries.firstOrNull { it.name == settings.aiMode } ?: com.horivya.app.ai.AiMode.BALANCED
                 val previous = repo.recent(id).filter { it.role == "user" || it.role == "model" }
@@ -142,13 +143,19 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                                 describe = { humanResult(context, it) })
                             if (request.name == "prepare_focus") focusTask = request.args.getLong("taskId")
                             undoAction = outcome.undo ?: undoAction
+                            latestActionReceipt = humanResult(context, outcome.message)
                             outcome
                         },
                         prepare = { request -> executor.prepare(request) })
                 }
                 when (result) {
                     is GeminiResult.Error -> { pendingError = result.localized(context); liveAnswer = "" }
-                    is GeminiResult.Ok -> if (liveAnswer.isNotBlank()) repo.addMessage(id, "model", liveAnswer)
+                    is GeminiResult.Ok -> {
+                        if (isGenericActionAcknowledgement(liveAnswer)) {
+                            latestActionReceipt?.takeIf { it.isNotBlank() }?.let { liveAnswer = it }
+                        }
+                        if (liveAnswer.isNotBlank()) repo.addMessage(id, "model", liveAnswer)
+                    }
                 }
             } catch (error: kotlinx.coroutines.TimeoutCancellationException) {
                 pendingError = context.getString(R.string.ai_connection_error)
@@ -269,6 +276,12 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
         }
     }
 }
+
+private fun isGenericActionAcknowledgement(value: String): Boolean =
+    value.trim().lowercase(java.util.Locale.ROOT) in setOf(
+        "listo", "listo.", "hecho", "hecho.", "tarea creada localmente", "tarea creada localmente.",
+        "done", "done.", "completed", "completed."
+    )
 
 @Composable
 private fun MessageBubble(message: AiMessageEntity, speaking: Boolean = false, onSpeak: (() -> Unit)? = null) {

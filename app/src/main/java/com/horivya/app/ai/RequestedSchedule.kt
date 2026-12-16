@@ -7,6 +7,9 @@ import java.util.Locale
 
 /** Reject lossy tool arguments before a write, with a narrow set of unambiguous user expressions. */
 internal object RequestedSchedule {
+    /** In Horivya, an explicit "afternoon" request starts after the midday period. */
+    const val AFTERNOON_START_MINUTE = 14 * 60
+
     private val nextDay = Regex("""\b(?:mañana|tomorrow)\b""")
     private val todayWord = Regex("""\b(?:hoy|today)\b""")
     private val timeWord = Regex("""\b(?:a las?|at)\s+(?:\d{1,2}|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b""")
