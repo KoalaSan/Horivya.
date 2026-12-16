@@ -8,6 +8,14 @@ import org.junit.Test
 import java.time.LocalDate
 
 class ToolProtocolTest {
+    @Test fun distinctCompoundsAndDurationEditsHaveDistinctOperationPayloads() {
+        fun compound(title: String) = AiActionRequest("compound_actions", JSONObject(), children = listOf(
+            AiActionRequest("create_task", JSONObject().put("title", title))))
+        assertNotEquals(compound("First").journalPayload(), compound("Second").journalPayload())
+        val first = AiActionRequest("create_tasks", JSONObject(), plan = listOf(PlanItemPreview("Study", 30)))
+        assertNotEquals(first.journalPayload(), first.copy(plan = listOf(PlanItemPreview("Study", 60))).journalPayload())
+        assertEquals(first.journalPayload(), first.copy().journalPayload())
+    }
     private val request = listOf(GeminiChatMessage("user", "Crea una tarea"))
     private val args = JSONObject().put("title", "Protocolo")
     private val part = JSONObject().put("thoughtSignature", "opaque-sample")

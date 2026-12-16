@@ -39,6 +39,24 @@ data class AiActionRequest(
     val children: List<AiActionRequest> = emptyList()
 ) {
     val sensitive get() = children.isNotEmpty() || ToolRegistry.get(name)?.writes != false || name == "plan_tasks"
+
+    /** Journal the exact approved compound and edited plan, not just its usually-empty root args. */
+    fun journalPayload(): String {
+        fun canonical(value: Any?): Any? = when (value) {
+            is org.json.JSONObject -> org.json.JSONObject().apply {
+                value.keys().asSequence().sorted().forEach { put(it, canonical(value.get(it))) }
+            }
+            is org.json.JSONArray -> org.json.JSONArray().apply { for (i in 0 until value.length()) put(canonical(value.get(i))) }
+            else -> value
+        }
+        return org.json.JSONObject().put("args", canonical(args))
+            .put("children", org.json.JSONArray(children.map { org.json.JSONObject(it.journalPayload()).put("name", it.name) }))
+            .put("plan", org.json.JSONArray(plan.orEmpty().map {
+                org.json.JSONObject().put("title", it.title).put("date", it.date?.toString())
+                    .put("minutes", it.minutes).put("start", it.startMinute).put("end", it.endMinute)
+                    .put("duplicate", it.duplicate).put("scheduled", it.scheduled)
+            })).toString()
+    }
 }
 
 data class AiActionResult(val message: String, val undo: (suspend () -> Unit)? = null)

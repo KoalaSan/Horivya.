@@ -160,8 +160,7 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                             try { choice.await() } finally { pending = null; answer = null }
                         },
                         execute = { request ->
-                            val args = JSONObject().apply { request.args.keys().asSequence().sorted().forEach { put(it, request.args.get(it)) } }
-                            val outcome = if (!request.sensitive) executor.executePrepared(request).getOrThrow() else repo.recordAction(id, turnId, request.name, args.toString(),
+                            val outcome = if (!request.sensitive) executor.executePrepared(request).getOrThrow() else repo.recordAction(id, turnId, request.name, request.journalPayload(),
                                 execute = { executor.executePrepared(request).getOrThrow() },
                                 describe = { humanResult(context, it) })
                             if (request.name == "prepare_focus") focusTask = request.args.getLong("taskId")

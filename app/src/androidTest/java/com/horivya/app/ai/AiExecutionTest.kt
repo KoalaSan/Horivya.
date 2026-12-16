@@ -32,7 +32,7 @@ class AiExecutionTest {
         val prepared = executor.prepare(AiActionRequest("compound_actions", JSONObject(), children = children))
         var executions = 0
         val createdIds = mutableListOf<Long>()
-        suspend fun apply() = app.aiConversations.recordAction(conversation, turn, "compound_actions", "fixed-operation",
+        suspend fun apply() = app.aiConversations.recordAction(conversation, turn, "compound_actions", prepared.journalPayload(),
             execute = { executions++; executor.executePrepared(prepared).getOrThrow() }, describe = { it })
         try {
             val first = apply()
