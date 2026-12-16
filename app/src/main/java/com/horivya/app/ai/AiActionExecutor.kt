@@ -393,7 +393,7 @@ class AiActionExecutor(private val app: AppContainer) {
             requireNotNull(request.plan?.firstOrNull()?.date) { "INVALID_ACTION" }
         }
         val items = request.plan ?: computePlan(
-            targetDate, parseBatchItems(request.args),
+            targetDate, parseBatchItems(request.args, app.settings.current().aiDefaultTaskMinutes),
             request.args.optBoolean("afternoon"), request.args.optBoolean("morning")
         ).items
         require(items.isNotEmpty() && items.all { it.title.isNotBlank() && it.minutes in 1..1440 }) { "INVALID_ACTION" }

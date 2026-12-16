@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Build
@@ -28,7 +29,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PasswordVisualTransformation
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.horivya.app.HorivyaApp
 import com.horivya.app.R
@@ -128,7 +129,7 @@ fun AiSettingsScreen(nav: AppNavigator) {
                                 Text(model.displayName.ifBlank { model.name.removePrefix("models/") }, Modifier.padding(start = 8.dp))
                             }
                         }
-                        Button(enabled = hasKey && settings.geminiModel.isNotBlank() && !busy, onClick = { busy = true; scope.launch { when (val result = gateway.test(settings.geminiModel, com.horivya.app.ui.common.savedAppLanguage(context))) { is GeminiResult.Ok -> message = context.getString(R.string.ai_settings_ready); is GeminiResult.Error -> message = result.localized(context) }; busy = false } }, Modifier.padding(16.dp)) { Text(stringResource(R.string.ai_settings_test)) }
+                        Button(enabled = hasKey && settings.geminiModel.isNotBlank() && !busy, onClick = { busy = true; scope.launch { when (val result = gateway.test(settings.geminiModel, com.horivya.app.ui.common.savedAppLanguage(context))) { is GeminiResult.Ok -> message = context.getString(R.string.ai_settings_ready); is GeminiResult.Error -> message = result.localized(context) }; busy = false } }, modifier = Modifier.padding(16.dp)) { Text(stringResource(R.string.ai_settings_test)) }
                         message?.let { Text(it, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
                     }
                 }
@@ -205,7 +206,7 @@ fun AiSettingsScreen(nav: AppNavigator) {
 
 @Composable
 private fun AiCategory(title: Int, summary: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
-    SettingsGroup("") { SettingsItem(stringResource(title), stringResource(summary), icon, onClick = onClick, trailing = { Icon(androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight, null) }) }
+    SettingsGroup("") { SettingsItem(stringResource(title), stringResource(summary), icon, onClick = onClick, trailing = { Icon(KeyboardArrowRight, null) }) }
 }
 
 @Composable
