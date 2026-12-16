@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      HORIVYA_VERSION_CODE: '31'
-      HORIVYA_VERSION_NAME: 0.0.31-alpha
+      HORIVYA_VERSION_CODE: '32'
+      HORIVYA_VERSION_NAME: 0.0.32-alpha
       ALPHA_CERT_SHA256: 86fe97125eed4389b4d93a21596ecf653dc4359dcba5010477a97446d79cf894
     steps:
       - uses: actions/checkout@v7
