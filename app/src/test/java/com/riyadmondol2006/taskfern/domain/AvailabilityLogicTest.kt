@@ -9,6 +9,19 @@ import org.junit.Test
 import java.time.LocalDate
 
 class AvailabilityLogicTest {
+    @Test fun changingOneWorkdayKeepsOtherCommitmentsAndProtectedHours() {
+        val date = LocalDate.of(2026, 1, 5)
+        val work = block(540, 1020, AvailabilityKinds.OCCUPIED).copy(category = "work")
+        val study = block(1080, 1140, AvailabilityKinds.OCCUPIED).copy(category = "study")
+        val sleep = block(0, 420, AvailabilityKinds.PROTECTED)
+        val exception = work.copy(id = 9, date = date, startMinute = 600, endMinute = 1080)
+        val result = AvailabilityLogic.effectiveBlocks(listOf(work, study, sleep, exception), date)
+        assertTrue(exception in result)
+        assertTrue(work !in result)
+        assertTrue(study in result)
+        assertTrue(sleep in result)
+    }
+
     private fun block(start: Int, end: Int, kind: String = AvailabilityKinds.FREE, day: Int = 1) =
         AvailabilityBlockEntity(weekday = day, startMinute = start, endMinute = end, kind = kind)
 

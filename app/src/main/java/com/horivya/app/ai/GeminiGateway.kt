@@ -6,6 +6,9 @@ import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.CoroutineStart
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -94,7 +97,10 @@ interface AiProvider {
         onText: suspend (String) -> Unit): GeminiResult<GeminiTurn>
 }
 
-class GeminiGateway(private val secure: GeminiSecureStore) : AiProvider {
+class GeminiGateway(
+    private val secure: GeminiSecureStore,
+    private val connectionFactory: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }
+) : AiProvider {
     companion object {
         /** TTS, embedding and image models may expose generateContent but cannot hold a chat history. */
         fun isChatCapableModel(value: String): Boolean {
@@ -220,11 +226,15 @@ class GeminiGateway(private val secure: GeminiSecureStore) : AiProvider {
                 .toString()
             val normalized = normalizeModel(model)
             if (!isChatCapableModel(normalized)) return@withContext GeminiResult.Error("INVALID_MODEL")
-            val connection = (URL("https://generativelanguage.googleapis.com/v1beta/$normalized:streamGenerateContent?alt=sse").openConnection() as HttpURLConnection).apply {
+            val connection = connectionFactory(URL("https://generativelanguage.googleapis.com/v1beta/$normalized:streamGenerateContent?alt=sse")).apply {
                 instanceFollowRedirects = false
                 requestMethod = "POST"; connectTimeout = 12_000; readTimeout = 45_000; doOutput = true; setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("x-goog-api-key", apiKey)
                 setRequestProperty("Accept", "text/event-stream")
+            }
+            // Closing the socket interrupts a blocking read when the user cancels or a round times out.
+            val closeOnCancellation = launch(start = CoroutineStart.UNDISPATCHED) {
+                try { awaitCancellation() } finally { connection.disconnect() }
             }
             try {
             connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
@@ -237,7 +247,7 @@ class GeminiGateway(private val secure: GeminiSecureStore) : AiProvider {
                 return@withContext GeminiResult.Error(reason, reason == "QUOTA", code)
             }
             connection.inputStream.bufferedReader(Charsets.UTF_8).use { readGeminiResponse(it, onText) }
-            } finally { connection.disconnect() }
+            } finally { closeOnCancellation.cancel(); connection.disconnect() }
         }.getOrElse { error ->
             if (error is kotlinx.coroutines.CancellationException) throw error
             GeminiResult.Error(when (error) {
@@ -267,23 +277,25 @@ class GeminiGateway(private val secure: GeminiSecureStore) : AiProvider {
         val apiKey = secure.read()?.trim()?.takeIf { it.isNotBlank() } ?: return@withContext GeminiResult.Error("MISSING_KEY")
         runCatching {
             val requestPath = path
-            val c = (URL("https://generativelanguage.googleapis.com$requestPath").openConnection() as HttpURLConnection).apply {
+            val c = connectionFactory(URL("https://generativelanguage.googleapis.com$requestPath")).apply {
                 instanceFollowRedirects = false
                 requestMethod = method; connectTimeout = 12_000; readTimeout = 20_000; setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("x-goog-api-key", apiKey)
                 if (payload != null) { doOutput = true; outputStream.use { it.write(payload.toByteArray()) } }
             }
+            try {
             val stream = if (c.responseCode in 200..299) c.inputStream else c.errorStream
             val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (c.responseCode !in 200..299) {
                 val detail = runCatching { JSONObject(body).optJSONObject("error")?.optString("message") }.getOrNull().orEmpty().take(300)
                 val code = errorCode(c.responseCode, detail)
-                return@withContext GeminiResult.Error(code, code == "QUOTA", c.responseCode, detail)
+                return@withContext GeminiResult.Error(code, code == "QUOTA", c.responseCode)
             }
             GeminiResult.Ok(parse(body))
+            } finally { c.disconnect() }
         }.getOrElse { error ->
             if (error is kotlinx.coroutines.CancellationException) throw error
-            GeminiResult.Error(if (error is java.net.SocketTimeoutException) "TIMEOUT" else "NETWORK", detail = error.message.orEmpty().take(240))
+            GeminiResult.Error(if (error is java.net.SocketTimeoutException) "TIMEOUT" else "NETWORK")
         }
     }
 }

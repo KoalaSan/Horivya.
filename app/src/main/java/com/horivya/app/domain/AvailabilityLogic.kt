@@ -20,7 +20,12 @@ object AvailabilityLogic {
         return when {
             exceptions.any { it.category == "day_off" } ->
                 exceptions + recurring.filterNot { it.category == "work" || it.category == "study" }
-            exceptions.isNotEmpty() -> exceptions
+            exceptions.isNotEmpty() -> exceptions + recurring.filter { regular ->
+                exceptions.none { exception ->
+                    exception.category == regular.category &&
+                        (regular.kind != AvailabilityKinds.PROTECTED || exception.kind == AvailabilityKinds.PROTECTED)
+                }
+            }
             recurring.any { it.category == "day_off" } ->
                 recurring.filterNot { it.category == "work" || it.category == "study" }
             else -> recurring

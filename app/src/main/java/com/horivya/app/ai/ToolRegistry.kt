@@ -105,6 +105,7 @@ internal object ToolRegistry {
     )
     private val byName = groups.values.flatten().associateBy { it.name }
     fun get(name: String) = byName[name]
+    fun all(): List<ToolSpec> = byName.values.toList()
 
     fun relevant(text: String): List<ToolSpec> {
         val query = text.lowercase()

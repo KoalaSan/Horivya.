@@ -63,13 +63,7 @@ import kotlinx.coroutines.launch
 
 private enum class AiSettingsPage { HOME, GEMINI, BEHAVIOR, VOICE, MEMORY, PLANNING, LIMITS, TOOLS, PRIVACY }
 
-private val AI_TOOL_NAMES = listOf(
-    "create_task", "create_tasks", "search_tasks", "complete_task", "move_task", "rename_task", "trash_task",
-    "plan_tasks", "get_day", "get_availability", "find_available_slots", "set_availability_block",
-    "set_recurring_availability_block", "create_routine", "complete_routine", "prepare_focus", "focus_history",
-    "create_shopping_list", "list_items", "check_item", "list_shopping_lists", "shopping_summary", "add_shopping_item",
-    "statistics", "gamification_stats"
-)
+private val AI_TOOL_NAMES = com.horivya.app.ai.ToolRegistry.all().map { it.name }
 
 @Composable
 fun AiSettingsScreen(nav: AppNavigator) {

@@ -7,6 +7,8 @@
 - Keep scheduled activities fixed during AI planning, recompute duration edits through the local planner, validate stale previews and use real commitments in free-slot queries.
 - Preserve mixed-action receipts, include every child operation in confirmation and undo shopping additions alongside planned tasks without overwriting subsequent edits.
 - Reset dictation sessions and listeners on close/retry and handle microphone startup failures.
+- Preserve study and protected blocks when changing a single workday; derive tool permission switches from the actual registry.
+- Close cancelled network streams promptly and test actual request serialization, HTTP error mapping and cancellation using fake HTTP connections.
 - Restore Room schema assets for migration tests; fix the mixed-intent test fixture and add transport, scheduling, idempotency and compound undo regressions.
 
 ## 0.0.40-alpha

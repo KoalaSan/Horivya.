@@ -129,5 +129,21 @@ test key for this QA.
 
 ## Reproducing the demo data
 
+## Gemini repair checkpoint — 2026-12-16
+
+Run `:app:testDebugUnitTest :app:lintDebug :app:verifyOfflineManifestDebug :app:assembleDebug` and
+`:app:connectedDebugAndroidTest`. CI run `49830235546` passed unit tests, lint, build and all 72 Android tests
+for the first repair checkpoint. Later regression additions must pass again before publication.
+
+`GeminiTransportTest` uses fake HTTP connections with a test-only key in the emulator Keystore. It exercises
+request serialization, response parsing, HTTP errors and cancellation without contacting Google.
+`GeminiResponseDecoderTest` covers SSE framing, JSON bodies, signatures, mixed responses and rejected
+incomplete calls. `AiExecutionTest` exercises actual Room writes, availability, duplicate prevention and undo;
+its mixed shopping/study fixture does not test Gemini's natural-language interpretation.
+
+For live validation, use the configured key in the app diagnostics and a new conversation. Never copy a key
+into test sources, logs or CI. A listed model and successful APK installation do not establish that the user's
+project has access or quota. Keep real API results separate from the reproducible fixtures above.
+
 `tools/demo/make_demo_backup.py` writes a backup with fictional tasks, lists and routines dated relative to a day. Import
 it with *Settings → Backup & restore → Choose file → Replace* on a test device. It is never bundled in the app.

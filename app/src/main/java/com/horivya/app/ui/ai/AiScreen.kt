@@ -183,6 +183,10 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                 }
                 when (result) {
                     is GeminiResult.Error -> {
+                        if (settings.aiErrorLogging) {
+                            val code = result.message.takeIf { it.matches(Regex("[A-Z_]{1,32}")) } ?: "UNKNOWN"
+                            android.util.Log.w("HorivyaAI", "code=$code http=${result.httpStatus ?: 0}")
+                        }
                         val visibleError = result.localized(context)
                         pendingError = visibleError
                         liveAnswer = ""
