@@ -26,6 +26,8 @@ class ToolRoutingTest {
             Triple("plan_tasks", "Planifica el mes", "Plan the month"),
             Triple("get_day", "Consulta mi agenda", "Check my calendar"),
             Triple("get_availability", "¿Tengo algún hueco mañana?", "Am I available tomorrow?"),
+            Triple("find_available_slots", "¿Cuándo tengo libre mañana para estudiar una hora?", "When am I free tomorrow for one hour of study?"),
+            Triple("set_availability_block", "Mañana trabajo de diez a seis", "I work tomorrow from ten to six"),
             Triple("availability_summary", "¿Qué horario tengo?", "What is my schedule?"),
             Triple("list_routines", "Muestra mis rutinas", "Show my routines"),
             Triple("create_routine", "Crea una rutina de estudio", "Create a study routine"),
@@ -35,6 +37,7 @@ class ToolRoutingTest {
             Triple("create_shopping_list", "Crea una lista de compras", "Create a shopping list"),
             Triple("check_item", "Marca el pan como comprado", "Mark bread as purchased"),
             Triple("list_items", "¿Qué falta por comprar?", "What groceries remain?"),
+            Triple("shopping_summary", "Enséñame todas mis listas de la compra", "Show me all my shopping lists"),
             Triple("prepare_focus", "Prepara un Pomodoro", "Prepare a focus session"),
             Triple("focus_history", "Consulta mis sesiones de concentración", "Check focus history"),
             Triple("gamification_stats", "¿Cuántos puntos llevo?", "How many points do I have?")

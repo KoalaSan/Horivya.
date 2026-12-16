@@ -48,6 +48,7 @@
     <string name="ai_plan_ready">Preview calculated by the offline planner.</string>
     <string name="ai_routines_read">Routine information read locally.</string>
     <string name="ai_availability_read">Availability information read locally.</string>
+    <string name="ai_availability_saved">Availability updated. The planner will avoid this block.</string>
     <string name="ai_statistics_read">Statistics read locally.</string>
     <string name="ai_action_done">Done.</string>
     <string name="ai_try_lite">Test and use Gemini 3.5 Flash-Lite</string>

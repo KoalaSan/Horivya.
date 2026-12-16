@@ -78,6 +78,8 @@ internal object ToolRegistry {
             ToolSpec("plan_tasks", "Preview the local plan for a day, week or month.", mapOf("days" to "INTEGER","date" to "STRING")),
             ToolSpec("get_day", "Read calendar commitments and tasks for one ISO date.", mapOf("date" to "STRING"), setOf("date")),
             ToolSpec("get_availability", "Read effective local availability blocks for one ISO date.", mapOf("date" to "STRING"), setOf("date")),
+            ToolSpec("find_available_slots", "Find real free slots for a requested duration, excluding work, study and commitments.", mapOf("date" to "STRING", "durationMinutes" to "INTEGER", "afternoon" to "BOOLEAN"), setOf("date", "durationMinutes")),
+            ToolSpec("set_availability_block", "Record a date-specific work, study, free or protected time block. The user must confirm this change.", mapOf("date" to "STRING", "startTime" to "STRING", "endTime" to "STRING", "kind" to "STRING", "category" to "STRING", "label" to "STRING"), setOf("date", "startTime", "endTime", "kind"), true),
             ToolSpec("availability_summary", "Read local availability settings.")
         ),
         "routines" to listOf(
@@ -95,6 +97,7 @@ internal object ToolRegistry {
             ToolSpec("list_items", "Read shopping items and checked status.", mapOf("listId" to "INTEGER"), setOf("listId")),
             ToolSpec("check_item", "Mark an existing shopping item purchased.", mapOf("listId" to "INTEGER","itemId" to "INTEGER"), setOf("listId","itemId"), true),
             ToolSpec("list_shopping_lists", "Read shopping list names and ids."),
+            ToolSpec("shopping_summary", "Read every shopping list and its unchecked items in one local result."),
             ToolSpec("add_shopping_item", "Add a product to a shopping list.", mapOf("listId" to "INTEGER","name" to "STRING","quantity" to "STRING"), setOf("listId","name"), true)
         ),
         "stats" to listOf(ToolSpec("statistics", "Count pending and overdue tasks."), ToolSpec("gamification_stats", "Read verified base and bonus points."))
@@ -107,7 +110,7 @@ internal object ToolRegistry {
         val keywords = mapOf(
             "focus" to listOf("focus","concentr","pomodoro"),
             "shopping" to listOf("compr", "supermerc", "leche", "pan ", "shop", "grocer", "milk", "bread"),
-            "planning" to listOf("plan", "organiz", "horario", "hueco","agenda","calendar","compromiso", "libre", "availab", "free time", "schedule"),
+            "planning" to listOf("plan", "organiz", "horario", "hueco","agenda","calendar","compromiso", "libre", "availab", "free time", "schedule", "trabaj", "work", "estudi", "study"),
             "routines" to listOf("rutin", "routin", "habit"),
             "stats" to listOf("punto", "racha", "estad", "progreso", "point", "streak", "stat", "progress"),
             "tasks" to listOf("tarea", "task", "pendiente", "cumple", "birthday", "cita", "appoint", "priori", "duraci", "duration", "deber", "homework", "estudi", "study", "examen", "exam")

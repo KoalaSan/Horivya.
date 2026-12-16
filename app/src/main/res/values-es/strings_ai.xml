@@ -48,6 +48,7 @@
     <string name="ai_plan_ready">Vista previa calculada por el planificador offline.</string>
     <string name="ai_routines_read">Información de rutinas consultada localmente.</string>
     <string name="ai_availability_read">Disponibilidad consultada localmente.</string>
+    <string name="ai_availability_saved">Disponibilidad actualizada. El planificador evitará este bloque.</string>
     <string name="ai_statistics_read">Estadísticas consultadas localmente.</string>
     <string name="ai_action_done">Listo.</string>
     <string name="ai_try_lite">Probar y usar Gemini 3.5 Flash-Lite</string>

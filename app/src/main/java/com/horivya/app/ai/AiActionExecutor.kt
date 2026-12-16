@@ -1,10 +1,13 @@
 package com.horivya.app.ai
 
 import com.horivya.app.AppContainer
+import com.horivya.app.data.db.AvailabilityBlockEntity
 import com.horivya.app.data.db.TaskEntity
 import com.horivya.app.data.repo.ItemInput
 import com.horivya.app.data.repo.TaskDraft
 import com.horivya.app.domain.LocalPlanningGateway
+import com.horivya.app.domain.AvailabilityKinds
+import com.horivya.app.domain.AvailabilityLogic
 import com.horivya.app.domain.OfflinePlanner
 import com.horivya.app.domain.PlanningHorizon
 import com.horivya.app.domain.PlanningTask
@@ -155,8 +158,39 @@ class AiActionExecutor(private val app: AppContainer) {
                 val date = AiDateParser.parse(request.args.getString("date"))
                 val blocks = com.horivya.app.domain.AvailabilityLogic.dayBlocks(app.availability.allBlocks(), date)
                 AiActionResult(org.json.JSONArray(blocks.take(25).map {
-                    org.json.JSONObject().put("kind", it.kind).put("startMinute", it.startMinute).put("endMinute", it.endMinute)
+                    org.json.JSONObject().put("kind", it.kind).put("category", it.category).put("label", it.label)
+                        .put("startMinute", it.startMinute).put("endMinute", it.endMinute)
                 }).toString())
+            }
+            "find_available_slots" -> {
+                val date = AiDateParser.parse(request.args.getString("date"))
+                val duration = request.args.getInt("durationMinutes").also { require(it in 5..1440) }
+                val earliest = if (request.args.optBoolean("afternoon")) RequestedSchedule.AFTERNOON_START_MINUTE else 0
+                val slots = AvailabilityLogic.planningAvailability(
+                    AvailabilityLogic.dayBlocks(app.availability.allBlocks(), date)
+                ).filter { it.start >= earliest && it.end - it.start >= duration }
+                AiActionResult(org.json.JSONArray(slots.take(20).map {
+                    org.json.JSONObject().put("date", date.toString())
+                        .put("startMinute", it.start).put("endMinute", it.start + duration)
+                }).toString())
+            }
+            "set_availability_block" -> {
+                val date = AiDateParser.parse(request.args.getString("date"))
+                val start = AiDateParser.parseTime(request.args.getString("startTime"))
+                val end = AiDateParser.parseTime(request.args.getString("endTime"))
+                require(end.isAfter(start))
+                val kind = request.args.getString("kind").lowercase(Locale.ROOT).also {
+                    require(it in setOf(AvailabilityKinds.OCCUPIED, AvailabilityKinds.FREE, AvailabilityKinds.FLEXIBLE, AvailabilityKinds.PROTECTED))
+                }
+                val category = request.args.optString("category", "other").lowercase(Locale.ROOT)
+                require(category in setOf("work", "study", "other", "day_off"))
+                val block = AvailabilityBlockEntity(
+                    date = date, weekday = date.dayOfWeek.value,
+                    startMinute = start.hour * 60 + start.minute, endMinute = end.hour * 60 + end.minute,
+                    kind = kind, category = category, label = request.args.optString("label").trim().take(120)
+                )
+                val id = app.availability.add(block)
+                AiActionResult("AVAILABILITY_BLOCK_SET:$id:$date:$start:$end") { app.availability.delete(id) }
             }
             "search_tasks" -> {
                 val matches = app.tasks.search(request.args.getString("query")).first().take(8)
@@ -165,6 +199,13 @@ class AiActionExecutor(private val app: AppContainer) {
             }
             "list_shopping_lists" -> AiActionResult(org.json.JSONArray(app.shopping.getLists().take(20).map {
                 org.json.JSONObject().put("id", it.id).put("name", it.name.take(100))
+            }).toString())
+            "shopping_summary" -> AiActionResult(org.json.JSONArray(app.shopping.getLists().take(20).map { list ->
+                org.json.JSONObject().put("id", list.id).put("name", list.name.take(100)).put("items", org.json.JSONArray(
+                    app.shopping.getItems(list.id).filterNot { it.checked }.take(50).map { item ->
+                        org.json.JSONObject().put("id", item.id).put("name", item.name.take(100)).put("quantity", item.quantity)
+                    }
+                ))
             }).toString())
             "move_task" -> {
                 val old = task()
