@@ -26,6 +26,7 @@
     <string name="ai_input_hint">Escribe a Horivya AI…</string>
     <string name="ai_voice">Usar voz</string>
     <string name="ai_voice_auto_send">Enviar automáticamente la voz reconocida</string>
+    <string name="ai_voice_auto_read">Leer automáticamente las respuestas de Horivya</string>
     <string name="ai_voice_read">Leer respuesta en voz alta</string>
     <string name="ai_voice_stop">Detener lectura</string>
     <string name="ai_send">Enviar</string>
@@ -72,5 +73,6 @@
     <string name="ai_plan_nothing_new">Ya existían; no he creado duplicados.</string>
     <string name="ai_voice_listening">Escuchando…</string>
     <string name="ai_voice_no_result">No he entendido lo que has dicho.</string>
+    <string name="ai_voice_retry">Intentar de nuevo</string>
     <string name="ai_voice_send">Enviar</string>
 </resources>

@@ -86,6 +86,7 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
     var focusTask by remember { mutableStateOf<Long?>(null) }
     var undoAction by remember { mutableStateOf<(suspend () -> Unit)?>(null) }
     var autoSendVoice by rememberSaveable { mutableStateOf(false) }
+    var autoReadAloud by rememberSaveable { mutableStateOf(false) }
     var voiceInputOpen by remember { mutableStateOf(false) }
     var speakingId by remember { mutableStateOf<Long?>(null) }
     val tts = remember { TextToSpeech(context) { status -> if (status == TextToSpeech.ERROR) speakingId = null } }
@@ -154,6 +155,10 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                         if (isGenericActionAcknowledgement(liveAnswer)) {
                             latestActionReceipt?.takeIf { it.isNotBlank() }?.let { liveAnswer = it }
                         }
+                        if (autoReadAloud && liveAnswer.isNotBlank()) {
+                            tts.language = java.util.Locale.forLanguageTag(savedAppLanguage(context))
+                            tts.speak(liveAnswer, TextToSpeech.QUEUE_FLUSH, null, "horivya-auto-${turnId}")
+                        }
                         if (liveAnswer.isNotBlank()) repo.addMessage(id, "model", liveAnswer)
                     }
                 }
@@ -174,6 +179,9 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
     }
 
     val preferences by app.container.settings.settings.collectAsState(initial = null)
+    LaunchedEffect(preferences?.aiReadAloud) {
+        preferences?.let { autoReadAloud = it.aiReadAloud }
+    }
     val mode = com.horivya.app.ai.AiMode.entries.firstOrNull { it.name == preferences?.aiMode } ?: com.horivya.app.ai.AiMode.BALANCED
     var showOptions by remember { mutableStateOf(false) }
     var diagnostic by remember { mutableStateOf("") }
@@ -272,6 +280,13 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 androidx.compose.material3.Switch(checked = autoSendVoice, onCheckedChange = { autoSendVoice = it })
                 Text(stringResource(R.string.ai_voice_auto_send), modifier = Modifier.padding(top = 12.dp))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.Switch(checked = autoReadAloud, onCheckedChange = {
+                    autoReadAloud = it
+                    scope.launch { app.container.settings.setAiReadAloud(it) }
+                })
+                Text(stringResource(R.string.ai_voice_auto_read), modifier = Modifier.padding(top = 12.dp))
             }
         }
     }

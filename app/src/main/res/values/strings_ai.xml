@@ -26,6 +26,7 @@
     <string name="ai_input_hint">Write to Horivya AI…</string>
     <string name="ai_voice">Use voice</string>
     <string name="ai_voice_auto_send">Send recognized voice automatically</string>
+    <string name="ai_voice_auto_read">Read Horivya responses aloud automatically</string>
     <string name="ai_voice_read">Read answer aloud</string>
     <string name="ai_voice_stop">Stop reading</string>
     <string name="ai_send">Send</string>
@@ -72,5 +73,6 @@
     <string name="ai_plan_nothing_new">They already existed; I did not create duplicates.</string>
     <string name="ai_voice_listening">Listening…</string>
     <string name="ai_voice_no_result">Nothing was heard.</string>
+    <string name="ai_voice_retry">Try again</string>
     <string name="ai_voice_send">Send</string>
 </resources>
