@@ -25,7 +25,7 @@ class GeminiGatewayTest {
     @Test fun validCandidateWithoutTextIsNotClassifiedAsTransportFailure() {
         val turn = GeminiTurn(
             functionCalls = emptyList(),
-            modelParts = org.json.JSONArray().put(org.json.JSONObject().put("thought", true)),
+            modelParts = org.json.JSONArray(),
             finishReason = "STOP",
             candidateCount = 1,
         )
