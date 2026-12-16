@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.35-alpha
+
+- Stabilized temporal expressions such as “esta tarde” and spoken time ranges.
+- Prevented equivalent scheduled tasks from being created again.
+- Added protocol and instrumentation coverage for mixed study/shopping requests.
+
 ## 0.0.34-alpha
 
 - Improved mixed-intent coverage for study, errands and shopping requests, including dictation errors.
