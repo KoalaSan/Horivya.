@@ -215,7 +215,7 @@ fun AiSettingsScreen(nav: AppNavigator) {
                         Button(enabled = !busy, onClick = {
                             busy = true
                             scope.launch {
-                                val preview = LocalPlanningGateway().preview(app.planningRequest(LocalDate.now(), PlanningHorizon.DAY))
+                                val preview = LocalPlanningGateway().preview(app.container.planningRequest(LocalDate.now(), PlanningHorizon.DAY))
                                 message = context.getString(R.string.ai_diag_planning_ok, preview.capacityMinutes, preview.unplanned.size)
                                 busy = false
                             }
