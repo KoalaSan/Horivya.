@@ -265,11 +265,11 @@ class SettingsRepository(private val context: Context) {
     suspend fun setAiSendMemory(value: Boolean) = context.dataStore.edit { it[Keys.aiSendMemory] = value }
     suspend fun setAiErrorLogging(value: Boolean) = context.dataStore.edit { it[Keys.aiErrorLogging] = value }
     suspend fun resetAiUsage() = context.dataStore.edit { it[Keys.aiReportedTokens] = 0L; it[Keys.aiCompletedCalls] = 0L }
-    suspend fun resetAiSettings() = context.dataStore.edit {
-        remove(Keys.aiPersonality); remove(Keys.aiResponseStyle); remove(Keys.aiResponseLength); remove(Keys.aiCustomInstructions)
-        remove(Keys.aiMemoryEnabled); remove(Keys.aiContextTurns); remove(Keys.aiAutonomy); remove(Keys.aiConfirmActions); remove(Keys.aiAutoSendVoice)
-        remove(Keys.aiDefaultTaskMinutes); remove(Keys.aiBreakMinutes); remove(Keys.aiAutoReplan); remove(Keys.aiProtectedStart)
-        remove(Keys.aiProtectedEnd); remove(Keys.aiRequestLimit); remove(Keys.aiTokenLimit); remove(Keys.aiDisabledTools)
-        remove(Keys.aiSendMemory); remove(Keys.aiErrorLogging)
+    suspend fun resetAiSettings() = context.dataStore.edit { preferences ->
+        preferences.remove(Keys.aiPersonality); preferences.remove(Keys.aiResponseStyle); preferences.remove(Keys.aiResponseLength); preferences.remove(Keys.aiCustomInstructions)
+        preferences.remove(Keys.aiMemoryEnabled); preferences.remove(Keys.aiContextTurns); preferences.remove(Keys.aiAutonomy); preferences.remove(Keys.aiConfirmActions); preferences.remove(Keys.aiAutoSendVoice)
+        preferences.remove(Keys.aiDefaultTaskMinutes); preferences.remove(Keys.aiBreakMinutes); preferences.remove(Keys.aiAutoReplan); preferences.remove(Keys.aiProtectedStart)
+        preferences.remove(Keys.aiProtectedEnd); preferences.remove(Keys.aiRequestLimit); preferences.remove(Keys.aiTokenLimit); preferences.remove(Keys.aiDisabledTools)
+        preferences.remove(Keys.aiSendMemory); preferences.remove(Keys.aiErrorLogging)
     }
 }

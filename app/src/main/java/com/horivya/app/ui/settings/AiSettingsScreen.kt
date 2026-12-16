@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Build
@@ -206,7 +205,7 @@ fun AiSettingsScreen(nav: AppNavigator) {
 
 @Composable
 private fun AiCategory(title: Int, summary: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
-    SettingsGroup("") { SettingsItem(stringResource(title), stringResource(summary), icon, onClick = onClick, trailing = { Icon(KeyboardArrowRight, null) }) }
+    SettingsGroup("") { SettingsItem(stringResource(title), stringResource(summary), icon, onClick = onClick, trailing = { Icon(androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight, null) }) }
 }
 
 @Composable
