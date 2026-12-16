@@ -3,8 +3,26 @@ package com.horivya.app.ai
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
+import kotlinx.coroutines.runBlocking
 
 class GeminiResponseDecoderTest {
+    @Test fun multilineSseAndJsonBodyDecodeTheSameResponse() = runBlocking {
+        val json = """{"candidates":[{"content":{"parts":[{"text":"Respuesta real"}]},"finishReason":"STOP"}]}"""
+        val sse = "event: message\ndata: {\ndata: \"candidates\": [{\"content\":{\"parts\":[{\"text\":\"Respuesta real\"}]},\"finishReason\":\"STOP\"}]}\n\n"
+        val received = mutableListOf<String>()
+        val stream = readGeminiResponse(sse.reader().buffered()) { received += it }
+        val plain = readGeminiResponse(json.reader().buffered()) {}
+        assertEquals("Respuesta real", (stream as GeminiResult.Ok).value.text)
+        assertEquals("Respuesta real", (plain as GeminiResult.Ok).value.text)
+        assertEquals(listOf("Respuesta real"), received)
+    }
+
+    @Test fun sseFlushesLastEventWithoutTrailingNewline() = runBlocking {
+        val raw = "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"fin\"}]}}]}"
+        val result = readGeminiResponse(raw.reader().buffered()) {}
+        assertEquals("fin", (result as GeminiResult.Ok).value.text)
+    }
+
     @Test fun toolOnlyResponsePreservesSignatureAndCallId() {
         val decoder = GeminiResponseDecoder()
         decoder.accept(JSONObject("""{"candidates":[{"index":0,"content":{"parts":[{"thoughtSignature":"opaque","functionCall":{"name":"get_day","id":"call-1","args":{"date":"2026-12-17"}}}]},"finishReason":"STOP"}]}"""))

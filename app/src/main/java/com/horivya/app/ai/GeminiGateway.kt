@@ -224,6 +224,7 @@ class GeminiGateway(private val secure: GeminiSecureStore) : AiProvider {
                 instanceFollowRedirects = false
                 requestMethod = "POST"; connectTimeout = 12_000; readTimeout = 45_000; doOutput = true; setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("x-goog-api-key", apiKey)
+                setRequestProperty("Accept", "text/event-stream")
             }
             try {
             connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
@@ -235,26 +236,17 @@ class GeminiGateway(private val secure: GeminiSecureStore) : AiProvider {
                 val reason = errorCode(code, detail)
                 return@withContext GeminiResult.Error(reason, reason == "QUOTA", code)
             }
-            val decoder = GeminiResponseDecoder()
-            var size = 0
-            connection.inputStream.bufferedReader().use { reader ->
-                while (true) {
-                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                    val line = reader.readLine() ?: break
-                    val raw = line.removePrefix("data:").trim()
-                    if (raw.isBlank() || raw == "[DONE]") continue
-                    if (!line.startsWith("data:")) continue
-                    size += raw.length
-                    if (size > 524288) return@withContext GeminiResult.Error("REQUEST")
-                    val delta = decoder.accept(JSONObject(raw))
-                    if (delta.isNotEmpty()) onText(delta)
-                }
-            }
-            decoder.result()
+            connection.inputStream.bufferedReader(Charsets.UTF_8).use { readGeminiResponse(it, onText) }
             } finally { connection.disconnect() }
         }.getOrElse { error ->
             if (error is kotlinx.coroutines.CancellationException) throw error
-            GeminiResult.Error(if (error is java.net.SocketTimeoutException) "TIMEOUT" else "NETWORK")
+            GeminiResult.Error(when (error) {
+                is java.net.SocketTimeoutException -> "TIMEOUT"
+                is org.json.JSONException -> "PROTOCOL"
+                is java.net.UnknownHostException -> "OFFLINE"
+                is javax.net.ssl.SSLException -> "TLS"
+                else -> "NETWORK"
+            })
         }
     }
 
@@ -314,6 +306,9 @@ fun GeminiResult.Error.localized(context: Context): String = context.getString(w
     "FUNCTION_CALL" -> R.string.ai_function_call_unavailable
     "EMPTY_TEXT" -> R.string.ai_empty_text
     "INCOMPLETE" -> R.string.ai_incomplete_response
+    "PROTOCOL" -> R.string.ai_protocol_error
+    "OFFLINE" -> R.string.ai_network_unavailable
+    "TLS" -> R.string.ai_tls_error
     "EMPTY" -> R.string.ai_empty_response
     else -> R.string.ai_connection_error
 })
