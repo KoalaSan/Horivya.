@@ -34,4 +34,11 @@ class RequestedScheduleTest {
         assertFalse(check("on Thursday at six", "2026-12-16", "18:00"))
         assertTrue(check("day after tomorrow at six", "2026-12-17", "06:00"))
     }
+
+    @Test fun currentAfternoonIsTodayAndSpokenRangesNeedBothTimes() {
+        assertTrue(RequestedSchedule.checkBatch("Esta tarde tengo que estudiar", today, today))
+        assertTrue(RequestedSchedule.hasExplicitTime("Mañana tengo entrenamiento de cinco a seis"))
+        assertFalse(check("Mañana tengo entrenamiento de cinco a seis", "2026-12-16", "17:00"))
+        assertTrue(check("Mañana tengo entrenamiento de cinco a seis", "2026-12-16", "17:00", "18:00"))
+    }
 }

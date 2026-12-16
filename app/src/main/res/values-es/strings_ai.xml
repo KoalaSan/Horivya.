@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ai_mixed_shopping_preview">También añadir %1$s a tu lista de compra.</string>
+    <string name="ai_task_already_exists">Esa actividad ya existe; no he creado un duplicado.</string>
     <string name="nav_ai">Horivya AI</string>
     <string name="nav_more">Más</string>
     <string name="more_title">Todo lo demás en Horivya</string>

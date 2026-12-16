@@ -291,6 +291,14 @@ class AiActionExecutor(private val app: AppContainer) {
                     optionalText("dueDate"), optionalText("startTime"), optionalText("endTime"),
                     if (request.args.isNull("estimatedMinutes")) null else request.args.getInt("estimatedMinutes")
                 )
+                val equivalent = app.tasks.search(title).first().firstOrNull { row ->
+                    val task = row.task
+                    task.deletedAt == null && task.title.trim().equals(title, ignoreCase = true) &&
+                        task.dueDate == schedule.date && task.dueTime == schedule.start
+                }
+                if (equivalent != null) {
+                    return AiActionResult("TASK_ALREADY_EXISTS:${equivalent.task.id}:${equivalent.task.title}:${equivalent.task.dueDate ?: ""}:${equivalent.task.dueTime ?: ""}")
+                }
                 val priority = request.args.optInt("priority", 0).also { require(it in 0..3) }
                 val reminder = if (request.args.has("reminderMinutesBefore")) request.args.getInt("reminderMinutesBefore").also {
                     require(it in 0..10080 && schedule.date != null && schedule.start != null)
@@ -446,7 +454,7 @@ class AiActionExecutor(private val app: AppContainer) {
             val itemDate = item.date ?: targetDate
             val already = !item.duplicate && app.tasks.search(item.title).first().any { row ->
                 val task = row.task
-                task.deletedAt == null && !task.isCompleted && task.dueDate == itemDate &&
+                    task.deletedAt == null && task.dueDate == itemDate &&
                     task.title.trim().equals(item.title.trim(), ignoreCase = true)
             }
             if (item.duplicate || already) {

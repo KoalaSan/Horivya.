@@ -79,4 +79,20 @@ class AiExecutionTest {
         val unexpected = JSONObject().put("title", "Should not exist").put("admin", true)
         assertTrue(executor.execute(AiActionRequest("create_task", unexpected)).isFailure)
     }
+
+    @Test fun repeatingTheSameScheduledTaskDoesNotCreateAnotherRow() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<HorivyaApp>().container
+        val executor = AiActionExecutor(app)
+        val args = JSONObject().put("title", "Entrenamiento estable")
+            .put("dueDate", "2026-12-17").put("startTime", "17:00").put("endTime", "18:00")
+        val first = executor.execute(AiActionRequest("create_task", args)).getOrThrow()
+        val id = first.message.split(':').getOrNull(1)?.toLongOrNull() ?: error("missing id")
+        try {
+            val second = executor.execute(AiActionRequest("create_task", args)).getOrThrow()
+            assertTrue(second.message.startsWith("TASK_ALREADY_EXISTS:"))
+            assertEquals(1, app.tasks.search("Entrenamiento estable").first().size)
+        } finally {
+            app.tasks.deleteForever(listOf(id))
+        }
+    }
 }

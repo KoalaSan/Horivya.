@@ -380,6 +380,7 @@ private fun humanResult(context: android.content.Context, result: String): Strin
     result.startsWith("TASKS_CREATED") -> planReceipt(context, result)
     result.startsWith("TASK_CREATED") -> result.split(':').getOrNull(2)?.takeIf { it.isNotBlank() }
         ?.let { context.getString(R.string.ai_task_created, it) } ?: context.getString(R.string.ai_action_done)
+    result.startsWith("TASK_ALREADY_EXISTS") -> context.getString(R.string.ai_task_already_exists)
     result.startsWith("TASK_COMPLETED") -> context.getString(R.string.ai_task_completed)
     result.startsWith("SHOPPING_ADDED") -> context.getString(R.string.ai_shopping_added)
     result.startsWith("AVAILABILITY_BLOCK_SET") -> context.getString(R.string.ai_availability_saved)

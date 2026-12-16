@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ai_mixed_shopping_preview">Also add %1$s to your shopping list.</string>
+    <string name="ai_task_already_exists">That activity already exists; I did not create a duplicate.</string>
     <string name="nav_ai">Horivya AI</string>
     <string name="nav_more">More</string>
     <string name="more_title">Everything else in Horivya</string>

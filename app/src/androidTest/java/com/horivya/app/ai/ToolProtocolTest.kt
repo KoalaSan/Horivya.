@@ -90,4 +90,27 @@ class ToolProtocolTest {
         // Clock times invented by the model never reach the plan.
         assertFalse(tasks.getJSONObject(0).has("startTime"))
     }
+
+    @Test fun mixedStudyAndShoppingWritesShareOneConfirmation() = runBlocking {
+        val tomorrow = LocalDate.now().plusDays(1).toString()
+        val study = GeminiFunctionCall("create_tasks", JSONObject()
+            .put("date", tomorrow).put("afternoon", true)
+            .put("tasks", JSONArray().put(JSONObject().put("title", "Matemáticas").put("estimatedMinutes", 45))), null)
+        val shopping = GeminiFunctionCall("add_shopping_item", JSONObject()
+            .put("listId", 1).put("name", "aguacate"), null)
+        var confirmations = 0
+        var confirmed: AiActionRequest? = null
+        val result = AiOrchestrator(Fixture { wire ->
+            if (wire.isEmpty()) GeminiTurn(listOf(study, shopping), JSONArray(), 12) else GeminiTurn(emptyList(), JSONArray(), 8)
+        }).run(
+            "model", "es", emptyList(),
+            "Esta tarde estudiar matemáticas y además ir de compras por aguacate", AiMode.BALANCED,
+            {}, {}, { request -> confirmations++; confirmed = request; request },
+            { AiActionResult("mixed-ok") }
+        )
+        assertTrue(result is GeminiResult.Ok)
+        assertEquals(1, confirmations)
+        assertEquals("compound_actions", confirmed?.name)
+        assertEquals(2, confirmed?.children?.size)
+    }
 }
