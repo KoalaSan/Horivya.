@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.horivya.app.R
+import kotlinx.coroutines.delay
 
 private enum class VoiceState { LISTENING, PROCESSING, EDITING, ERROR }
 
@@ -104,8 +105,9 @@ fun VoiceInputOverlay(
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1800L)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1200L)
-            putExtra(RecognizerIntent.EXTRA_MAX_SPEECH_INPUT_LENGTH_MILLIS, timeoutSeconds.coerceIn(15, 180) * 1000L)
         })
+        delay(timeoutSeconds.coerceIn(15, 180) * 1000L)
+        if (state == VoiceState.LISTENING || state == VoiceState.PROCESSING) recognizer.stopListening()
     }
     if (!visible) return
     Dialog(onDismissRequest = onDismiss) {
