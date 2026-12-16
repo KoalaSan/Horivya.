@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.38-alpha
+
+- Added an automated coverage assertion for the combined shopping and study request: list lookup, product additions and scheduled tasks remain available together.
+
 ## 0.0.37-alpha
 
 - Preserved valid Gemini candidates, mixed text/function calls, finish reasons and prompt feedback instead of treating missing visible text as a transport failure.

@@ -26,4 +26,15 @@ class AiIntentClassifierTest {
         assertTrue(AiIntentClassifier.Kind.SHOPPING in result.kinds)
         assertTrue(AiIntentClassifier.Kind.REMINDER in result.kinds)
     }
+
+    @Test fun `mandatory five needs keep shopping and study coverage`() {
+        val text = "Mañana tengo que comprar aguacate, queso y pan y tengo que estudiar inglés y matemáticas"
+        val result = AiIntentClassifier.analyze(text)
+        assertTrue(AiIntentClassifier.Kind.SHOPPING in result.kinds)
+        assertTrue(AiIntentClassifier.Kind.STUDY in result.kinds)
+        val tools = ToolRegistry.relevant(text).map { it.name }.toSet()
+        assertTrue("create_tasks" in tools)
+        assertTrue("list_shopping_lists" in tools)
+        assertTrue("add_shopping_item" in tools)
+    }
 }
