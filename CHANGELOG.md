@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.40-alpha
+
+- Persisted Gemini connection and generation errors in the conversation history so a failed request never silently disappears when the screen returns to idle.
+
 ## 0.0.39-alpha
 
 - Persisted onboarding theme and accent selections immediately so locale or activity recreation cannot restore older appearance settings.

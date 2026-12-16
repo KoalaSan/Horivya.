@@ -161,7 +161,18 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                         outputLimit = (mode.outputLimit * settings.aiResponseLength.coerceIn(1, 3) / 2).coerceIn(256, 4096))
                 }
                 when (result) {
-                    is GeminiResult.Error -> { pendingError = result.localized(context); liveAnswer = "" }
+                    is GeminiResult.Error -> {
+                        val visibleError = result.localized(context)
+                        pendingError = visibleError
+                        liveAnswer = ""
+                        // Keep failures in the conversation. A transient Compose state alone
+                        // disappears when the screen is recreated or the conversation reorders.
+                        try {
+                            repo.addMessage(id, "model", visibleError, status = "error")
+                        } catch (_: Exception) {
+                            // Keep the original Gemini error visible even if persistence fails.
+                        }
+                    }
                     is GeminiResult.Ok -> {
                         if (isGenericActionAcknowledgement(liveAnswer)) {
                             latestActionReceipt?.takeIf { it.isNotBlank() }?.let { liveAnswer = it }
@@ -179,11 +190,23 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                     }
                 }
             } catch (error: kotlinx.coroutines.TimeoutCancellationException) {
-                pendingError = context.getString(R.string.ai_connection_error)
+                val visibleError = context.getString(R.string.ai_connection_error)
+                pendingError = visibleError
+                try {
+                    repo.addMessage(id, "model", visibleError, status = "error")
+                } catch (_: Exception) {
+                    // Keep the original connection error visible even if persistence fails.
+                }
             } catch (error: kotlinx.coroutines.CancellationException) {
                 throw error
             } catch (error: Exception) {
-                pendingError = context.getString(R.string.ai_operation_failed)
+                val visibleError = context.getString(R.string.ai_operation_failed)
+                pendingError = visibleError
+                try {
+                    repo.addMessage(id, "model", visibleError, status = "error")
+                } catch (_: Exception) {
+                    // Keep the original operation error visible even if persistence fails.
+                }
             } finally {
                 streaming = false
                 liveAnswer = ""
