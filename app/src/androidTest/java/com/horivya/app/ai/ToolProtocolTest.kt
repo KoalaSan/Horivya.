@@ -92,9 +92,9 @@ class ToolProtocolTest {
     }
 
     @Test fun mixedStudyAndShoppingWritesShareOneConfirmation() = runBlocking {
-        val tomorrow = LocalDate.now().plusDays(1).toString()
+        val today = LocalDate.now().toString()
         val study = GeminiFunctionCall("create_tasks", JSONObject()
-            .put("date", tomorrow).put("afternoon", true)
+            .put("date", today).put("afternoon", true)
             .put("tasks", JSONArray().put(JSONObject().put("title", "Matemáticas").put("estimatedMinutes", 45))), null)
         val shopping = GeminiFunctionCall("add_shopping_item", JSONObject()
             .put("listId", 1).put("name", "aguacate"), null)

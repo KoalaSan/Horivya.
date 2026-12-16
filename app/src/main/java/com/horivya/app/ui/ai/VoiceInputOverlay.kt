@@ -53,6 +53,8 @@ fun VoiceInputOverlay(
     onDismiss: () -> Unit,
     onResult: (String) -> Unit
 ) {
+    // Leaving the overlay disposes this session, including its text and listener.
+    if (!visible) return
     val context = LocalContext.current
     var state by remember { mutableStateOf(VoiceState.LISTENING) }
     var text by remember { mutableStateOf("") }
@@ -60,7 +62,7 @@ fun VoiceInputOverlay(
     var errorCode by remember { mutableIntStateOf(0) }
     var retry by remember { mutableIntStateOf(0) }
     var finalResult by remember { mutableStateOf(false) }
-    val recognizer = remember(context, preferOffline) {
+    val recognizer = remember(context, preferOffline, retry) {
         runCatching {
             if (preferOffline && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
                 SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
@@ -69,32 +71,35 @@ fun VoiceInputOverlay(
             } else null
         }.getOrNull()
     }
-    DisposableEffect(recognizer) { onDispose { recognizer?.cancel(); recognizer?.destroy() } }
+    var sessionActive by remember(recognizer) { mutableStateOf(true) }
+    DisposableEffect(recognizer) { onDispose { sessionActive = false; recognizer?.cancel(); recognizer?.destroy() } }
 
     LaunchedEffect(visible, retry, recognizer, languageTag, timeoutSeconds) {
         if (!visible) { recognizer?.cancel(); return@LaunchedEffect }
         if (recognizer == null) { state = VoiceState.ERROR; errorCode = 0; return@LaunchedEffect }
         state = VoiceState.LISTENING; errorCode = 0; audioLevel = 0f; finalResult = false
-        recognizer.cancel()
         recognizer.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle) { state = VoiceState.LISTENING }
             override fun onBeginningOfSpeech() { state = VoiceState.LISTENING }
             override fun onRmsChanged(rmsdB: Float) { audioLevel = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f) }
             override fun onBufferReceived(buffer: ByteArray) {}
             override fun onEndOfSpeech() { state = VoiceState.PROCESSING }
-            override fun onError(error: Int) { errorCode = error; state = VoiceState.ERROR; audioLevel = 0f }
+            override fun onError(error: Int) { if (sessionActive) { errorCode = error; state = VoiceState.ERROR; audioLevel = 0f } }
             override fun onResults(results: Bundle) {
+                if (!sessionActive || finalResult) return
                 val finalText = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
                 if (finalText.isBlank()) { errorCode = SpeechRecognizer.ERROR_NO_MATCH; state = VoiceState.ERROR }
                 else { text = finalText; finalResult = true; state = VoiceState.EDITING; if (autoSend) onResult(finalText) }
             }
             override fun onPartialResults(partialResults: Bundle) {
+                if (!sessionActive) return
                 val partial = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
                 if (partial.isNotBlank() && !finalResult) text = partial
             }
             override fun onEvent(eventType: Int, params: Bundle) {}
         })
         val language = java.util.Locale.forLanguageTag(languageTag).toLanguageTag()
+        try {
         recognizer.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
@@ -106,10 +111,16 @@ fun VoiceInputOverlay(
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1200L)
         })
+        } catch (_: SecurityException) {
+            errorCode = SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS; state = VoiceState.ERROR
+            return@LaunchedEffect
+        } catch (_: Exception) {
+            errorCode = SpeechRecognizer.ERROR_CLIENT; state = VoiceState.ERROR
+            return@LaunchedEffect
+        }
         delay(timeoutSeconds.coerceIn(15, 180) * 1000L)
         if (state == VoiceState.LISTENING || state == VoiceState.PROCESSING) recognizer.stopListening()
     }
-    if (!visible) return
     Dialog(onDismissRequest = onDismiss) {
         Card(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
             Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {

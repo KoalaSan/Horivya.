@@ -24,15 +24,15 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
         maxRounds: Int = 5,
         outputLimit: Int = mode.outputLimit
     ): GeminiResult<Unit> {
-        val recentText = history.takeLast(3).filter { it.role == "user" }.joinToString(" ") { it.text }
         val intentAnalysis = AiIntentClassifier.analyze(userText)
-        val selected = ToolRegistry.relevant("$userText $recentText").filterNot { it.name in blockedTools }
+        val selected = ToolRegistry.relevant(userText).filterNot { it.name in blockedTools }
         val declarations = JSONArray(selected.map { it.declaration() })
         val allowed = selected.associateBy { it.name }
         val protocol = mutableListOf<JSONObject>()
         val seen = mutableSetOf<String>()
         val explicitTime = RequestedSchedule.hasExplicitTime(userText)
-        repeat(maxRounds.coerceIn(1, 8)) { round ->
+        val roundLimit = maxRounds.coerceIn(1, 8)
+        repeat(roundLimit) { round ->
             val response = withTimeout(60_000) {
                 gateway.chat(model, language, history, protocol, declarations, outputLimit,
                     systemContext + intentAnalysis.systemHint(language), onText)
@@ -41,7 +41,7 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
             val turn = (response as GeminiResult.Ok).value
             onUsage(turn.tokens)
             if (turn.functionCalls.isEmpty()) return GeminiResult.Ok(Unit)
-            if (round == 4 || turn.functionCalls.size > 6) return GeminiResult.Error("TOOL_LIMIT")
+            if (round == roundLimit - 1 || turn.functionCalls.size > 12) return GeminiResult.Error("TOOL_LIMIT")
 
             // Validate every call before anything runs; drop clock times the user never stated
             // so the local planner (not the model) assigns them.

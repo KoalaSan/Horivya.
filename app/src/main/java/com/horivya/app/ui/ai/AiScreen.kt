@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -94,7 +95,19 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
     var speakingId by remember { mutableStateOf<Long?>(null) }
     val tts = remember { TextToSpeech(context) { status -> if (status == TextToSpeech.ERROR) speakingId = null } }
     androidx.compose.runtime.DisposableEffect(tts) { onDispose { tts.stop(); tts.shutdown() } }
-    val messages by (if (conversationId == 0L) flowOf(emptyList<AiMessageEntity>()) else repo.observeMessages(conversationId)).collectAsState(emptyList())
+    val messageFlow = remember(repo, conversationId) {
+        if (conversationId == 0L) flowOf(emptyList<AiMessageEntity>()) else repo.observeMessages(conversationId)
+    }
+    val storedMessages by messageFlow.collectAsState(emptyList())
+    val messages = storedMessages.filter { message ->
+        message.conversationId == conversationId && (message.role != "tool" ||
+            message.toolName == "compound_actions" || com.horivya.app.ai.ToolRegistry.get(message.toolName.orEmpty())?.writes == true)
+    }
+    val chatList = rememberLazyListState()
+    LaunchedEffect(conversationId, messages.lastOrNull()?.id, liveAnswer, streaming) {
+        val count = messages.size + if (streaming && pending == null || liveAnswer.isNotBlank()) 1 else 0
+        if (count > 0) chatList.scrollToItem(count - 1)
+    }
     val secure = remember { GeminiSecureStore(context) }
     val gateway = remember { GeminiGateway(secure) }
     val executor = remember { AiActionExecutor(app.container) }
@@ -122,7 +135,7 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                 var latestActionReceipt: String? = null
                 val settings = app.container.settings.current()
                 val mode = com.horivya.app.ai.AiMode.entries.firstOrNull { it.name == settings.aiMode } ?: com.horivya.app.ai.AiMode.BALANCED
-                val previous = if (settings.aiMemoryEnabled) repo.recent(id).filter { it.role == "user" || it.role == "model" }
+                val previous = if (settings.aiMemoryEnabled) repo.recent(id).filter { it.status == "complete" && (it.role == "user" || it.role == "model") }
                     .takeLast(settings.aiContextTurns.coerceAtMost(mode.historySize)).dropWhile { it.role != "user" }
                     .map { GeminiChatMessage(it.role, it.content) } else emptyList()
                 val turnId = repo.addMessage(id, "user", text)
@@ -145,12 +158,12 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                         },
                         execute = { request ->
                             val args = JSONObject().apply { request.args.keys().asSequence().sorted().forEach { put(it, request.args.get(it)) } }
-                            val outcome = repo.recordAction(id, turnId, request.name, args.toString(),
+                            val outcome = if (!request.sensitive) executor.executePrepared(request).getOrThrow() else repo.recordAction(id, turnId, request.name, args.toString(),
                                 execute = { executor.executePrepared(request).getOrThrow() },
                                 describe = { humanResult(context, it) })
                             if (request.name == "prepare_focus") focusTask = request.args.getLong("taskId")
                             undoAction = outcome.undo ?: undoAction
-                            latestActionReceipt = humanResult(context, outcome.message)
+                            if (request.sensitive) latestActionReceipt = humanResult(context, outcome.message)
                             outcome
                         },
                         prepare = { request -> executor.prepare(request) },
@@ -246,25 +259,6 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
             TextButton(enabled = !streaming, onClick = { showOptions = !showOptions }) {
                 Text(preferences?.geminiModel?.removePrefix("models/")?.takeIf { it.isNotBlank() } ?: stringResource(R.string.ai_model_options))
             }
-            Row(
-                Modifier.fillMaxWidth().padding(bottom = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Outlined.Mic, contentDescription = stringResource(R.string.ai_voice))
-                    Text(stringResource(R.string.ai_voice_auto_send), style = MaterialTheme.typography.labelSmall, maxLines = 2)
-                    androidx.compose.material3.Switch(checked = autoSendVoice, onCheckedChange = { autoSendVoice = it; scope.launch { app.container.settings.setAiAutoSendVoice(it) } })
-                }
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Outlined.VolumeUp, contentDescription = stringResource(R.string.ai_voice_read))
-                    Text(stringResource(R.string.ai_voice_auto_read), style = MaterialTheme.typography.labelSmall, maxLines = 2)
-                    androidx.compose.material3.Switch(checked = autoReadAloud, onCheckedChange = {
-                        autoReadAloud = it
-                        scope.launch { app.container.settings.setAiReadAloud(it) }
-                    })
-                }
-            }
             if (showOptions) {
                 Row {
                     com.horivya.app.ai.AiMode.entries.forEach { option ->
@@ -299,7 +293,7 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
             if (messages.isEmpty() && !streaming) {
                 Card(Modifier.fillMaxWidth().padding(top = 16.dp)) { Column(Modifier.padding(20.dp)) { Text(stringResource(R.string.ai_welcome), style = MaterialTheme.typography.titleLarge); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.ai_privacy)); Spacer(Modifier.height(16.dp)); AssistChip(onClick = { draft = context.getString(R.string.ai_example_prompt) }, label = { Text(stringResource(R.string.ai_example_chip)) }) } }
             }
-            LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp), state = chatList, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(messages, key = { it.id }) { message ->
                     MessageBubble(message, speaking = speakingId == message.id, onSpeak = {
                         if (speakingId == message.id) { tts.stop(); speakingId = null }
@@ -321,6 +315,7 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
             pending?.let { action ->
                 if (action.plan != null) {
                     PlanPreviewCard(action,
+                        replan = { request, items -> executor.replan(request, items) },
                         onConfirm = { edited -> answer?.complete(edited) },
                         onCancel = { answer?.complete(null) })
                 } else {
@@ -388,7 +383,14 @@ private fun scopedCurrentRequest(text: String, memory: String, language: String)
 
 @Composable
 private fun MessageBubble(message: AiMessageEntity, speaking: Boolean = false, onSpeak: (() -> Unit)? = null) {
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().padding(start = if (message.role == "user") 32.dp else 0.dp,
+        end = if (message.role == "user") 0.dp else 32.dp), colors = androidx.compose.material3.CardDefaults.cardColors(
+        containerColor = when {
+            message.status == "error" -> MaterialTheme.colorScheme.errorContainer
+            message.role == "user" -> MaterialTheme.colorScheme.secondaryContainer
+            else -> MaterialTheme.colorScheme.surfaceContainer
+        }
+    )) {
         Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             androidx.compose.foundation.text.selection.SelectionContainer(Modifier.weight(1f)) { Text(message.content, Modifier.padding(4.dp), color = MaterialTheme.colorScheme.onSurface) }
             if (message.role == "model" && onSpeak != null) IconButton(onClick = onSpeak) { Icon(if (speaking) Icons.Outlined.StopCircle else Icons.Outlined.VolumeUp, stringResource(if (speaking) R.string.ai_voice_stop else R.string.ai_voice_read)) }

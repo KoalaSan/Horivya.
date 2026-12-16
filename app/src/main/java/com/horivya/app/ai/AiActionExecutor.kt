@@ -102,6 +102,28 @@ class AiActionExecutor(private val app: AppContainer) {
         executeInternal(effective)
     }
 
+    /** Duration edits go back through availability, commitments and protected hours. */
+    suspend fun replan(request: AiActionRequest, items: List<PlanItemPreview>): AiActionRequest {
+        if (request.children.isNotEmpty()) {
+            val children = request.children.map { replan(it, items) }
+            return request.copy(children = children, plan = children.flatMap { it.plan.orEmpty() }.takeIf { it.isNotEmpty() })
+        }
+        if (request.plan == null) return request
+        val minutes = items.associate { it.title to it.minutes }
+        val args = org.json.JSONObject(request.args.toString())
+        when (request.name) {
+            "create_tasks" -> {
+                val tasks = args.getJSONArray("tasks")
+                for (i in 0 until tasks.length()) {
+                    val task = tasks.getJSONObject(i)
+                    minutes[task.getString("title")]?.let { task.put("estimatedMinutes", it) }
+                }
+            }
+            "create_task" -> minutes[args.getString("title")]?.let { args.put("estimatedMinutes", it) }
+        }
+        return prepare(request.copy(args = args, plan = null))
+    }
+
     private suspend fun executeCompound(request: AiActionRequest): AiActionResult {
         require(request.children.isNotEmpty()) { "INVALID_ACTION" }
         val undone = mutableListOf<suspend () -> Unit>()
@@ -201,13 +223,11 @@ class AiActionExecutor(private val app: AppContainer) {
             "find_available_slots" -> {
                 val date = AiDateParser.parse(request.args.getString("date"))
                 val duration = request.args.getInt("durationMinutes").also { require(it in 5..1440) }
-                val earliest = if (request.args.optBoolean("afternoon")) RequestedSchedule.AFTERNOON_START_MINUTE else 0
-                val slots = AvailabilityLogic.planningAvailability(
-                    AvailabilityLogic.dayBlocks(app.availability.allBlocks(), date)
-                ).filter { it.start >= earliest && it.end - it.start >= duration }
-                AiActionResult(org.json.JSONArray(slots.take(20).map {
+                val slots = computePlan(date, listOf("horivya-slot-probe" to duration),
+                    request.args.optBoolean("afternoon"), false).items.filter { it.scheduled }
+                AiActionResult(org.json.JSONArray(slots.map {
                     org.json.JSONObject().put("date", date.toString())
-                        .put("startMinute", it.start).put("endMinute", it.start + duration)
+                        .put("startMinute", it.startMinute).put("endMinute", it.endMinute)
                 }).toString())
             }
             "set_availability_block" -> {
@@ -322,7 +342,17 @@ class AiActionExecutor(private val app: AppContainer) {
                 val name = request.args.optString("name").trim().take(120).also { require(it.isNotBlank()) }
                 val quantity = request.args.optString("quantity").trim().take(40)
                 val result = app.shopping.addItem(listId, ItemInput(name, quantity), allowDuplicate = false)
-                AiActionResult(if (result is com.horivya.app.data.repo.AddItemResult.Added) "SHOPPING_ADDED:$name" else "SHOPPING_NOT_CHANGED")
+                when (result) {
+                    is com.horivya.app.data.repo.AddItemResult.Added -> {
+                        val added = app.shopping.getItems(listId).single { it.id == result.id }
+                        AiActionResult("SHOPPING_ADDED:$name") {
+                            require(app.shopping.getItems(listId).firstOrNull { it.id == added.id } == added) { "ITEM_CHANGED" }
+                            app.shopping.deleteItem(added)
+                        }
+                    }
+                    is com.horivya.app.data.repo.AddItemResult.AlreadyOnList -> AiActionResult("SHOPPING_NOT_CHANGED")
+                    else -> error("LIST_NOT_FOUND")
+                }
             }
             "plan_tasks" -> {
                 val days = request.args.optInt("days", 1).coerceIn(1, 31)
@@ -387,7 +417,17 @@ class AiActionExecutor(private val app: AppContainer) {
                 add(ManualPlanBlock("ai-protected", date, aiSettings.aiProtectedStart, aiSettings.aiProtectedEnd, "Horivya protected hours"))
             }
         }
-        val baseWithProtected = base.copy(manualBlocks = base.manualBlocks + protected)
+        // Existing scheduled tasks are commitments, not movable deadline-only tasks.
+        val fixed = base.tasks.filter { it.dueDate == date && it.dueTime != null }
+        val fixedBlocks = fixed.flatMap { task ->
+            val start = requireNotNull(task.dueTime).toSecondOfDay() / 60
+            val end = start + task.durationMinutes
+            buildList {
+                add(ManualPlanBlock("task-${task.id}", date, (start - preferences.minimumBreakMinutes).coerceAtLeast(0),
+                    (end + preferences.minimumBreakMinutes).coerceAtMost(1440), task.title))
+            }
+        }
+        val baseWithProtected = base.copy(tasks = base.tasks - fixed.toSet(), manualBlocks = base.manualBlocks + protected + fixedBlocks)
         if (afternoon) preferences = preferences.copy(
             preferredStartMinute = maxOf(preferences.preferredStartMinute, RequestedSchedule.AFTERNOON_START_MINUTE)
         )
@@ -408,7 +448,7 @@ class AiActionExecutor(private val app: AppContainer) {
                 dueDate = date, dueTime = null, priority = 0, splittable = false
             )
         }
-        val result = OfflinePlanner.plan(baseWithProtected.copy(tasks = base.tasks + pseudo, preferences = preferences))
+        val result = OfflinePlanner.plan(baseWithProtected.copy(tasks = baseWithProtected.tasks + pseudo, preferences = preferences))
         val blocks = result.blocks.filter { it.taskId < 0 }.associateBy { it.taskId }
         var next = 0
         val all = decorated.map { item ->

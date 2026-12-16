@@ -178,6 +178,11 @@ android {
     }
 }
 
+// KSP exports the current Room schema. Package it only after generation has finished.
+tasks.matching { it.name == "mergeDebugAndroidTestAssets" }.configureEach {
+    dependsOn("kspDebugKotlin")
+}
+
 androidComponents {
     onVariants { variant ->
         val capName = variant.name.replaceFirstChar { it.uppercase() }

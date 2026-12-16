@@ -55,6 +55,7 @@ jobs:
           path: |
             app/build/reports/
             app/build/test-results/
+            app/schemas/
           if-no-files-found: ignore
           retention-days: 14
       - name: Upload the debug APK

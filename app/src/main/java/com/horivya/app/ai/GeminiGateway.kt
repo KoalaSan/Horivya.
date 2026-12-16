@@ -5,6 +5,7 @@ import com.horivya.app.R
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.ensureActive
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -211,7 +212,7 @@ class GeminiGateway(private val secure: GeminiSecureStore) : AiProvider {
         runCatching {
             val payload = JSONObject()
                 .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", systemPrompt(language) + systemContext.take(3000)))))
-                .put("contents", JSONArray().apply { messages.takeLast(20).forEach { put(JSONObject().put("role", it.role).put("parts", JSONArray().put(JSONObject().put("text", it.text.take(2400))))) }
+                .put("contents", JSONArray().apply { messages.takeLast(20).forEachIndexed { index, message -> put(JSONObject().put("role", message.role).put("parts", JSONArray().put(JSONObject().put("text", message.text.take(if (index == messages.takeLast(20).lastIndex) 6000 else 2400))))) }
                     protocol.forEach { put(it) }
                 })
                 .apply { if (tools.length() > 0) put("tools", JSONArray().put(JSONObject().put("functionDeclarations", tools))) }
@@ -223,74 +224,37 @@ class GeminiGateway(private val secure: GeminiSecureStore) : AiProvider {
                 instanceFollowRedirects = false
                 requestMethod = "POST"; connectTimeout = 12_000; readTimeout = 45_000; doOutput = true; setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("x-goog-api-key", apiKey)
-                outputStream.use { it.write(payload.toByteArray()) }
             }
             try {
+            connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
             if (connection.responseCode !in 200..299) {
                 val code = connection.responseCode
                 val detail = connection.errorStream?.bufferedReader()?.use { it.readText() }
                     ?.let { runCatching { JSONObject(it).optJSONObject("error")?.optString("message") }.getOrNull() }
                     .orEmpty().take(300)
                 val reason = errorCode(code, detail)
-                return@withContext GeminiResult.Error(reason, reason == "QUOTA", code, detail)
+                return@withContext GeminiResult.Error(reason, reason == "QUOTA", code)
             }
-            var received = false
-            val calls = mutableListOf<GeminiFunctionCall>()
-            val modelParts = JSONArray()
-            var finish = ""
-            var candidatesSeen = 0
-            var promptFeedback = ""
-            val text = StringBuilder()
-            var tokens: Int? = null
+            val decoder = GeminiResponseDecoder()
             var size = 0
             connection.inputStream.bufferedReader().use { reader ->
                 while (true) {
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
                     val line = reader.readLine() ?: break
                     val raw = line.removePrefix("data:").trim()
                     if (raw.isBlank() || raw == "[DONE]") continue
                     if (!line.startsWith("data:")) continue
                     size += raw.length
                     if (size > 524288) return@withContext GeminiResult.Error("REQUEST")
-                    val packet = JSONObject(raw)
-                    packet.optJSONObject("usageMetadata")?.let { usage ->
-                        if (usage.has("totalTokenCount")) tokens = usage.getInt("totalTokenCount")
-                    }
-                    packet.optJSONObject("error")?.let { error ->
-                        val detail = error.optString("message").take(300)
-                        return@withContext GeminiResult.Error(errorCode(error.optInt("code"), detail), error.optInt("code") == 429, error.optInt("code"), detail)
-                    }
-                    packet.optJSONObject("promptFeedback")?.let { promptFeedback = it.optString("blockReason").take(80) }
-                    val candidates = packet.optJSONArray("candidates") ?: JSONArray()
-                    candidatesSeen += candidates.length()
-                    for (candidateIndex in 0 until candidates.length()) {
-                        val candidate = candidates.optJSONObject(candidateIndex) ?: continue
-                        if (candidate.has("finishReason")) finish = candidate.getString("finishReason")
-                        val parts = candidate.optJSONObject("content")?.optJSONArray("parts") ?: continue
-                        for (i in 0 until parts.length()) {
-                            val part = parts.optJSONObject(i) ?: continue
-                            modelParts.put(part)
-                            if (!part.optBoolean("thought")) part.optString("text").takeIf { it.isNotEmpty() }?.let {
-                                text.append(it)
-                                if (it.isNotBlank()) received = true
-                                onText(it)
-                            }
-                            part.optJSONObject("functionCall")?.let { function ->
-                                val call = GeminiFunctionCall(function.optString("name"), function.optJSONObject("args") ?: JSONObject(), function.optString("id").takeIf(String::isNotEmpty))
-                                val signature = call.name + call.id + call.args.toString()
-                                if (calls.none { it.name + it.id + it.args.toString() == signature }) calls += call
-                            }
-                        }
-                    }
+                    val delta = decoder.accept(JSONObject(raw))
+                    if (delta.isNotEmpty()) onText(delta)
                 }
             }
-            if (candidatesSeen == 0) {
-                if (promptFeedback.isNotBlank()) GeminiResult.Error("BLOCKED", detail = promptFeedback)
-                else GeminiResult.Error("EMPTY")
-            } else GeminiResult.Ok(GeminiTurn(calls, modelParts, tokens, text.toString(), finish, candidatesSeen, promptFeedback))
+            decoder.result()
             } finally { connection.disconnect() }
         }.getOrElse { error ->
             if (error is kotlinx.coroutines.CancellationException) throw error
-            GeminiResult.Error(if (error is java.net.SocketTimeoutException) "TIMEOUT" else "NETWORK", detail = error.message.orEmpty().take(240))
+            GeminiResult.Error(if (error is java.net.SocketTimeoutException) "TIMEOUT" else "NETWORK")
         }
     }
 
@@ -349,6 +313,7 @@ fun GeminiResult.Error.localized(context: Context): String = context.getString(w
     "BLOCKED" -> R.string.ai_blocked
     "FUNCTION_CALL" -> R.string.ai_function_call_unavailable
     "EMPTY_TEXT" -> R.string.ai_empty_text
+    "INCOMPLETE" -> R.string.ai_incomplete_response
     "EMPTY" -> R.string.ai_empty_response
     else -> R.string.ai_connection_error
 })

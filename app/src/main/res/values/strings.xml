@@ -246,4 +246,6 @@
     <string name="planning_alternative">Alternative: %1$s</string>
     <string name="planning_block_time">%1$s · %2$s–%3$s</string>
     <string name="settings_planning_summary">Offline daily, weekly and monthly planning</string>
+    <string name="ai_incomplete_response">Gemini returned an incomplete response. No actions from that response were applied. Try a shorter request or increase the response length.</string>
+    <string name="ai_plan_gap">%1$d min between activities (break or occupied time)</string>
 </resources>

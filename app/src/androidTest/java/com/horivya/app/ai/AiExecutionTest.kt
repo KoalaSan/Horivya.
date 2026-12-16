@@ -14,6 +14,51 @@ import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class AiExecutionTest {
+    @Test fun durationEditsAndFreeSlotsRespectExistingAppointments() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<HorivyaApp>().container
+        val executor = AiActionExecutor(app)
+        val date = LocalDate.now().plusDays(2)
+        val appointment = executor.execute(AiActionRequest("create_task", JSONObject()
+            .put("title", "Fixed appointment audit").put("dueDate", date.toString())
+            .put("startTime", "15:00").put("endTime", "17:00"))).getOrThrow()
+        val id = appointment.message.split(':')[1].toLong()
+        try {
+            val request = AiActionRequest("create_tasks", JSONObject().put("date", date.toString()).put("afternoon", true)
+                .put("tasks", JSONArray().put(JSONObject().put("title", "Study around appointment").put("estimatedMinutes", 30))))
+            val initial = executor.prepare(request)
+            val edited = executor.replan(initial, requireNotNull(initial.plan).map { it.copy(minutes = 90) })
+            val study = requireNotNull(edited.plan).single()
+            if (study.scheduled) {
+                assertTrue(study.endMinute!! <= 15 * 60 || study.startMinute!! >= 17 * 60)
+                assertEquals(90, study.endMinute!! - study.startMinute!!)
+            }
+            val result = executor.execute(AiActionRequest("find_available_slots", JSONObject()
+                .put("date", date.toString()).put("afternoon", true).put("durationMinutes", 90))).getOrThrow()
+            val slots = JSONArray(result.message)
+            for (i in 0 until slots.length()) {
+                val slot = slots.getJSONObject(i)
+                assertTrue(slot.getInt("endMinute") <= 15 * 60 || slot.getInt("startMinute") >= 17 * 60)
+            }
+            assertEquals("15:00", app.tasks.get(id)?.dueTime.toString())
+        } finally { app.tasks.deleteForever(listOf(id)) }
+    }
+
+    @Test fun shoppingUndoRemovesOnlyTheNewUnchangedProduct() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<HorivyaApp>().container
+        val executor = AiActionExecutor(app)
+        val list = app.shopping.createList("Audit groceries")
+        try {
+            val request = AiActionRequest("add_shopping_item", JSONObject().put("listId", list).put("name", "aguacate"))
+            val first = executor.execute(request).getOrThrow()
+            assertEquals(1, app.shopping.getItems(list).size)
+            val repeated = executor.execute(request).getOrThrow()
+            assertEquals("SHOPPING_NOT_CHANGED", repeated.message)
+            assertEquals(1, app.shopping.getItems(list).size)
+            requireNotNull(first.undo).invoke()
+            assertTrue(app.shopping.getItems(list).isEmpty())
+        } finally { app.shopping.deleteList(list) }
+    }
+
     @Test fun scheduledTaskAcrossMidnightAndReversibleTrash() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<HorivyaApp>().container
         val executor = AiActionExecutor(app)

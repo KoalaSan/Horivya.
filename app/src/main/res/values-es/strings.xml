@@ -39,4 +39,6 @@
     <string name="planning_alternative">Alternativa: %1$s</string>
     <string name="planning_block_time">%1$s · %2$s–%3$s</string>
     <string name="settings_planning_summary">Planificación diaria, semanal y mensual sin conexión</string>
+    <string name="ai_incomplete_response">Gemini devolvió una respuesta incompleta. No se aplicaron las acciones de esa respuesta. Prueba una petición más corta o aumenta la longitud de respuesta.</string>
+    <string name="ai_plan_gap">%1$d min entre actividades (descanso o tiempo ocupado)</string>
 </resources>

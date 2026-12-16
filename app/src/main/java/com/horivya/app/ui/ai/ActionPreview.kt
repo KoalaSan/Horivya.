@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
@@ -22,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +38,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 private val actions = mapOf(
     "create_task" to R.string.ai_op_create_task,
@@ -95,28 +100,32 @@ private fun minuteText(minute: Int): String =
 @Composable
 internal fun PlanPreviewCard(
     request: AiActionRequest,
+    replan: suspend (AiActionRequest, List<PlanItemPreview>) -> AiActionRequest,
     onConfirm: (AiActionRequest) -> Unit,
     onCancel: () -> Unit
 ) {
     var items by remember(request) { mutableStateOf(request.plan.orEmpty()) }
+    var effective by remember(request) { mutableStateOf(request) }
+    var recalculating by remember(request) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val date = items.firstOrNull()?.date ?: request.args.optString("date")
         .let { runCatching { LocalDate.parse(it) }.getOrNull() }
     fun adjust(index: Int, delta: Int) {
+        if (recalculating) return
         val updated = items.mapIndexed { i, item ->
             if (i == index) item.copy(minutes = (item.minutes + delta).coerceIn(15, 480)) else item
         }
-        var cursor = updated.firstOrNull { it.scheduled && !it.duplicate }?.startMinute
-        items = updated.map { item ->
-            if (!item.scheduled || item.duplicate || cursor == null) item else {
-                val start: Int = cursor ?: 0
-                val end = start + item.minutes
-                cursor = end + request.breakMinutes.coerceAtLeast(0)
-                if (end <= 1440) item.copy(startMinute = start, endMinute = end)
-                else item.copy(startMinute = null, endMinute = null, scheduled = false)
+        recalculating = true
+        scope.launch {
+            try {
+                effective = replan(effective, updated)
+                items = effective.plan.orEmpty()
+            } finally {
+                recalculating = false
             }
         }
     }
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.ai_confirm_action), style = MaterialTheme.typography.titleSmall)
         if (date != null) {
             val label = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
@@ -128,10 +137,14 @@ internal fun PlanPreviewCard(
             Text(stringResource(R.string.ai_mixed_shopping_preview, child.args.optString("name")), style = MaterialTheme.typography.bodySmall)
         }
         items.forEachIndexed { index, item ->
+            val previous = items.getOrNull(index - 1)
+            if (previous?.endMinute != null && item.startMinute != null && item.startMinute > previous.endMinute) {
+                Text(stringResource(R.string.ai_plan_gap, item.startMinute - previous.endMinute), style = MaterialTheme.typography.labelSmall)
+            }
             PlanItemCard(item, onAdjust = { delta -> adjust(index, delta) })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { onConfirm(request.copy(plan = items)) }) { Text(stringResource(R.string.ai_plan_apply)) }
+            Button(enabled = !recalculating, onClick = { onConfirm(effective.copy(plan = items)) }) { Text(stringResource(R.string.ai_plan_apply)) }
             TextButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) }
         }
     }
