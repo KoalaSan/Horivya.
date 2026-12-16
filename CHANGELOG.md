@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.36-alpha
+
+- Reworked Android speech dictation with partial transcription, audio level, lifecycle-safe cleanup and actionable error states.
+- Added persistent offline preference and bounded listening duration controls.
+- Preserved recoverable text after silence, network, language and service errors.
+
 ## 0.0.35-alpha
 
 - Stabilized temporal expressions such as “esta tarde” and spoken time ranges.

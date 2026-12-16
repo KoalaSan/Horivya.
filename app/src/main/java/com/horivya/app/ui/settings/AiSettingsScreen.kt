@@ -146,6 +146,8 @@ fun AiSettingsScreen(nav: AppNavigator) {
                     SettingsGroup(stringResource(R.string.ai_settings_voice)) {
                         SettingsSwitch(stringResource(R.string.ai_settings_auto_send), settings.aiAutoSendVoice, { write { setAiAutoSendVoice(it) } }, icon = Icons.Outlined.GraphicEq)
                         SettingsSwitch(stringResource(R.string.ai_settings_auto_read), settings.aiReadAloud, { write { setAiReadAloud(it) } }, icon = Icons.Outlined.SettingsVoice)
+                        SettingsSwitch(stringResource(R.string.ai_settings_voice_offline), settings.aiVoiceOfflinePreferred, { write { setAiVoiceOfflinePreferred(it) } }, summary = stringResource(R.string.ai_settings_voice_offline_summary), icon = Icons.Outlined.Lock)
+                        SettingsItem(stringResource(R.string.ai_settings_voice_timeout, settings.aiVoiceTimeoutSeconds), stringResource(R.string.ai_settings_voice_timeout_summary), Icons.Outlined.Schedule, onClick = { write { setAiVoiceTimeoutSeconds(when (settings.aiVoiceTimeoutSeconds) { 15 -> 30; 30 -> 60; 60 -> 120; 120 -> 180; else -> 15 }) } })
                         Text(stringResource(R.string.ai_settings_tts_info), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

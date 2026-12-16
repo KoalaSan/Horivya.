@@ -3,6 +3,7 @@ package com.horivya.app.ui.ai
 import android.speech.tts.TextToSpeech
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -99,6 +100,7 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
     val executor = remember { AiActionExecutor(app.container) }
     val microphone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) voiceInputOpen = true
+        else pendingError = context.getString(R.string.ai_voice_error_permission)
     }
 
     LaunchedEffect(conversations != null, conversationId) {
@@ -306,12 +308,19 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
             pendingError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(draft, { draft = it }, Modifier.weight(1f), placeholder = { Text(stringResource(R.string.ai_input_hint)) }, maxLines = 4, enabled = !streaming)
-                IconButton(onClick = { microphone.launch(android.Manifest.permission.RECORD_AUDIO) }, enabled = !streaming) { Icon(Icons.Outlined.Mic, stringResource(R.string.ai_voice)) }
+                IconButton(onClick = {
+                    tts.stop(); speakingId = null
+                    if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) voiceInputOpen = true
+                    else microphone.launch(android.Manifest.permission.RECORD_AUDIO)
+                }, enabled = !streaming) { Icon(Icons.Outlined.Mic, stringResource(R.string.ai_voice)) }
                 IconButton(onClick = { if (streaming) generation?.cancel() else send() }, enabled = generation != null || draft.isNotBlank() && !streaming) { Icon(if (streaming) Icons.Outlined.StopCircle else Icons.Outlined.Send, stringResource(if (streaming) R.string.action_cancel else R.string.ai_send)) }
             }
             VoiceInputOverlay(
                 visible = voiceInputOpen,
                 autoSend = autoSendVoice,
+                timeoutSeconds = preferences?.aiVoiceTimeoutSeconds ?: 60,
+                preferOffline = preferences?.aiVoiceOfflinePreferred ?: true,
+                languageTag = if (savedAppLanguage(context) == "en") "en-US" else "es-ES",
                 onDismiss = { voiceInputOpen = false },
                 onResult = { text -> voiceInputOpen = false; if (autoSendVoice) send(text) else draft = text }
             )

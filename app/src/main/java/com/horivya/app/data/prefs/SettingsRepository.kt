@@ -63,6 +63,8 @@ data class Settings(
     val aiMode: String = "BALANCED",
     val aiReadAloud: Boolean = false,
     val aiAutoSendVoice: Boolean = false,
+    val aiVoiceTimeoutSeconds: Int = 60,
+    val aiVoiceOfflinePreferred: Boolean = true,
     val aiReportedTokens: Long = 0,
     val aiCompletedCalls: Long = 0,
     val aiPersonality: String = "friendly",
@@ -124,6 +126,8 @@ class SettingsRepository(private val context: Context) {
         val aiMode = stringPreferencesKey("ai_mode")
         val aiReadAloud = booleanPreferencesKey("ai_read_aloud")
         val aiAutoSendVoice = booleanPreferencesKey("ai_auto_send_voice")
+        val aiVoiceTimeoutSeconds = intPreferencesKey("ai_voice_timeout_seconds")
+        val aiVoiceOfflinePreferred = booleanPreferencesKey("ai_voice_offline_preferred")
         val aiReportedTokens = longPreferencesKey("ai_reported_tokens")
         val aiCompletedCalls = longPreferencesKey("ai_completed_calls")
         val geminiModel = stringPreferencesKey("gemini_model")
@@ -181,6 +185,8 @@ class SettingsRepository(private val context: Context) {
             aiMode = p[Keys.aiMode] ?: d.aiMode,
             aiReadAloud = p[Keys.aiReadAloud] ?: d.aiReadAloud,
             aiAutoSendVoice = p[Keys.aiAutoSendVoice] ?: d.aiAutoSendVoice,
+            aiVoiceTimeoutSeconds = p[Keys.aiVoiceTimeoutSeconds] ?: d.aiVoiceTimeoutSeconds,
+            aiVoiceOfflinePreferred = p[Keys.aiVoiceOfflinePreferred] ?: d.aiVoiceOfflinePreferred,
             aiReportedTokens = p[Keys.aiReportedTokens] ?: 0L,
             aiCompletedCalls = p[Keys.aiCompletedCalls] ?: 0L,
             geminiModel = p[Keys.geminiModel] ?: d.geminiModel,
@@ -241,6 +247,8 @@ class SettingsRepository(private val context: Context) {
     suspend fun setAiMode(mode: com.horivya.app.ai.AiMode) = context.dataStore.edit { it[Keys.aiMode] = mode.name }
     suspend fun setAiReadAloud(value: Boolean) = context.dataStore.edit { it[Keys.aiReadAloud] = value }
     suspend fun setAiAutoSendVoice(value: Boolean) = context.dataStore.edit { it[Keys.aiAutoSendVoice] = value }
+    suspend fun setAiVoiceTimeoutSeconds(value: Int) = context.dataStore.edit { it[Keys.aiVoiceTimeoutSeconds] = value.coerceIn(15, 180) }
+    suspend fun setAiVoiceOfflinePreferred(value: Boolean) = context.dataStore.edit { it[Keys.aiVoiceOfflinePreferred] = value }
     suspend fun recordAiUsage(reportedTokens: Int?) = context.dataStore.edit {
         it[Keys.aiCompletedCalls] = (it[Keys.aiCompletedCalls] ?: 0L) + 1
         if (reportedTokens != null && reportedTokens >= 0) it[Keys.aiReportedTokens] = (it[Keys.aiReportedTokens] ?: 0L) + reportedTokens
@@ -267,7 +275,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun resetAiUsage() = context.dataStore.edit { it[Keys.aiReportedTokens] = 0L; it[Keys.aiCompletedCalls] = 0L }
     suspend fun resetAiSettings() = context.dataStore.edit { preferences ->
         preferences.remove(Keys.aiPersonality); preferences.remove(Keys.aiResponseStyle); preferences.remove(Keys.aiResponseLength); preferences.remove(Keys.aiCustomInstructions)
-        preferences.remove(Keys.aiMemoryEnabled); preferences.remove(Keys.aiContextTurns); preferences.remove(Keys.aiAutonomy); preferences.remove(Keys.aiConfirmActions); preferences.remove(Keys.aiAutoSendVoice)
+        preferences.remove(Keys.aiMemoryEnabled); preferences.remove(Keys.aiContextTurns); preferences.remove(Keys.aiAutonomy); preferences.remove(Keys.aiConfirmActions); preferences.remove(Keys.aiReadAloud); preferences.remove(Keys.aiAutoSendVoice); preferences.remove(Keys.aiVoiceTimeoutSeconds); preferences.remove(Keys.aiVoiceOfflinePreferred)
         preferences.remove(Keys.aiDefaultTaskMinutes); preferences.remove(Keys.aiBreakMinutes); preferences.remove(Keys.aiAutoReplan); preferences.remove(Keys.aiProtectedStart)
         preferences.remove(Keys.aiProtectedEnd); preferences.remove(Keys.aiRequestLimit); preferences.remove(Keys.aiTokenLimit); preferences.remove(Keys.aiDisabledTools)
         preferences.remove(Keys.aiSendMemory); preferences.remove(Keys.aiErrorLogging)
