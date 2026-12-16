@@ -4,6 +4,7 @@ import android.speech.tts.TextToSpeech
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Alignment
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -203,6 +204,25 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
             TextButton(enabled = !streaming, onClick = { showOptions = !showOptions }) {
                 Text(preferences?.geminiModel?.removePrefix("models/")?.takeIf { it.isNotBlank() } ?: stringResource(R.string.ai_model_options))
             }
+            Row(
+                Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Outlined.Mic, contentDescription = stringResource(R.string.ai_voice))
+                    Text(stringResource(R.string.ai_voice_auto_send), style = MaterialTheme.typography.labelSmall, maxLines = 2)
+                    androidx.compose.material3.Switch(checked = autoSendVoice, onCheckedChange = { autoSendVoice = it })
+                }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Outlined.VolumeUp, contentDescription = stringResource(R.string.ai_voice_read))
+                    Text(stringResource(R.string.ai_voice_auto_read), style = MaterialTheme.typography.labelSmall, maxLines = 2)
+                    androidx.compose.material3.Switch(checked = autoReadAloud, onCheckedChange = {
+                        autoReadAloud = it
+                        scope.launch { app.container.settings.setAiReadAloud(it) }
+                    })
+                }
+            }
             if (showOptions) {
                 Row {
                     com.horivya.app.ai.AiMode.entries.forEach { option ->
@@ -277,17 +297,6 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                 onDismiss = { voiceInputOpen = false },
                 onResult = { text -> voiceInputOpen = false; if (autoSendVoice) send(text) else draft = text }
             )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.material3.Switch(checked = autoSendVoice, onCheckedChange = { autoSendVoice = it })
-                Text(stringResource(R.string.ai_voice_auto_send), modifier = Modifier.padding(top = 12.dp))
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.material3.Switch(checked = autoReadAloud, onCheckedChange = {
-                    autoReadAloud = it
-                    scope.launch { app.container.settings.setAiReadAloud(it) }
-                })
-                Text(stringResource(R.string.ai_voice_auto_read), modifier = Modifier.padding(top = 12.dp))
-            }
         }
     }
 }
