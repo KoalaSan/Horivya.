@@ -80,6 +80,7 @@ internal object ToolRegistry {
             ToolSpec("get_availability", "Read effective local availability blocks for one ISO date.", mapOf("date" to "STRING"), setOf("date")),
             ToolSpec("find_available_slots", "Find real free slots for a requested duration, excluding work, study and commitments.", mapOf("date" to "STRING", "durationMinutes" to "INTEGER", "afternoon" to "BOOLEAN"), setOf("date", "durationMinutes")),
             ToolSpec("set_availability_block", "Record a date-specific work, study, free or protected time block. The user must confirm this change.", mapOf("date" to "STRING", "startTime" to "STRING", "endTime" to "STRING", "kind" to "STRING", "category" to "STRING", "label" to "STRING"), setOf("date", "startTime", "endTime", "kind"), true),
+            ToolSpec("set_recurring_availability_block", "Record a weekly recurring work, study, free or protected time block. The user must confirm this change.", mapOf("weekday" to "INTEGER", "startTime" to "STRING", "endTime" to "STRING", "kind" to "STRING", "category" to "STRING", "label" to "STRING"), setOf("weekday", "startTime", "endTime", "kind"), true),
             ToolSpec("availability_summary", "Read local availability settings.")
         ),
         "routines" to listOf(

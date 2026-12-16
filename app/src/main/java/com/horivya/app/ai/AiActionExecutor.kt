@@ -192,6 +192,24 @@ class AiActionExecutor(private val app: AppContainer) {
                 val id = app.availability.add(block)
                 AiActionResult("AVAILABILITY_BLOCK_SET:$id:$date:$start:$end") { app.availability.delete(id) }
             }
+            "set_recurring_availability_block" -> {
+                val weekday = request.args.getInt("weekday").also { require(it in 1..7) }
+                val start = AiDateParser.parseTime(request.args.getString("startTime"))
+                val end = AiDateParser.parseTime(request.args.getString("endTime"))
+                require(end.isAfter(start))
+                val kind = request.args.getString("kind").lowercase(Locale.ROOT).also {
+                    require(it in setOf(AvailabilityKinds.OCCUPIED, AvailabilityKinds.FREE, AvailabilityKinds.FLEXIBLE, AvailabilityKinds.PROTECTED))
+                }
+                val category = request.args.optString("category", "other").lowercase(Locale.ROOT)
+                require(category in setOf("work", "study", "other", "day_off"))
+                val block = AvailabilityBlockEntity(
+                    weekday = weekday, startMinute = start.hour * 60 + start.minute,
+                    endMinute = end.hour * 60 + end.minute, kind = kind, category = category,
+                    label = request.args.optString("label").trim().take(120)
+                )
+                val id = app.availability.add(block)
+                AiActionResult("AVAILABILITY_RECURRING_SET:$id:$weekday:$start:$end") { app.availability.delete(id) }
+            }
             "search_tasks" -> {
                 val matches = app.tasks.search(request.args.getString("query")).first().take(8)
                 AiActionResult(org.json.JSONArray(matches.map { row -> org.json.JSONObject()

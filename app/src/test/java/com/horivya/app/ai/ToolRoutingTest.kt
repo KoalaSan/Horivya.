@@ -28,6 +28,7 @@ class ToolRoutingTest {
             Triple("get_availability", "¿Tengo algún hueco mañana?", "Am I available tomorrow?"),
             Triple("find_available_slots", "¿Cuándo tengo libre mañana para estudiar una hora?", "When am I free tomorrow for one hour of study?"),
             Triple("set_availability_block", "Mañana trabajo de diez a seis", "I work tomorrow from ten to six"),
+            Triple("set_recurring_availability_block", "Trabajo de lunes a viernes de diez a seis", "I work Monday to Friday from ten to six"),
             Triple("availability_summary", "¿Qué horario tengo?", "What is my schedule?"),
             Triple("list_routines", "Muestra mis rutinas", "Show my routines"),
             Triple("create_routine", "Crea una rutina de estudio", "Create a study routine"),

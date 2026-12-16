@@ -329,6 +329,7 @@ private fun humanResult(context: android.content.Context, result: String): Strin
     result.startsWith("TASK_COMPLETED") -> context.getString(R.string.ai_task_completed)
     result.startsWith("SHOPPING_ADDED") -> context.getString(R.string.ai_shopping_added)
     result.startsWith("AVAILABILITY_BLOCK_SET") -> context.getString(R.string.ai_availability_saved)
+    result.startsWith("AVAILABILITY_RECURRING_SET") -> context.getString(R.string.ai_availability_saved)
     result.startsWith("PLAN_PREVIEW") -> context.getString(R.string.ai_plan_ready)
     result.startsWith("ROUTINES") -> context.getString(R.string.ai_routines_read)
     result.startsWith("AVAILABILITY") -> context.getString(R.string.ai_availability_read)
