@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.39-alpha
+
+- Persisted onboarding theme and accent selections immediately so locale or activity recreation cannot restore older appearance settings.
+
 ## 0.0.38-alpha
 
 - Added an automated coverage assertion for the combined shopping and study request: list lookup, product additions and scheduled tasks remain available together.

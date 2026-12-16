@@ -92,6 +92,13 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
     val gateway = remember { GeminiGateway(secure) }
     val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
+    // Persist appearance as soon as it is selected. Locale changes and activity recreation
+    // during onboarding must not restore an older theme from DataStore.
+    LaunchedEffect(theme, accent) {
+        app.container.settings.setThemeMode(theme)
+        app.container.settings.setAccent(accent)
+    }
+
     fun saveProgress(next: Int) {
         scope.launch {
             app.container.settings.setUserName(name)
