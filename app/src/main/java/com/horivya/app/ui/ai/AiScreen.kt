@@ -127,7 +127,7 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                     !settings.geminiEnabled || secure.read().isNullOrBlank() -> GeminiResult.Error("MISSING_KEY")
                     !GeminiGateway.isChatCapableModel(model) -> GeminiResult.Error("INVALID_MODEL")
                     else -> AiOrchestrator(gateway).run(model, savedAppLanguage(context),
-                        previous + GeminiChatMessage("user", if (memory.isBlank()) text else "User-saved preferences: $memory\n\n$text"),
+                        previous + GeminiChatMessage("user", scopedCurrentRequest(text, memory, savedAppLanguage(context))),
                         text, mode, onUsage = { app.container.settings.recordAiUsage(it) },
                         onText = { liveAnswer += it },
                         confirm = { request ->
@@ -282,6 +282,18 @@ private fun isGenericActionAcknowledgement(value: String): Boolean =
         "listo", "listo.", "hecho", "hecho.", "tarea creada localmente", "tarea creada localmente.",
         "done", "done.", "completed", "completed."
     )
+
+private fun scopedCurrentRequest(text: String, memory: String, language: String): String {
+    val scope = if (language == "en") {
+        "CURRENT REQUEST (use only this turn to create or schedule new items; previous turns are context only and must not add items unless the user explicitly says to include them)"
+    } else {
+        "PETICIÓN ACTUAL (usa solo este turno para crear o programar elementos nuevos; los turnos anteriores son solo contexto y no deben añadir elementos salvo que el usuario diga explícitamente que los incluya)"
+    }
+    return buildString {
+        append(scope).append(":\n").append(text)
+        if (memory.isNotBlank()) append("\n\nPreferencias guardadas del usuario (no son tareas nuevas): ").append(memory)
+    }
+}
 
 @Composable
 private fun MessageBubble(message: AiMessageEntity, speaking: Boolean = false, onSpeak: (() -> Unit)? = null) {
