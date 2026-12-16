@@ -40,10 +40,10 @@ internal object AiIntentClassifier {
         val shopping = hasShoppingCue(normalized)
         if (study) kinds += Kind.STUDY
         if (shopping) kinds += Kind.SHOPPING
-        if (hasAny(normalized, "tarea", "pendiente", "task", "organiza", "planifica")) kinds += Kind.TASK
-        if (hasAny(normalized, "cita", "calendario", "agenda", "evento", "appointment", "calendar")) kinds += Kind.CALENDAR
+        if (hasAny(normalized, "tarea", "pendiente", "task", "organiza", "planifica", "limpia", "limpiar", "clean", "household")) kinds += Kind.TASK
+        if (hasAny(normalized, "cita", "calendario", "agenda", "evento", "medic", "doctor", "appointment", "calendar")) kinds += Kind.CALENDAR
         if (hasAny(normalized, "rutina", "habito", "habit", "routine")) kinds += Kind.ROUTINE
-        if (hasAny(normalized, "recuerda", "recordatorio", "reminder", "notifica", "avisame")) kinds += Kind.REMINDER
+        if (hasAny(normalized, "recuerda", "recordatorio", "reminder", "remind", "notifica", "avisame")) kinds += Kind.REMINDER
         return Analysis(kinds, shopping, text)
     }
 
@@ -52,7 +52,7 @@ internal object AiIntentClassifier {
         // Covers dictation errors such as "ir de compresa por aguacate": the
         // preposition plus an errand verb is a shopping signal even if the verb
         // was not transcribed as "comprar".
-        return Regex("\\b(ir|voy|vamos|pasar|paso|salir|salgo)\\b.{0,24}\\b(por|a)\\b").containsMatchIn(text)
+        return Regex("\\b(ir|voy|vamos|pasar|paso|salir|salgo|go|going|head|out)\\b.{0,24}\\b(por|a|for|to)\\b").containsMatchIn(text)
     }
 
     private fun hasAny(text: String, vararg values: String): Boolean = values.any(text::contains)
