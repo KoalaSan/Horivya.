@@ -124,6 +124,9 @@ internal fun PlanPreviewCard(
             Text(stringResource(R.string.ai_plan_preview_title, label), style = MaterialTheme.typography.titleMedium)
         }
         Text(stringResource(R.string.ai_plan_preview_subtitle), style = MaterialTheme.typography.bodySmall)
+        request.children.filter { it.name == "add_shopping_item" }.forEach { child ->
+            Text(stringResource(R.string.ai_mixed_shopping_preview, child.args.optString("name")), style = MaterialTheme.typography.bodySmall)
+        }
         items.forEachIndexed { index, item ->
             PlanItemCard(item, onAdjust = { delta -> adjust(index, delta) })
         }

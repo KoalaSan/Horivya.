@@ -34,9 +34,11 @@ data class AiActionRequest(
     val args: org.json.JSONObject,
     /** Locally computed (and possibly user-edited) preview for task-creation plans; null = no preview. */
     val plan: List<PlanItemPreview>? = null,
-    val breakMinutes: Int = 15
+    val breakMinutes: Int = 15,
+    /** Internal compound request used to show one confirmation for mixed categories. */
+    val children: List<AiActionRequest> = emptyList()
 ) {
-    val sensitive get() = ToolRegistry.get(name)?.writes != false || name == "plan_tasks"
+    val sensitive get() = children.isNotEmpty() || ToolRegistry.get(name)?.writes != false || name == "plan_tasks"
 }
 
 data class AiActionResult(val message: String, val undo: (suspend () -> Unit)? = null)
@@ -44,6 +46,7 @@ data class AiActionResult(val message: String, val undo: (suspend () -> Unit)? =
 /** The only bridge from Gemini to app data. Every argument is bounded and validated before a repository call. */
 class AiActionExecutor(private val app: AppContainer) {
     suspend fun execute(request: AiActionRequest): Result<AiActionResult> = runCatching {
+        if (request.name == "compound_actions") return@runCatching executeCompound(request)
         require(ToolRegistry.get(request.name)?.valid(request.args) == true) { "INVALID_ACTION" }
         executeInternal(request)
     }
@@ -53,6 +56,14 @@ class AiActionExecutor(private val app: AppContainer) {
      * Times come from [OfflinePlanner] over real availability; the user edits and confirms this preview.
      */
     suspend fun prepare(request: AiActionRequest): AiActionRequest = runCatching {
+        if (request.name == "compound_actions") {
+            val prepared = request.children.map { prepare(it) }
+            return@runCatching request.copy(
+                children = prepared,
+                plan = prepared.flatMap { it.plan.orEmpty() }.takeIf { it.isNotEmpty() },
+                breakMinutes = prepared.firstOrNull()?.breakMinutes ?: request.breakMinutes
+            )
+        }
         when (request.name) {
             "create_tasks" -> {
                 val date = AiDateParser.parse(request.args.getString("date"))
@@ -81,6 +92,7 @@ class AiActionExecutor(private val app: AppContainer) {
 
     /** Executes a confirmed request, using its edited preview when one is attached. */
     suspend fun executePrepared(request: AiActionRequest): Result<AiActionResult> = runCatching {
+        if (request.name == "compound_actions") return@runCatching executeCompound(request)
         require(ToolRegistry.get(request.name)?.valid(request.args) == true) { "INVALID_ACTION" }
         val effective = when {
             request.plan != null -> request
@@ -88,6 +100,29 @@ class AiActionExecutor(private val app: AppContainer) {
             else -> request
         }
         executeInternal(effective)
+    }
+
+    private suspend fun executeCompound(request: AiActionRequest): AiActionResult {
+        require(request.children.isNotEmpty()) { "INVALID_ACTION" }
+        val undone = mutableListOf<suspend () -> Unit>()
+        val messages = mutableListOf<String>()
+        try {
+            request.children.forEach { child ->
+                val edited = if (request.plan != null && child.plan != null) {
+                    val byTitle = request.plan.associateBy { it.title.trim().lowercase(Locale.ROOT) }
+                    child.copy(plan = child.plan.map { byTitle[it.title.trim().lowercase(Locale.ROOT)] ?: it })
+                } else child
+                val result = executePrepared(edited).getOrThrow()
+                messages += result.message
+                result.undo?.let { undone += it }
+            }
+        } catch (error: Exception) {
+            undone.asReversed().forEach { runCatching { it() } }
+            throw error
+        }
+        return AiActionResult(messages.joinToString("\n")) {
+            undone.asReversed().forEach { it() }
+        }
     }
 
     private suspend fun executeInternal(request: AiActionRequest): AiActionResult {

@@ -108,6 +108,7 @@ internal object ToolRegistry {
 
     fun relevant(text: String): List<ToolSpec> {
         val query = text.lowercase()
+        val intentAnalysis = AiIntentClassifier.analyze(text)
         val keywords = mapOf(
             "focus" to listOf("focus","concentr","pomodoro"),
             "shopping" to listOf("compr", "supermerc", "leche", "pan ", "shop", "grocer", "milk", "bread"),
@@ -117,6 +118,7 @@ internal object ToolRegistry {
             "tasks" to listOf("tarea", "task", "pendiente", "cumple", "birthday", "cita", "appoint", "priori", "duraci", "duration", "deber", "homework", "estudi", "study", "examen", "exam")
         )
         val selected = keywords.filterValues { words -> words.any { it in query } }.keys.toMutableSet()
+        if (AiIntentClassifier.Kind.SHOPPING in intentAnalysis.kinds) selected += "shopping"
         // Organizing options are usually new work items: planning without tasks cannot create them.
         if ("planning" in selected) selected += "tasks"
         return (if (selected.isEmpty()) groups.getValue("tasks") else selected.flatMap(groups::getValue)).distinctBy { it.name }

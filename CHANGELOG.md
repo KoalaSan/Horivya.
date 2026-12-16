@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.34-alpha
+
+- Improved mixed-intent coverage for study, errands and shopping requests, including dictation errors.
+- Added one combined confirmation and rollback for mixed local actions.
+- Replaced the prepared-plan "Thinking..." state with a ready proposal state.
+
 All notable changes to Horivya are listed here. Every push to `main` is published automatically as a GitHub Release
 named `vMAJOR.MINOR.BUILD` (see [docs/RELEASING.md](docs/RELEASING.md)); the release page lists the commits it contains.
 

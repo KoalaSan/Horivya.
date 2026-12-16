@@ -280,7 +280,13 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                         }
                     })
                 }
-                if (streaming || liveAnswer.isNotBlank() && messages.lastOrNull()?.content != liveAnswer) item(key = "stream") { MessageBubble(AiMessageEntity(id = -1, conversationId = conversationId, role = "model", content = liveAnswer.ifBlank { stringResource(R.string.ai_thinking) }, createdAt = 0, status = "streaming")) }
+                if ((streaming && pending == null) || liveAnswer.isNotBlank() && messages.lastOrNull()?.content != liveAnswer) {
+                    item(key = "stream") {
+                        MessageBubble(AiMessageEntity(id = -1, conversationId = conversationId, role = "model",
+                            content = liveAnswer.ifBlank { stringResource(if (pending != null) R.string.ai_plan_ready else R.string.ai_thinking) },
+                            createdAt = 0, status = "streaming"))
+                    }
+                }
             }
             pending?.let { action ->
                 if (action.plan != null) {

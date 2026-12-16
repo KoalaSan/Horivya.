@@ -1,0 +1,64 @@
+package com.horivya.app.ai
+
+import java.text.Normalizer
+import java.util.Locale
+
+/**
+ * Small, deterministic intent signal used to select tools before Gemini is called.
+ * It is deliberately a hint, not a second language model: Gemini still extracts
+ * the entities and the local executors remain the source of truth.
+ */
+internal object AiIntentClassifier {
+    enum class Kind { STUDY, SHOPPING, TASK, CALENDAR, ROUTINE, REMINDER }
+
+    data class Analysis(
+        val kinds: Set<Kind>,
+        val shoppingCue: Boolean,
+        val currentTurn: String
+    ) {
+        fun systemHint(language: String): String {
+            if (kinds.isEmpty()) return ""
+            val names = kinds.joinToString(", ") { it.name.lowercase(Locale.ROOT) }
+            return if (language == "en") {
+                "\nLOCAL INTENT COVERAGE HINT: the current turn contains these independent intent categories: $names. " +
+                    "Keep a coverage ledger and resolve every category before presenting the final answer. " +
+                    "A shopping/errand cue means: include the errand in the local schedule when the user asks to organize activities, " +
+                    "and propose adding the named product to a local shopping list; never silently drop either part."
+            } else {
+                "\nPISTA LOCAL DE COBERTURA: el turno actual contiene estas categorías independientes: $names. " +
+                    "Mantén una lista de cobertura y resuelve cada categoría antes de responder. " +
+                    "Una señal de compra/recado significa: incluye el recado en la planificación local cuando el usuario pide organizar actividades " +
+                    "y propone añadir el producto mencionado a una lista de compra; nunca omitas ninguna de las dos partes."
+            }
+        }
+    }
+
+    fun analyze(text: String): Analysis {
+        val normalized = normalize(text)
+        val kinds = linkedSetOf<Kind>()
+        val study = hasAny(normalized, "estudi", "deber", "matematic", "cienci", "ingles", "exam", "homework", "study")
+        val shopping = hasShoppingCue(normalized)
+        if (study) kinds += Kind.STUDY
+        if (shopping) kinds += Kind.SHOPPING
+        if (hasAny(normalized, "tarea", "pendiente", "task", "organiza", "planifica")) kinds += Kind.TASK
+        if (hasAny(normalized, "cita", "calendario", "agenda", "evento", "appointment", "calendar")) kinds += Kind.CALENDAR
+        if (hasAny(normalized, "rutina", "habito", "habit", "routine")) kinds += Kind.ROUTINE
+        if (hasAny(normalized, "recuerda", "recordatorio", "reminder", "notifica", "avisame")) kinds += Kind.REMINDER
+        return Analysis(kinds, shopping, text)
+    }
+
+    private fun hasShoppingCue(text: String): Boolean {
+        if (hasAny(text, "compr", "supermerc", "shop", "grocer", "buy", "milk", "bread")) return true
+        // Covers dictation errors such as "ir de compresa por aguacate": the
+        // preposition plus an errand verb is a shopping signal even if the verb
+        // was not transcribed as "comprar".
+        return Regex("\\b(ir|voy|vamos|pasar|paso|salir|salgo)\\b.{0,24}\\b(por|a)\\b").containsMatchIn(text)
+    }
+
+    private fun hasAny(text: String, vararg values: String): Boolean = values.any(text::contains)
+
+    private fun normalize(value: String): String = Normalizer.normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD)
+        .replace("\\p{InCombiningDiacriticalMarks}+".toRegex(), "")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+}

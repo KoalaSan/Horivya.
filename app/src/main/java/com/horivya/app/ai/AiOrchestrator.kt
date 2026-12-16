@@ -25,6 +25,7 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
         outputLimit: Int = mode.outputLimit
     ): GeminiResult<Unit> {
         val recentText = history.takeLast(3).filter { it.role == "user" }.joinToString(" ") { it.text }
+        val intentAnalysis = AiIntentClassifier.analyze(userText)
         val selected = ToolRegistry.relevant("$userText $recentText").filterNot { it.name in blockedTools }
         val declarations = JSONArray(selected.map { it.declaration() })
         val allowed = selected.associateBy { it.name }
@@ -32,7 +33,10 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
         val seen = mutableSetOf<String>()
         val explicitTime = RequestedSchedule.hasExplicitTime(userText)
         repeat(maxRounds.coerceIn(1, 8)) { round ->
-            val response = withTimeout(60_000) { gateway.chat(model, language, history, protocol, declarations, outputLimit, systemContext, onText) }
+            val response = withTimeout(60_000) {
+                gateway.chat(model, language, history, protocol, declarations, outputLimit,
+                    systemContext + intentAnalysis.systemHint(language), onText)
+            }
             if (response is GeminiResult.Error) return response
             val turn = (response as GeminiResult.Ok).value
             onUsage(turn.tokens)
@@ -88,8 +92,9 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
             // Several untimed create_task calls for the same day are one plan: merge them so the
             // user confirms the complete, locally scheduled plan exactly once.
             val merged = mergeUntimedCreations(actions, explicitTime, userText)
+            val grouped = groupSensitiveActions(merged)
             val results = mutableMapOf<GeminiFunctionCall, String>()
-            for (action in merged) {
+            for (action in grouped) {
                 val prepared = if (action.request.sensitive) prepare(action.request) else action.request
                 if (prepared.sensitive) {
                     val approved = confirm(prepared) ?: return GeminiResult.Ok(Unit)
@@ -117,6 +122,24 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
     }
 
     private data class PendingAction(val calls: List<GeminiFunctionCall>, val request: AiActionRequest)
+
+    /** One approval covers a mixed plan (for example study blocks plus a shopping item). */
+    private fun groupSensitiveActions(actions: List<PendingAction>): List<PendingAction> {
+        val sensitive = actions.filter { it.request.sensitive }
+        if (sensitive.size < 2) return actions
+        val first = actions.indexOf(sensitive.first())
+        val compound = PendingAction(
+            sensitive.flatMap { it.calls },
+            AiActionRequest(
+                name = "compound_actions",
+                args = JSONObject(),
+                plan = sensitive.flatMap { it.request.plan.orEmpty() }.takeIf { it.isNotEmpty() },
+                breakMinutes = sensitive.first().request.breakMinutes,
+                children = sensitive.map { it.request }
+            )
+        )
+        return actions.filterNot { it in sensitive }.toMutableList().apply { add(first, compound) }
+    }
 
     private suspend fun executeOrError(
         execute: suspend (AiActionRequest) -> AiActionResult, request: AiActionRequest
