@@ -119,6 +119,13 @@ internal object ToolRegistry {
         )
         val selected = keywords.filterValues { words -> words.any { it in query } }.keys.toMutableSet()
         if (AiIntentClassifier.Kind.SHOPPING in intentAnalysis.kinds) selected += "shopping"
+        // A dated errand, appointment or routine can require scheduling even without
+        // words such as "task" or "plan" (for example training plus groceries).
+        if (RequestedSchedule.expectedDate(text, java.time.LocalDate.now()) != null ||
+            RequestedSchedule.hasExplicitTime(text) || RequestedSchedule.asksAfternoon(text) || RequestedSchedule.asksMorning(text) ||
+            intentAnalysis.kinds.any { it in setOf(AiIntentClassifier.Kind.STUDY, AiIntentClassifier.Kind.CALENDAR, AiIntentClassifier.Kind.REMINDER) }) {
+            selected += "planning"
+        }
         // Organizing options are usually new work items: planning without tasks cannot create them.
         if ("planning" in selected) selected += "tasks"
         return (if (selected.isEmpty()) groups.getValue("tasks") else selected.flatMap(groups::getValue)).distinctBy { it.name }

@@ -133,6 +133,7 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
         generation = scope.launch {
             try {
                 var latestActionReceipt: String? = null
+                var currentTurnUndo: (suspend () -> Unit)? = null
                 val settings = app.container.settings.current()
                 val mode = com.horivya.app.ai.AiMode.entries.firstOrNull { it.name == settings.aiMode } ?: com.horivya.app.ai.AiMode.BALANCED
                 val previous = if (settings.aiMemoryEnabled) repo.recent(id).filter { it.status == "complete" && (it.role == "user" || it.role == "model") }
@@ -162,8 +163,15 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                                 execute = { executor.executePrepared(request).getOrThrow() },
                                 describe = { humanResult(context, it) })
                             if (request.name == "prepare_focus") focusTask = request.args.getLong("taskId")
-                            undoAction = outcome.undo ?: undoAction
-                            if (request.sensitive) latestActionReceipt = humanResult(context, outcome.message)
+                            outcome.undo?.let { currentUndo ->
+                                val previousUndo = currentTurnUndo
+                                currentTurnUndo = { currentUndo(); previousUndo?.invoke() }
+                                undoAction = currentTurnUndo
+                            }
+                            if (request.sensitive) {
+                                val receipt = humanResult(context, outcome.message)
+                                latestActionReceipt = listOfNotNull(latestActionReceipt, receipt).joinToString("\n")
+                            }
                             outcome
                         },
                         prepare = { request -> executor.prepare(request) },
@@ -415,13 +423,21 @@ private fun planReceipt(context: android.content.Context, result: String): Strin
     return if (skipped > 0) done + " " + context.getString(R.string.ai_plan_skipped_note) else done
 }
 
-private fun humanResult(context: android.content.Context, result: String): String = when {
+private fun humanResult(context: android.content.Context, result: String): String {
+    val groups = mutableListOf<StringBuilder>()
+    result.lineSequence().forEach { line ->
+        if (groups.isEmpty() || !line.substringBefore('|').toLongOrNull().let { it != null }) groups += StringBuilder(line)
+        else groups.last().append('\n').append(line)
+    }
+    if (groups.size > 1) return groups.joinToString("\n") { humanResult(context, it.toString()) }
+    return when {
     result.startsWith("TASKS_CREATED") -> planReceipt(context, result)
     result.startsWith("TASK_CREATED") -> result.split(':').getOrNull(2)?.takeIf { it.isNotBlank() }
         ?.let { context.getString(R.string.ai_task_created, it) } ?: context.getString(R.string.ai_action_done)
     result.startsWith("TASK_ALREADY_EXISTS") -> context.getString(R.string.ai_task_already_exists)
     result.startsWith("TASK_COMPLETED") -> context.getString(R.string.ai_task_completed)
-    result.startsWith("SHOPPING_ADDED") -> context.getString(R.string.ai_shopping_added)
+    result.startsWith("SHOPPING_ADDED:") -> context.getString(R.string.ai_shopping_added_named, result.substringAfter(':'))
+    result.startsWith("SHOPPING_NOT_CHANGED") -> context.getString(R.string.ai_shopping_unchanged)
     result.startsWith("AVAILABILITY_BLOCK_SET") -> context.getString(R.string.ai_availability_saved)
     result.startsWith("AVAILABILITY_RECURRING_SET") -> context.getString(R.string.ai_availability_saved)
     result.startsWith("PLAN_PREVIEW") -> context.getString(R.string.ai_plan_ready)
@@ -432,6 +448,7 @@ private fun humanResult(context: android.content.Context, result: String): Strin
     result.startsWith("TASK_DETAILS") -> context.getString(R.string.ai_task_details_read)
     result.startsWith("TASK_DURATION_SET") -> context.getString(R.string.ai_task_duration_set)
     else -> context.getString(R.string.ai_action_done)
+    }
 }
 
 private fun actionError(context: android.content.Context, error: Throwable): String = when (error.message) {

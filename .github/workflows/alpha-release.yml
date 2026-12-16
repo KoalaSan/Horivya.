@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      HORIVYA_VERSION_CODE: '40'
-      HORIVYA_VERSION_NAME: 0.0.40-alpha
+      HORIVYA_VERSION_CODE: '41'
+      HORIVYA_VERSION_NAME: 0.0.41-alpha
       ALPHA_CERT_SHA256: 86fe97125eed4389b4d93a21596ecf653dc4359dcba5010477a97446d79cf894
     steps:
       - uses: actions/checkout@v7
@@ -46,7 +46,7 @@ jobs:
           echo "HORIVYA_KEY_PASSWORD=$ALPHA_PASSWORD" >> "$GITHUB_ENV"
           echo 'HORIVYA_REQUIRE_SIGNING=true' >> "$GITHUB_ENV"
       - name: Unit tests and debug APK
-        run: ./gradlew :app:testDebugUnitTest :app:verifyOfflineManifestDebug :app:assembleDebug --stacktrace
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:verifyOfflineManifestDebug :app:assembleDebug --stacktrace
       - name: Stage APK
         id: stage
         run: |

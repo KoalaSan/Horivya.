@@ -82,6 +82,10 @@ private val fields = mapOf(
 
 @Composable
 internal fun ActionPreview(action: AiActionRequest) {
+    if (action.children.isNotEmpty()) {
+        action.children.forEach { ActionPreview(it) }
+        return
+    }
     actions[action.name]?.let { Text(stringResource(it), style = MaterialTheme.typography.titleMedium) }
     fields.forEach { (key, label) ->
         if (action.args.has(key)) Text(stringResource(R.string.ai_field_value, stringResource(label), action.args.get(key).toString()))
@@ -107,6 +111,7 @@ internal fun PlanPreviewCard(
     var items by remember(request) { mutableStateOf(request.plan.orEmpty()) }
     var effective by remember(request) { mutableStateOf(request) }
     var recalculating by remember(request) { mutableStateOf(false) }
+    var replanFailed by remember(request) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val date = items.firstOrNull()?.date ?: request.args.optString("date")
         .let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -116,10 +121,15 @@ internal fun PlanPreviewCard(
             if (i == index) item.copy(minutes = (item.minutes + delta).coerceIn(15, 480)) else item
         }
         recalculating = true
+        replanFailed = false
         scope.launch {
             try {
                 effective = replan(effective, updated)
                 items = effective.plan.orEmpty()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                replanFailed = true
             } finally {
                 recalculating = false
             }
@@ -133,9 +143,8 @@ internal fun PlanPreviewCard(
             Text(stringResource(R.string.ai_plan_preview_title, label), style = MaterialTheme.typography.titleMedium)
         }
         Text(stringResource(R.string.ai_plan_preview_subtitle), style = MaterialTheme.typography.bodySmall)
-        request.children.filter { it.name == "add_shopping_item" }.forEach { child ->
-            Text(stringResource(R.string.ai_mixed_shopping_preview, child.args.optString("name")), style = MaterialTheme.typography.bodySmall)
-        }
+        if (replanFailed) Text(stringResource(R.string.ai_operation_failed), color = MaterialTheme.colorScheme.error)
+        effective.children.filter { it.plan == null }.forEach { ActionPreview(it) }
         items.forEachIndexed { index, item ->
             val previous = items.getOrNull(index - 1)
             if (previous?.endMinute != null && item.startMinute != null && item.startMinute > previous.endMinute) {

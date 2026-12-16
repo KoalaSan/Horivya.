@@ -55,16 +55,16 @@ class AiActionExecutor(private val app: AppContainer) {
      * Computes the local plan preview for task creation without writing anything.
      * Times come from [OfflinePlanner] over real availability; the user edits and confirms this preview.
      */
-    suspend fun prepare(request: AiActionRequest): AiActionRequest = runCatching {
+    suspend fun prepare(request: AiActionRequest): AiActionRequest {
         if (request.name == "compound_actions") {
             val prepared = request.children.map { prepare(it) }
-            return@runCatching request.copy(
+            return request.copy(
                 children = prepared,
                 plan = prepared.flatMap { it.plan.orEmpty() }.takeIf { it.isNotEmpty() },
                 breakMinutes = prepared.firstOrNull()?.breakMinutes ?: request.breakMinutes
             )
         }
-        when (request.name) {
+        return when (request.name) {
             "create_tasks" -> {
                 val date = AiDateParser.parse(request.args.getString("date"))
                 val computed = computePlan(
@@ -88,7 +88,7 @@ class AiActionExecutor(private val app: AppContainer) {
             }
             else -> request
         }
-    }.getOrDefault(request)
+    }
 
     /** Executes a confirmed request, using its edited preview when one is attached. */
     suspend fun executePrepared(request: AiActionRequest): Result<AiActionResult> = runCatching {
@@ -179,7 +179,18 @@ class AiActionExecutor(private val app: AppContainer) {
                 app.routines.checkAll(routine.id, date)
                 AiActionResult("ROUTINE_COMPLETED:${routine.id}:$date")
             }
-            "create_shopping_list" -> AiActionResult("LIST_CREATED:" + app.shopping.createList(request.args.getString("title")))
+            "create_shopping_list" -> {
+                val title = request.args.getString("title").trim()
+                val existing = app.shopping.getLists().firstOrNull { it.name.trim().equals(title, ignoreCase = true) }
+                if (existing != null) AiActionResult("LIST_ALREADY_EXISTS:${existing.id}") else {
+                    val id = app.shopping.createList(title)
+                    val created = requireNotNull(app.shopping.getList(id))
+                    AiActionResult("LIST_CREATED:$id:$title") {
+                        require(app.shopping.getList(id) == created && app.shopping.getItems(id).isEmpty()) { "LIST_CHANGED" }
+                        app.shopping.deleteList(id)
+                    }
+                }
+            }
             "list_items", "check_item" -> {
                 val listId = request.args.getLong("listId")
                 require(app.shopping.getList(listId) != null)
@@ -480,6 +491,13 @@ class AiActionExecutor(private val app: AppContainer) {
             request.args.optBoolean("afternoon"), request.args.optBoolean("morning")
         ).items
         require(items.isNotEmpty() && items.all { it.title.isNotBlank() && it.minutes in 1..1440 }) { "INVALID_ACTION" }
+        if (request.plan != null) {
+            val current = replan(request, items).plan.orEmpty()
+            require(items.filter { it.scheduled && !it.duplicate }.all { item ->
+                current.any { fresh -> fresh.title == item.title && (fresh.duplicate ||
+                    fresh.scheduled && fresh.date == item.date && fresh.startMinute == item.startMinute && fresh.minutes == item.minutes) }
+            }) { "PLAN_CHANGED" }
+        }
         var previousEnd = -1
         items.filter { it.scheduled && !it.duplicate }.sortedBy { it.startMinute ?: Int.MAX_VALUE }.forEach { item ->
             val start = requireNotNull(item.startMinute) { "INVALID_ACTION" }

@@ -44,4 +44,6 @@
     <string name="ai_protocol_error">Gemini devolvió una respuesta que no se pudo leer. Reintenta la petición; no se aplicaron llamadas a herramientas incompletas.</string>
     <string name="ai_network_unavailable">No se pudo encontrar el servidor de Gemini. Comprueba la conexión a Internet.</string>
     <string name="ai_tls_error">No se pudo establecer una conexión segura con Gemini. Comprueba la fecha del dispositivo y la red.</string>
+    <string name="ai_shopping_added_named">Añadido a tu lista de compra: %1$s.</string>
+    <string name="ai_shopping_unchanged">El producto ya está en tu lista de compra; no se ha duplicado.</string>
 </resources>

@@ -6,6 +6,22 @@ import org.junit.Test
 
 class RequestedScheduleTest {
     private val today = LocalDate.of(2026, 12, 15)
+    @Test fun currentMorningNeverMeansTomorrow() {
+        assertEquals(today, RequestedSchedule.expectedDate("Esta mañana tengo que estudiar", today))
+        assertEquals(today, RequestedSchedule.expectedDate("Study this morning", today))
+        assertEquals(today.plusDays(1), RequestedSchedule.expectedDate("Mañana por la mañana estudio", today))
+    }
+
+    @Test fun separateDaysDoNotImposeOneDayOnAllActivities() {
+        assertNull(RequestedSchedule.expectedDate("Hoy estudio y mañana compro", today))
+        assertNull(RequestedSchedule.expectedDate("Mañana estudio y pasado mañana entreno", today))
+    }
+
+    @Test fun digitalTimesAndRangesArePreserved() {
+        assertTrue(RequestedSchedule.hasExplicitTime("Entrenamiento 17:00"))
+        assertTrue(check("Mañana entreno de 17:00 a 18:00", "2026-12-16", "17:00", "18:00"))
+        assertFalse(check("Mañana entreno de 17:00 a 18:00", "2026-12-16", "17:00"))
+    }
     private fun check(prompt: String, date: String, start: String? = null, end: String? = null) =
         RequestedSchedule.check(prompt, today, AiDateParser.schedule(date, start, end, null), end != null)
 

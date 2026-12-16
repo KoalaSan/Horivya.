@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.41-alpha
+
+- Stabilized the conversation subscription and scroll to new messages; differentiated user, assistant and error bubbles and moved voice controls into existing AI settings.
+- Decode SSE event boundaries and ordinary JSON responses; preserve tool signatures, use only candidate zero, reject truncated/blocked calls and distinguish protocol, network, TLS and timeout failures without storing server text.
+- Keep scheduled activities fixed during AI planning, recompute duration edits through the local planner, validate stale previews and use real commitments in free-slot queries.
+- Preserve mixed-action receipts, include every child operation in confirmation and undo shopping additions alongside planned tasks without overwriting subsequent edits.
+- Reset dictation sessions and listeners on close/retry and handle microphone startup failures.
+- Restore Room schema assets for migration tests; fix the mixed-intent test fixture and add transport, scheduling, idempotency and compound undo regressions.
+
 ## 0.0.40-alpha
 
 - Persisted Gemini connection and generation errors in the conversation history so a failed request never silently disappears when the screen returns to idle.

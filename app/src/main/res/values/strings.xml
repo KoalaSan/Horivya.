@@ -251,4 +251,6 @@
     <string name="ai_protocol_error">Gemini returned an unreadable response. Retry the request; no incomplete tool calls were applied.</string>
     <string name="ai_network_unavailable">The Gemini server address could not be reached. Check your internet connection.</string>
     <string name="ai_tls_error">A secure connection to Gemini could not be established. Check the device date and network.</string>
+    <string name="ai_shopping_added_named">Added to your shopping list: %1$s.</string>
+    <string name="ai_shopping_unchanged">The product is already on your shopping list; no duplicate was added.</string>
 </resources>

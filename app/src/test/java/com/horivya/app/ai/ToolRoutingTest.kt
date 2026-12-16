@@ -4,6 +4,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ToolRoutingTest {
+    @Test fun datedErrandsKeepSchedulingAndShoppingToolsTogether() {
+        for (text in listOf("Mañana voy a entrenar y a comprar pan", "Tomorrow I train and buy bread")) {
+            val names = ToolRegistry.relevant(text).map { it.name }
+            assertTrue(text, "create_tasks" in names)
+            assertTrue(text, "get_availability" in names)
+            assertTrue(text, "add_shopping_item" in names)
+        }
+    }
     @Test fun toolIsAvailableForSixtyBilingualRequests() {
         val pairs = listOf(
             Triple("create_task", "Crea una tarea", "Create a task"),

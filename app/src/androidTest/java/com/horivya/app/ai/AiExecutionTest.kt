@@ -14,6 +14,46 @@ import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class AiExecutionTest {
+    @Test fun mixedPlanPersistsAllFiveNeedsOnceAndUndoesTogether() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<HorivyaApp>().container
+        val executor = AiActionExecutor(app)
+        val list = app.shopping.createList("Mixed audit list")
+        val conversation = app.aiConversations.create("Mixed request audit")
+        val turn = app.aiConversations.addMessage(conversation, "user",
+            "Mañana tengo que comprar aguacate, queso y pan y tengo que estudiar inglés y matemáticas")
+        val date = LocalDate.now().plusDays(3).toString()
+        val taskArgs = JSONObject().put("date", date).put("afternoon", true).put("tasks", JSONArray()
+            .put(JSONObject().put("title", "Mixed audit shopping errand").put("estimatedMinutes", 30))
+            .put(JSONObject().put("title", "Mixed audit English").put("estimatedMinutes", 45))
+            .put(JSONObject().put("title", "Mixed audit Mathematics").put("estimatedMinutes", 45)))
+        val children = listOf(AiActionRequest("create_tasks", taskArgs)) + listOf("aguacate", "queso", "pan").map {
+            AiActionRequest("add_shopping_item", JSONObject().put("listId", list).put("name", it))
+        }
+        val prepared = executor.prepare(AiActionRequest("compound_actions", JSONObject(), children = children))
+        var executions = 0
+        val createdIds = mutableListOf<Long>()
+        suspend fun apply() = app.aiConversations.recordAction(conversation, turn, "compound_actions", "fixed-operation",
+            execute = { executions++; executor.executePrepared(prepared).getOrThrow() }, describe = { it })
+        try {
+            val first = apply()
+            val repeated = apply()
+            assertEquals(first.message, repeated.message)
+            assertEquals(1, executions)
+            assertEquals(setOf("aguacate", "queso", "pan"), app.shopping.getItems(list).map { it.name }.toSet())
+            val tasks = app.tasks.search("Mixed audit").first()
+            createdIds += tasks.map { it.task.id }
+            assertEquals(3, tasks.size)
+            assertTrue(tasks.all { it.task.dueTime != null && it.task.dueDate.toString() == date })
+            requireNotNull(first.undo).invoke()
+            assertTrue(app.shopping.getItems(list).isEmpty())
+            assertTrue(app.tasks.search("Mixed audit").first().isEmpty())
+        } finally {
+            app.tasks.deleteForever(createdIds)
+            app.shopping.deleteList(list)
+            app.aiConversations.observeConversations().first().firstOrNull { it.id == conversation }?.let { app.aiConversations.delete(it) }
+        }
+    }
+
     @Test fun durationEditsAndFreeSlotsRespectExistingAppointments() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<HorivyaApp>().container
         val executor = AiActionExecutor(app)

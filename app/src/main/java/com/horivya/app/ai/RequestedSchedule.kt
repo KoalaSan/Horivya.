@@ -12,7 +12,8 @@ internal object RequestedSchedule {
 
     private val nextDay = Regex("""\b(?:mañana|tomorrow)\b""")
     private val todayWord = Regex("""\b(?:hoy|today)\b""")
-    private val timeValue = "(?:\\d{1,2}|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
+    private val timeValue = "(?:\\d{1,2}(?::\\d{2})?|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
+    private val clockValue = Regex("""\b\d{1,2}:\d{2}\b""")
     private val timeWord = Regex("""\b(?:a las?|at)\s+$timeValue\b""")
     private val rangeWord = Regex("""\b(?:de|from)\s+$timeValue\s+(?:a|hasta|to|until)\s+$timeValue\b""")
     private val endWord = Regex("""\b(?:acaba|termina|hasta|ends|until)\b""")
@@ -20,7 +21,8 @@ internal object RequestedSchedule {
         .map { Regex("""\b(?:$it)\b""") }
 
     private fun normalized(text: String) =
-        text.lowercase(Locale.ROOT).replace(Regex("""\b(?:por|de) la mañana\b"""), "").replace(Regex("""\b(?:in the) morning\b"""), "")
+        text.lowercase(Locale.ROOT).replace("esta mañana", "hoy").replace("this morning", "today")
+            .replace(Regex("""\b(?:por|de) la mañana\b"""), "").replace(Regex("""\b(?:in the) morning\b"""), "")
 
     /** The single unambiguous day the user named, or null when they named none. */
     fun expectedDate(text: String, today: LocalDate): LocalDate? {
@@ -28,20 +30,23 @@ internal object RequestedSchedule {
         val days = weekdays.mapIndexedNotNull { index, re ->
             if (re.containsMatchIn(normalized)) DayOfWeek.of(index + 1) else null
         }
-        return when {
-            "pasado mañana" in normalized || "day after tomorrow" in normalized -> today.plusDays(2)
-            nextDay.containsMatchIn(normalized) -> today.plusDays(1)
-            todayWord.containsMatchIn(normalized) || Regex("""\b(?:esta|this)\s+(?:tarde|mañana|afternoon|morning)\b""").containsMatchIn(normalized) -> today
-            days.size == 1 && !normalized.contains(Regex("""\b(?:cada|every|próxim[oa]|next|pasad[oa]|last)\b""")) ->
-                today.with(TemporalAdjusters.nextOrSame(days.single()))
-            else -> null
+        val relative = normalized.replace("pasado mañana", "").replace("day after tomorrow", "")
+        val dates = buildSet {
+            if ("pasado mañana" in normalized || "day after tomorrow" in normalized) add(today.plusDays(2))
+            if (nextDay.containsMatchIn(relative)) add(today.plusDays(1))
+            if (todayWord.containsMatchIn(normalized) || Regex("""\b(?:esta|this)\s+(?:tarde|afternoon)\b""").containsMatchIn(normalized)) add(today)
+            if (!normalized.contains(Regex("""\b(?:cada|every|próxim[oa]|next|pasad[oa]|last)\b"""))) {
+                days.forEach { add(today.with(TemporalAdjusters.nextOrSame(it))) }
+            }
         }
+        // A message may legitimately assign separate activities to different days.
+        return dates.singleOrNull()
     }
 
     /** True only when the user stated a clock time ("a las cinco", "at six"). */
     fun hasExplicitTime(text: String): Boolean {
         val value = normalized(text)
-        return timeWord.containsMatchIn(value) || rangeWord.containsMatchIn(value)
+        return timeWord.containsMatchIn(value) || rangeWord.containsMatchIn(value) || clockValue.containsMatchIn(value)
     }
 
     /** True when the user asked for the afternoon of the day ("para la tarde de mañana"). */
@@ -63,7 +68,7 @@ internal object RequestedSchedule {
     fun check(text: String, today: LocalDate, schedule: AiDateParser.Schedule, hasEnd: Boolean): Boolean {
         val normalized = normalized(text)
         val expected = expectedDate(text, today)
-        val explicitStart = timeWord.containsMatchIn(normalized) || rangeWord.containsMatchIn(normalized)
+        val explicitStart = hasExplicitTime(text)
         val explicitRange = rangeWord.containsMatchIn(normalized)
         return (expected == null || schedule.date == expected) &&
             (!explicitStart || schedule.start != null) &&
