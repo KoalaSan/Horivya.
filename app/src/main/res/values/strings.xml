@@ -253,4 +253,5 @@
     <string name="ai_tls_error">A secure connection to Gemini could not be established. Check the device date and network.</string>
     <string name="ai_shopping_added_named">Added to your shopping list: %1$s.</string>
     <string name="ai_shopping_unchanged">The product is already on your shopping list; no duplicate was added.</string>
+    <string name="ai_consultive_only">Consultative mode can read and suggest, but cannot apply changes. Select an assistant mode in AI settings to enable confirmed changes.</string>
 </resources>

@@ -127,8 +127,6 @@ test key for this QA.
 - **Reminders without the exact-alarm permission** waiting through Doze.
 - A physical **tablet**, and Android versions other than 17.
 
-## Reproducing the demo data
-
 ## Gemini repair checkpoint — 2026-12-16
 
 Run `:app:testDebugUnitTest :app:lintDebug :app:verifyOfflineManifestDebug :app:assembleDebug` and
@@ -144,6 +142,8 @@ its mixed shopping/study fixture does not test Gemini's natural-language interpr
 For live validation, use the configured key in the app diagnostics and a new conversation. Never copy a key
 into test sources, logs or CI. A listed model and successful APK installation do not establish that the user's
 project has access or quota. Keep real API results separate from the reproducible fixtures above.
+
+## Reproducing the demo data
 
 `tools/demo/make_demo_backup.py` writes a backup with fictional tasks, lists and routines dated relative to a day. Import
 it with *Settings → Backup & restore → Choose file → Replace* on a test device. It is never bundled in the app.

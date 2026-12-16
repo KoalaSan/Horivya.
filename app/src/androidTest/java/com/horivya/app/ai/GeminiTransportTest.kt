@@ -38,7 +38,7 @@ class GeminiTransportTest {
         override fun disconnect() { closed = true }
         override fun getResponseCode() = status
         override fun getOutputStream() = sent
-        override fun getInputStream() = ByteArrayInputStream(body.toByteArray())
+        override fun getInputStream(): java.io.InputStream = ByteArrayInputStream(body.toByteArray())
         override fun getErrorStream() = ByteArrayInputStream(body.toByteArray())
     }
 

@@ -46,4 +46,5 @@
     <string name="ai_tls_error">No se pudo establecer una conexión segura con Gemini. Comprueba la fecha del dispositivo y la red.</string>
     <string name="ai_shopping_added_named">Añadido a tu lista de compra: %1$s.</string>
     <string name="ai_shopping_unchanged">El producto ya está en tu lista de compra; no se ha duplicado.</string>
+    <string name="ai_consultive_only">El modo consultivo permite consultar y sugerir, pero no aplicar cambios. Selecciona un modo asistente en los ajustes de IA para permitir cambios con confirmación.</string>
 </resources>

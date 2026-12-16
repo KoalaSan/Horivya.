@@ -304,6 +304,7 @@ fun GeminiResult.Error.localized(context: Context): String = context.getString(w
     "LOCAL_LIMIT" -> R.string.ai_local_limit
     "TOOL_LIMIT" -> R.string.ai_tool_limit
     "ACTION_FAILED" -> R.string.ai_operation_failed
+    "AI_READ_ONLY" -> R.string.ai_consultive_only
     "CHECK_SCHEDULE" -> R.string.ai_check_schedule
     "QUOTA" -> R.string.ai_quota
     "INVALID_KEY" -> R.string.ai_invalid_key
