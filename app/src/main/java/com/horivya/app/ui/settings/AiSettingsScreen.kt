@@ -52,6 +52,9 @@ import com.horivya.app.ai.GeminiGateway
 import com.horivya.app.ai.GeminiModel
 import com.horivya.app.ai.GeminiResult
 import com.horivya.app.ai.localized
+import com.horivya.app.domain.LocalPlanningGateway
+import com.horivya.app.domain.PlanningHorizon
+import java.time.LocalDate
 import com.horivya.app.data.prefs.Settings
 import com.horivya.app.data.prefs.SettingsRepository
 import com.horivya.app.ui.common.Formatters
@@ -122,7 +125,7 @@ fun AiSettingsScreen(nav: AppNavigator) {
                             busy = true; message = null; scope.launch { when (val result = gateway.models()) { is GeminiResult.Ok -> { models = result.value; message = context.getString(R.string.ai_settings_models_count, models.size) }; is GeminiResult.Error -> message = result.localized(context) }; busy = false }
                         })
                         if (busy) CircularProgressIndicator(Modifier.padding(16.dp))
-                        SettingsItem(stringResource(R.string.ai_settings_model_selected), settings.geminiModel.removePrefix("models/").ifBlank { stringResource(R.string.ai_settings_no_models) }, Icons.Outlined.AutoAwesome)
+                        SettingsItem(stringResource(R.string.ai_settings_model_selected, settings.geminiModel.removePrefix("models/").ifBlank { stringResource(R.string.ai_settings_no_models) }), settings.geminiModel.removePrefix("models/").ifBlank { stringResource(R.string.ai_settings_no_models) }, Icons.Outlined.AutoAwesome)
                         models.take(12).forEach { model ->
                             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 RadioButton(settings.geminiModel == model.name, onClick = { write { setGeminiModel(model.name); setGeminiEnabled(true) } })
@@ -188,7 +191,37 @@ fun AiSettingsScreen(nav: AppNavigator) {
                     SettingsGroup(stringResource(R.string.ai_settings_privacy)) {
                         Text(stringResource(R.string.ai_settings_data), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         SettingsSwitch(stringResource(R.string.ai_settings_error_logs), settings.aiErrorLogging, { write { setAiErrorLogging(it) } }, icon = Icons.Outlined.Security)
-                        SettingsItem(stringResource(R.string.ai_settings_diagnostic), settings.geminiModel.removePrefix("models/"), Icons.Outlined.Security, enabled = settings.geminiModel.isNotBlank(), onClick = { open(AiSettingsPage.GEMINI) })
+                        Text(stringResource(R.string.ai_settings_diagnostic), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Button(enabled = hasKey && settings.geminiModel.isNotBlank() && !busy, onClick = {
+                            busy = true
+                            scope.launch {
+                                message = when (val result = gateway.test(settings.geminiModel, com.horivya.app.ui.common.savedAppLanguage(context))) {
+                                    is GeminiResult.Ok -> context.getString(R.string.ai_diag_text_ok)
+                                    is GeminiResult.Error -> result.localized(context)
+                                }
+                                busy = false
+                            }
+                        }, modifier = Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.ai_diag_text)) }
+                        Button(enabled = hasKey && settings.geminiModel.isNotBlank() && !busy, onClick = {
+                            busy = true
+                            scope.launch {
+                                message = when (val result = gateway.testFunctionCalling(settings.geminiModel, com.horivya.app.ui.common.savedAppLanguage(context))) {
+                                    is GeminiResult.Ok -> context.getString(R.string.ai_diag_tools_ok)
+                                    is GeminiResult.Error -> result.localized(context)
+                                }
+                                busy = false
+                            }
+                        }, modifier = Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.ai_diag_tools)) }
+                        Button(enabled = !busy, onClick = {
+                            busy = true
+                            scope.launch {
+                                val preview = LocalPlanningGateway().preview(app.planningRequest(LocalDate.now(), PlanningHorizon.DAY))
+                                message = context.getString(R.string.ai_diag_planning_ok, preview.capacityMinutes, preview.unplanned.size)
+                                busy = false
+                            }
+                        }, modifier = Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.ai_diag_planning)) }
+                        if (busy) CircularProgressIndicator(Modifier.padding(16.dp))
+                        message?.let { Text(it, Modifier.padding(16.dp)) }
                     }
                 }
                 AiSettingsPage.HOME -> Unit

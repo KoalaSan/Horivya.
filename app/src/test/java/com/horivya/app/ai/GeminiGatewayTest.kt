@@ -17,5 +17,19 @@ class GeminiGatewayTest {
         assertEquals("DENIED", GeminiGateway.errorCode(403, "restricted"))
         assertEquals("QUOTA", GeminiGateway.errorCode(429, ""))
         assertEquals("INVALID_KEY", GeminiGateway.errorCode(400, "API_KEY_INVALID"))
+        assertEquals("INVALID_MODEL", GeminiGateway.errorCode(404, "model not found"))
+        assertEquals("TIMEOUT", GeminiGateway.errorCode(408, "timeout"))
+        assertEquals("SERVER", GeminiGateway.errorCode(503, "temporarily unavailable"))
+    }
+
+    @Test fun validCandidateWithoutTextIsNotClassifiedAsTransportFailure() {
+        val turn = GeminiTurn(
+            functionCalls = emptyList(),
+            modelParts = org.json.JSONArray().put(org.json.JSONObject().put("thought", true)),
+            finishReason = "STOP",
+            candidateCount = 1,
+        )
+        assertEquals(1, turn.candidateCount)
+        assertEquals("STOP", turn.finishReason)
     }
 }

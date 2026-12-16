@@ -48,12 +48,37 @@ class GeminiSecureStore(context: Context) {
     fun clear() { prefs.edit().clear().apply() }
 }
 
-data class GeminiModel(val name: String, val displayName: String)
-sealed interface GeminiResult<out T> { data class Ok<T>(val value: T) : GeminiResult<T>; data class Error(val message: String, val quota: Boolean = false) : GeminiResult<Nothing> }
+data class GeminiModel(
+    val name: String,
+    val displayName: String,
+    val supportedGenerationMethods: Set<String> = emptySet(),
+    val inputTokenLimit: Int? = null,
+    val outputTokenLimit: Int? = null,
+) {
+    val supportsGenerateContent get() = "generateContent" in supportedGenerationMethods || supportedGenerationMethods.isEmpty()
+}
+sealed interface GeminiResult<out T> {
+    data class Ok<T>(val value: T) : GeminiResult<T>
+    data class Error(
+        val message: String,
+        val quota: Boolean = false,
+        val httpStatus: Int? = null,
+        /** Server detail is bounded and never contains the API key or request body. */
+        val detail: String = "",
+    ) : GeminiResult<Nothing>
+}
 
 data class GeminiChatMessage(val role: String, val text: String)
 data class GeminiFunctionCall(val name: String, val args: JSONObject, val id: String? = null)
-data class GeminiTurn(val functionCalls: List<GeminiFunctionCall>, val modelParts: JSONArray, val tokens: Int? = null)
+data class GeminiTurn(
+    val functionCalls: List<GeminiFunctionCall>,
+    val modelParts: JSONArray,
+    val tokens: Int? = null,
+    val text: String = "",
+    val finishReason: String = "",
+    val candidateCount: Int = 0,
+    val promptFeedback: String = "",
+)
 
 enum class AiMode(val historySize: Int, val outputLimit: Int) {
     QUICK(6, 1024), BALANCED(10, 2048), SAVER(3, 512)
@@ -79,12 +104,14 @@ class GeminiGateway(private val secure: GeminiSecureStore) : AiProvider {
         const val LITE = "models/gemini-3.5-flash-lite"
 
         fun errorCode(status: Int, detail: String): String = when {
+            status == 408 || status == 499 -> "TIMEOUT"
             status == 429 -> "QUOTA"
             status == 402 || detail.contains("free tier is not available", true) -> "TIER"
             status == 401 || detail.contains("API_KEY_INVALID", true) || detail.contains("API key not valid", true) -> "INVALID_KEY"
             status == 403 -> "DENIED"
             status == 404 || detail.contains("Multiturn chat", true) -> "INVALID_MODEL"
             status == 400 -> "REQUEST"
+            status in 500..599 -> "SERVER"
             else -> "NETWORK"
         }
 
@@ -125,7 +152,13 @@ class GeminiGateway(private val secure: GeminiSecureStore) : AiProvider {
                         val methods = entry.optJSONArray("supportedGenerationMethods") ?: continue
                         val name = normalizeModel(entry.optString("name"))
                         if (isChatCapableModel(name) && (0 until methods.length()).any { methods.optString(it) == "generateContent" }) {
-                            catalog[name] = GeminiModel(name, entry.optString("displayName", name))
+                            catalog[name] = GeminiModel(
+                                name = name,
+                                displayName = entry.optString("displayName", name),
+                                supportedGenerationMethods = (0 until methods.length()).map { methods.optString(it) }.toSet(),
+                                inputTokenLimit = entry.optInt("inputTokenLimit", 0).takeIf { it > 0 },
+                                outputTokenLimit = entry.optInt("outputTokenLimit", 0).takeIf { it > 0 },
+                            )
                         }
                     }
                     token = page.value.optString("nextPageToken")
@@ -142,7 +175,29 @@ class GeminiGateway(private val secure: GeminiSecureStore) : AiProvider {
         val probe = listOf(GeminiChatMessage("user", "Hola"), GeminiChatMessage("model", "Hola"), GeminiChatMessage("user", instruction))
         return when (val result = chat(model, language, probe) { if (it.isNotBlank()) received = true }) {
             is GeminiResult.Error -> result
-            is GeminiResult.Ok -> if (received && result.value.functionCalls.isEmpty()) GeminiResult.Ok(model) else GeminiResult.Error("EMPTY")
+            is GeminiResult.Ok -> if (result.value.candidateCount > 0 && result.value.functionCalls.isEmpty() && received) {
+                GeminiResult.Ok(model)
+            } else if (result.value.candidateCount > 0) {
+                GeminiResult.Error("EMPTY_TEXT", detail = result.value.finishReason.ifBlank { result.value.promptFeedback })
+            } else GeminiResult.Error("EMPTY")
+        }
+    }
+
+    /** Probe only the protocol capability; it never exposes or executes a production tool. */
+    suspend fun testFunctionCalling(model: String, language: String): GeminiResult<String> {
+        val declaration = JSONObject()
+            .put("name", "horivya_diagnostic_echo")
+            .put("description", "Diagnostic only. Call this once with value='ok'.")
+            .put("parameters", JSONObject().put("type", "OBJECT")
+                .put("properties", JSONObject().put("value", JSONObject().put("type", "STRING")))
+                .put("required", JSONArray().put("value")))
+        val tools = JSONArray().put(declaration)
+        val prompt = if (language == "en") "Use the diagnostic function once with value ok." else "Usa una vez la función de diagnóstico con value ok."
+        return when (val result = chat(model, language, listOf(GeminiChatMessage("user", prompt)), tools = tools) {}) {
+            is GeminiResult.Error -> result
+            is GeminiResult.Ok -> if (result.value.functionCalls.any { it.name == "horivya_diagnostic_echo" }) {
+                GeminiResult.Ok(model)
+            } else GeminiResult.Error("FUNCTION_CALL", detail = result.value.finishReason)
         }
     }
 
@@ -175,14 +230,17 @@ class GeminiGateway(private val secure: GeminiSecureStore) : AiProvider {
                 val code = connection.responseCode
                 val detail = connection.errorStream?.bufferedReader()?.use { it.readText() }
                     ?.let { runCatching { JSONObject(it).optJSONObject("error")?.optString("message") }.getOrNull() }
-                    .orEmpty()
+                    .orEmpty().take(300)
                 val reason = errorCode(code, detail)
-                return@withContext GeminiResult.Error(reason, reason == "QUOTA")
+                return@withContext GeminiResult.Error(reason, reason == "QUOTA", code, detail)
             }
             var received = false
             val calls = mutableListOf<GeminiFunctionCall>()
             val modelParts = JSONArray()
             var finish = ""
+            var candidatesSeen = 0
+            var promptFeedback = ""
+            val text = StringBuilder()
             var tokens: Int? = null
             var size = 0
             connection.inputStream.bufferedReader().use { reader ->
@@ -197,22 +255,42 @@ class GeminiGateway(private val secure: GeminiSecureStore) : AiProvider {
                     packet.optJSONObject("usageMetadata")?.let { usage ->
                         if (usage.has("totalTokenCount")) tokens = usage.getInt("totalTokenCount")
                     }
-                    val candidate = packet.optJSONArray("candidates")?.optJSONObject(0) ?: continue
-                    if (candidate.has("finishReason")) finish = candidate.getString("finishReason")
-                    val parts = candidate.optJSONObject("content")?.optJSONArray("parts") ?: continue
-                    for (i in 0 until parts.length()) {
-                        val part = parts.optJSONObject(i) ?: continue
-                        modelParts.put(part)
-                        if (!part.optBoolean("thought")) part.optString("text").takeIf { it.isNotEmpty() }?.let { if (it.isNotBlank()) received = true; onText(it) }
-                        part.optJSONObject("functionCall")?.let { calls += GeminiFunctionCall(it.optString("name"), it.optJSONObject("args") ?: JSONObject(), it.optString("id").takeIf(String::isNotEmpty)) }
+                    packet.optJSONObject("error")?.let { error ->
+                        val detail = error.optString("message").take(300)
+                        return@withContext GeminiResult.Error(errorCode(error.optInt("code"), detail), error.optInt("code") == 429, error.optInt("code"), detail)
+                    }
+                    packet.optJSONObject("promptFeedback")?.let { promptFeedback = it.optString("blockReason").take(80) }
+                    val candidates = packet.optJSONArray("candidates") ?: JSONArray()
+                    candidatesSeen += candidates.length()
+                    for (candidateIndex in 0 until candidates.length()) {
+                        val candidate = candidates.optJSONObject(candidateIndex) ?: continue
+                        if (candidate.has("finishReason")) finish = candidate.getString("finishReason")
+                        val parts = candidate.optJSONObject("content")?.optJSONArray("parts") ?: continue
+                        for (i in 0 until parts.length()) {
+                            val part = parts.optJSONObject(i) ?: continue
+                            modelParts.put(part)
+                            if (!part.optBoolean("thought")) part.optString("text").takeIf { it.isNotEmpty() }?.let {
+                                text.append(it)
+                                if (it.isNotBlank()) received = true
+                                onText(it)
+                            }
+                            part.optJSONObject("functionCall")?.let { function ->
+                                val call = GeminiFunctionCall(function.optString("name"), function.optJSONObject("args") ?: JSONObject(), function.optString("id").takeIf(String::isNotEmpty))
+                                val signature = call.name + call.id + call.args.toString()
+                                if (calls.none { it.name + it.id + it.args.toString() == signature }) calls += call
+                            }
+                        }
                     }
                 }
             }
-            if (finish != "STOP" || !received && calls.isEmpty()) GeminiResult.Error("EMPTY") else GeminiResult.Ok(GeminiTurn(calls, modelParts, tokens))
+            if (candidatesSeen == 0) {
+                if (promptFeedback.isNotBlank()) GeminiResult.Error("BLOCKED", detail = promptFeedback)
+                else GeminiResult.Error("EMPTY")
+            } else GeminiResult.Ok(GeminiTurn(calls, modelParts, tokens, text.toString(), finish, candidatesSeen, promptFeedback))
             } finally { connection.disconnect() }
         }.getOrElse { error ->
             if (error is kotlinx.coroutines.CancellationException) throw error
-            GeminiResult.Error("NETWORK")
+            GeminiResult.Error(if (error is java.net.SocketTimeoutException) "TIMEOUT" else "NETWORK", detail = error.message.orEmpty().take(240))
         }
     }
 
@@ -242,14 +320,14 @@ class GeminiGateway(private val secure: GeminiSecureStore) : AiProvider {
             val stream = if (c.responseCode in 200..299) c.inputStream else c.errorStream
             val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (c.responseCode !in 200..299) {
-                val detail = runCatching { JSONObject(body).optJSONObject("error")?.optString("message") }.getOrNull().orEmpty()
+                val detail = runCatching { JSONObject(body).optJSONObject("error")?.optString("message") }.getOrNull().orEmpty().take(300)
                 val code = errorCode(c.responseCode, detail)
-                return@withContext GeminiResult.Error(code, code == "QUOTA")
+                return@withContext GeminiResult.Error(code, code == "QUOTA", c.responseCode, detail)
             }
             GeminiResult.Ok(parse(body))
         }.getOrElse { error ->
             if (error is kotlinx.coroutines.CancellationException) throw error
-            GeminiResult.Error("NETWORK")
+            GeminiResult.Error(if (error is java.net.SocketTimeoutException) "TIMEOUT" else "NETWORK", detail = error.message.orEmpty().take(240))
         }
     }
 }
@@ -266,6 +344,11 @@ fun GeminiResult.Error.localized(context: Context): String = context.getString(w
     "TIER" -> R.string.ai_tier
     "DENIED" -> R.string.ai_denied
     "REQUEST" -> R.string.ai_request
+    "TIMEOUT" -> R.string.ai_timeout
+    "SERVER" -> R.string.ai_server_error
+    "BLOCKED" -> R.string.ai_blocked
+    "FUNCTION_CALL" -> R.string.ai_function_call_unavailable
+    "EMPTY_TEXT" -> R.string.ai_empty_text
     "EMPTY" -> R.string.ai_empty_response
     else -> R.string.ai_connection_error
 })

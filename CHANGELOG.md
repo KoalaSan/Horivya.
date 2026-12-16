@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.0.37-alpha
+
+- Preserved valid Gemini candidates, mixed text/function calls, finish reasons and prompt feedback instead of treating missing visible text as a transport failure.
+- Added HTTP diagnostics for invalid keys, denied access, invalid models, quota, timeouts and server errors without logging secrets.
+- Added independent text, Function Calling and local-planning diagnostics in AI settings.
+- Fixed the selected-model translation placeholder and kept successful action receipts visible when Gemini returns no final text.
+
 ## 0.0.36-alpha
 
 - Reworked Android speech dictation with partial transcription, audio level, lifecycle-safe cleanup and actionable error states.

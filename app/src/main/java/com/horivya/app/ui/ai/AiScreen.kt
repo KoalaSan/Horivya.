@@ -166,6 +166,11 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                         if (isGenericActionAcknowledgement(liveAnswer)) {
                             latestActionReceipt?.takeIf { it.isNotBlank() }?.let { liveAnswer = it }
                         }
+                        if (liveAnswer.isBlank()) {
+                            // A valid tool turn may contain no visible text. Never report that
+                            // as a transport failure after a local action has succeeded.
+                            liveAnswer = latestActionReceipt ?: context.getString(R.string.ai_empty_text)
+                        }
                         if (autoReadAloud && liveAnswer.isNotBlank()) {
                             tts.language = java.util.Locale.forLanguageTag(savedAppLanguage(context))
                             tts.speak(liveAnswer, TextToSpeech.QUEUE_FLUSH, null, "horivya-auto-${turnId}")
