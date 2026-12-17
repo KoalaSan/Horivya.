@@ -14,6 +14,95 @@ import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class AiExecutionTest {
+    @Test fun mixedMissingListAndStudyAreOneConfirmedRoomOperation() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<HorivyaApp>().container
+        val executor = AiActionExecutor(app)
+        val title = "Joint missing list audit"
+        val prompt = "Mañana tengo que comprar aguacate, queso y pan y tengo que estudiar inglés y matemáticas"
+        val date = LocalDate.now().plusDays(1).toString()
+        val calls = listOf(
+            GeminiFunctionCall("create_tasks", JSONObject().put("date", date).put("tasks", JSONArray(
+                listOf("Joint audit shopping", "Joint audit English", "Joint audit Mathematics").map {
+                    JSONObject().put("title", it).put("estimatedMinutes", 30)
+                }))),
+            GeminiFunctionCall("add_shopping_items", JSONObject().put("title", title).put("items", JSONArray(
+                listOf("aguacate", "queso", "pan").map { JSONObject().put("name", it) })))
+        )
+        val provider = object : AiProvider {
+            override suspend fun chat(model: String, language: String, messages: List<GeminiChatMessage>, protocol: List<JSONObject>,
+                tools: JSONArray, outputLimit: Int, systemContext: String, onText: suspend (String) -> Unit): GeminiResult<GeminiTurn> {
+                return GeminiResult.Ok(if (protocol.isEmpty()) GeminiTurn(calls, JSONArray(calls.map {
+                    JSONObject().put("functionCall", JSONObject().put("name", it.name).put("args", it.args))
+                })) else GeminiTurn(emptyList(), JSONArray()))
+            }
+        }
+        val conversation = app.aiConversations.create("Joint audit")
+        val turn = app.aiConversations.addMessage(conversation, "user", prompt)
+        var confirmations = 0
+        var outcome: AiActionResult? = null
+        val createdIds = mutableListOf<Long>()
+        try {
+            val result = AiOrchestrator(provider).run("model", "es", listOf(GeminiChatMessage("user", prompt)), prompt, AiMode.BALANCED,
+                {}, {}, { proposal ->
+                    confirmations++
+                    assertEquals(3, proposal.plan?.size)
+                    assertFalse(app.shopping.getLists().any { it.name == title })
+                    proposal
+                }, { approved ->
+                    app.aiConversations.recordAction(conversation, turn, approved.name, approved.journalPayload(),
+                        execute = { executor.executePrepared(approved).getOrThrow() }, describe = { it }).also { outcome = it }
+                }, prepare = { executor.prepare(it) })
+            assertTrue(result is GeminiResult.Ok)
+            assertEquals(1, confirmations)
+            val list = app.shopping.getLists().single { it.name == title }
+            assertEquals(3, app.shopping.getItems(list.id).size)
+            createdIds += app.tasks.search("Joint audit").first().map { it.task.id }
+            assertEquals(3, createdIds.size)
+            requireNotNull(outcome?.undo).invoke()
+            assertNull(app.shopping.getList(list.id))
+            assertTrue(app.tasks.search("Joint audit").first().isEmpty())
+        } finally {
+            app.tasks.deleteForever(createdIds)
+            app.shopping.getLists().filter { it.name == title }.forEach { app.shopping.deleteList(it.id) }
+            app.aiConversations.observeConversations().first().firstOrNull { it.id == conversation }?.let { app.aiConversations.delete(it) }
+        }
+    }
+
+    @Test fun missingShoppingListIsPreparedWithoutWritesAndBatchUndoIsComplete() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<HorivyaApp>().container
+        val executor = AiActionExecutor(app)
+        val title = "Batch missing list audit"
+        val request = AiActionRequest("add_shopping_items", JSONObject().put("title", title)
+            .put("items", JSONArray(listOf("aguacate", "queso", "pan").map { JSONObject().put("name", it) })))
+        try {
+            val prepared = executor.prepare(request)
+            assertFalse(app.shopping.getLists().any { it.name == title })
+            val first = executor.executePrepared(prepared).getOrThrow()
+            val list = app.shopping.getLists().single { it.name == title }
+            assertEquals(setOf("aguacate", "queso", "pan"), app.shopping.getItems(list.id).map { it.name }.toSet())
+            executor.executePrepared(executor.prepare(request)).getOrThrow()
+            assertEquals(3, app.shopping.getItems(list.id).size)
+            requireNotNull(first.undo).invoke()
+            assertNull(app.shopping.getList(list.id))
+        } finally {
+            app.shopping.getLists().filter { it.name == title }.forEach { app.shopping.deleteList(it.id) }
+        }
+    }
+
+    @Test fun batchCannotBypassDisabledListCreation() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<HorivyaApp>().container
+        val original = app.settings.current().aiDisabledTools
+        val title = "Disabled batch audit"
+        try {
+            app.settings.setAiDisabledTools(setOf("create_shopping_list"))
+            val request = AiActionRequest("add_shopping_items", JSONObject().put("title", title)
+                .put("items", JSONArray().put(JSONObject().put("name", "aguacate"))))
+            val result = AiActionExecutor(app).executePrepared(request)
+            assertTrue(result.isFailure)
+            assertFalse(app.shopping.getLists().any { it.name == title })
+        } finally { app.settings.setAiDisabledTools(original.split(',').filter { it.isNotBlank() }.toSet()) }
+    }
+
     @Test fun mixedPlanPersistsAllFiveNeedsOnceAndUndoesTogether() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<HorivyaApp>().container
         val executor = AiActionExecutor(app)

@@ -44,6 +44,7 @@ class AppContainer(context: Context) {
 
     val database: HorivyaDatabase by lazy { HorivyaDatabase.build(appContext) }
     val settings = SettingsRepository(appContext)
+    val defaultShoppingListName: String get() = appContext.getString(R.string.ai_default_shopping_list)
 
     private val events = object : DataEvents {
         override fun tasksChanged(taskIds: Collection<Long>) {

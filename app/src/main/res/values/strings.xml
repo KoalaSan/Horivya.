@@ -257,4 +257,9 @@
     <string name="ai_reading_local">Checking your local data…</string>
     <string name="ai_preparing_plan">Preparing your plan with real availability…</string>
     <string name="ai_applying_actions">Applying confirmed changes…</string>
+    <string name="ai_shopping_list_ready">Shopping list ready: %1$s.</string>
+    <string name="ai_cancelled_no_changes">Proposal cancelled. Those changes were not applied.</string>
+    <string name="ai_choose_shopping_list">You have several shopping lists. Which one should receive these products?</string>
+    <string name="ai_tool_disabled">A tool needed for this proposal is disabled in AI settings.</string>
+    <string name="ai_default_shopping_list">Shopping</string>
 </resources>

@@ -94,7 +94,10 @@ internal object ToolRegistry {
             ToolSpec("focus_history", "Read recent local focus session durations and completion.")
         ),
         "shopping" to listOf(
-            ToolSpec("create_shopping_list", "Create a shopping list.", title, title.keys, true),
+            ToolSpec("add_shopping_items", "Propose all shopping products in ONE call, including with a task plan. The local executor reuses the requested/only list or creates a list if none exists, only after confirmation. No list-creation call or invented listId is needed. Omit listId/title unless the user named a specific list. Put every product in items as {name, quantity?}; omit unknown quantities.",
+                mapOf("listId" to "INTEGER", "title" to "STRING", "items" to "ARRAY"), setOf("items"), true,
+                itemFields = mapOf("name" to "STRING", "quantity" to "STRING"), itemRequired = setOf("name")),
+            ToolSpec("create_shopping_list", "Create an empty shopping list only when explicitly requested. To add products, use add_shopping_items, which handles a missing list in the same confirmation.", title, title.keys, true),
             ToolSpec("list_items", "Read shopping items and checked status.", mapOf("listId" to "INTEGER"), setOf("listId")),
             ToolSpec("check_item", "Mark an existing shopping item purchased.", mapOf("listId" to "INTEGER","itemId" to "INTEGER"), setOf("listId","itemId"), true),
             ToolSpec("list_shopping_lists", "Read shopping list names and ids."),
@@ -133,8 +136,9 @@ internal object ToolRegistry {
         val changesExisting = listOf("cambia", "mueve", "elimina", "borra", "modifica", "completa", "reabre", "duplica", "horario", "trabaj", "libre", "disponib", "priori", "duraci", "pendiente", "mis tareas", "change", "move", "delete", "remove", "update", "complete", "reopen", "duplicate", "work", "free", "availability", "existing", "my tasks").any { it in query }
         if (intentAnalysis.kinds.size < 2 || changesExisting) return tools
         val creationTools = setOf("create_task", "create_tasks", "search_tasks", "get_task_details", "get_day", "get_availability",
-            "find_available_slots", "list_shopping_lists", "list_items", "shopping_summary", "add_shopping_item", "create_shopping_list",
+            "find_available_slots", "list_shopping_lists", "list_items", "shopping_summary", "add_shopping_item", "add_shopping_items",
             "create_routine", "list_routines", "prepare_focus", "focus_history", "statistics", "gamification_stats")
-        return tools.filter { it.name in creationTools }
+        val explicitList = Regex("\\b(crea|create|nueva|new)\\b.{0,30}\\b(lista|list)\\b").containsMatchIn(query)
+        return tools.filter { it.name in creationTools || explicitList && it.name == "create_shopping_list" }
     }
 }

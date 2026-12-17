@@ -17,6 +17,7 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.flow.first
+import androidx.room.withTransaction
 
 /** One row of a locally computed plan preview: real task, real date and duration, planner-assigned times. */
 data class PlanItemPreview(
@@ -103,6 +104,32 @@ class AiActionExecutor(private val app: AppContainer) {
                     )
                     request.copy(plan = computed.items, breakMinutes = computed.breakMinutes)
                 }
+            }
+            "add_shopping_items" -> {
+                require(ToolRegistry.get(request.name)?.valid(request.args) == true) { "INVALID_ACTION" }
+                val args = org.json.JSONObject(request.args.toString())
+                require(!args.has("listId") || args.getLong("listId") > 0) { "INVALID_ACTION" }
+                val lists = app.shopping.getLists()
+                val explicitId = args.optLong("listId").takeIf { it > 0 }
+                val title = args.optString("title").trim()
+                val named = lists.filter { it.name.trim().equals(title, ignoreCase = true) }
+                require(title.isBlank() || named.size <= 1) { "SHOPPING_LIST_AMBIGUOUS" }
+                val list = when {
+                    explicitId != null -> requireNotNull(lists.firstOrNull { it.id == explicitId }) { "LIST_NOT_FOUND" }
+                    title.isNotEmpty() -> named.singleOrNull()
+                    lists.size == 1 -> lists.single()
+                    lists.size > 1 -> error("SHOPPING_LIST_AMBIGUOUS")
+                    else -> null
+                }
+                if (list != null) args.put("listId", list.id).put("title", list.name)
+                else {
+                    args.remove("listId")
+                    if (title.isBlank()) args.put("title", app.defaultShoppingListName)
+                }
+                val disabled = app.settings.current().aiDisabledTools.split(',').toSet()
+                require("add_shopping_item" !in disabled && "add_shopping_items" !in disabled &&
+                    (list != null || "create_shopping_list" !in disabled)) { "AI_TOOL_DISABLED" }
+                request.copy(args = args)
             }
             else -> request
         }
@@ -381,6 +408,36 @@ class AiActionExecutor(private val app: AppContainer) {
                     }
                     is com.horivya.app.data.repo.AddItemResult.AlreadyOnList -> AiActionResult("SHOPPING_NOT_CHANGED")
                     else -> error("LIST_NOT_FOUND")
+                }
+            }
+            "add_shopping_items" -> app.database.withTransaction {
+                val resolved = prepare(request)
+                val lists = app.shopping.getLists()
+                val existing = resolved.args.optLong("listId").takeIf { it > 0 }?.let { app.shopping.getList(it) }
+                    ?: lists.firstOrNull { it.name.equals(resolved.args.optString("title"), ignoreCase = true) }
+                val listId = existing?.id ?: app.shopping.createList(resolved.args.getString("title"))
+                val created = if (existing == null) requireNotNull(app.shopping.getList(listId)) else null
+                val undone = mutableListOf<suspend () -> Unit>()
+                val messages = mutableListOf<String>()
+                if (created != null) messages += "LIST_CREATED:$listId:${created.name}"
+                val items = resolved.args.getJSONArray("items")
+                for (i in 0 until items.length()) {
+                    val item = items.getJSONObject(i)
+                    val args = org.json.JSONObject().put("listId", listId).put("name", item.getString("name"))
+                    if (item.has("quantity")) args.put("quantity", item.getString("quantity"))
+                    val result = executeInternal(AiActionRequest("add_shopping_item", args))
+                    messages += result.message
+                    result.undo?.let { undone += it }
+                }
+                AiActionResult(messages.joinToString("\n")) {
+                    app.database.withTransaction {
+                        if (created != null) require(app.shopping.getList(listId) == created) { "LIST_CHANGED" }
+                        undone.asReversed().forEach { it() }
+                        if (created != null) {
+                            require(app.shopping.getItems(listId).isEmpty()) { "LIST_CHANGED" }
+                            app.shopping.deleteList(listId)
+                        }
+                    }
                 }
             }
             "plan_tasks" -> {

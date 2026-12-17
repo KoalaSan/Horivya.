@@ -198,12 +198,12 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                             android.util.Log.w("HorivyaAI", "code=$code http=${result.httpStatus ?: 0}")
                         }
                         val visibleError = result.localized(context)
-                        pendingError = visibleError
+                        pendingError = visibleError.takeUnless { result.message == "CANCELLED" }
                         liveAnswer = ""
                         // Keep failures in the conversation. A transient Compose state alone
                         // disappears when the screen is recreated or the conversation reorders.
                         try {
-                            repo.addMessage(id, "model", visibleError, status = "error")
+                            repo.addMessage(id, "model", visibleError, status = if (result.message == "CANCELLED") "cancelled" else "error")
                         } catch (_: Exception) {
                             // Keep the original Gemini error visible even if persistence fails.
                         }
@@ -452,6 +452,7 @@ private fun humanResult(context: android.content.Context, result: String): Strin
     result.startsWith("TASK_COMPLETED") -> context.getString(R.string.ai_task_completed)
     result.startsWith("SHOPPING_ADDED:") -> context.getString(R.string.ai_shopping_added_named, result.substringAfter(':'))
     result.startsWith("SHOPPING_NOT_CHANGED") -> context.getString(R.string.ai_shopping_unchanged)
+    result.startsWith("LIST_CREATED:") -> context.getString(R.string.ai_shopping_list_ready, result.split(':').drop(2).joinToString(":"))
     result.startsWith("AVAILABILITY_BLOCK_SET") -> context.getString(R.string.ai_availability_saved)
     result.startsWith("AVAILABILITY_RECURRING_SET") -> context.getString(R.string.ai_availability_saved)
     result.startsWith("PLAN_PREVIEW") -> context.getString(R.string.ai_plan_ready)

@@ -49,9 +49,10 @@ class ToolProtocolTest {
 
     @Test fun refusedActionNeverRuns() = runBlocking {
         var calls = 0
-        AiOrchestrator(Fixture { call() }).run("model", "en", request, "Create a task", AiMode.SAVER,
+        val result = AiOrchestrator(Fixture { call() }).run("model", "en", request, "Create a task", AiMode.SAVER,
             {}, {}, { null }, { calls++; AiActionResult("unexpected") })
         assertEquals(0, calls)
+        assertEquals(GeminiResult.Error("CANCELLED"), result)
     }
 
     @Test fun repeatedFunctionStopsAfterOneWrite() = runBlocking {

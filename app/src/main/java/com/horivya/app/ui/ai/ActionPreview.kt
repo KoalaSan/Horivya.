@@ -86,6 +86,16 @@ internal fun ActionPreview(action: AiActionRequest) {
         action.children.forEach { ActionPreview(it) }
         return
     }
+    if (action.name == "add_shopping_items") {
+        Text(stringResource(R.string.ai_op_add_shopping_item), style = MaterialTheme.typography.titleMedium)
+        Text(action.args.optString("title"), style = MaterialTheme.typography.bodyMedium)
+        val products = action.args.optJSONArray("items")
+        if (products != null) for (i in 0 until products.length()) {
+            val item = products.getJSONObject(i)
+            Text(listOf(item.optString("name"), item.optString("quantity")).filter { it.isNotBlank() }.joinToString(" · "))
+        }
+        return
+    }
     actions[action.name]?.let { Text(stringResource(it), style = MaterialTheme.typography.titleMedium) }
     fields.forEach { (key, label) ->
         if (action.args.has(key)) Text(stringResource(R.string.ai_field_value, stringResource(label), action.args.get(key).toString()))

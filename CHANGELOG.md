@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.0.43-alpha
+
+- A live mixed request on 0.0.42 reached confirmation but exposed a dependency flaw: an absent shopping list was confirmed before the full proposal.
+- Batch product additions now resolve or create their list within the confirmed transaction, allowing one preview with task scheduling even without any existing list. The operation reuses repository validation, duplicate prevention, tool permissions and undo.
+- Simplified ES/EN system instructions to request task and product batches together and avoid redundant model round trips for local availability/list resolution.
+- Cancelling a proposal now shows an honest cancellation receipt instead of an empty-generation message. Added real Room regressions for missing lists, combined confirmation and disabled list creation.
+
 ## 0.0.42-alpha
 
 - Live checks on 0.0.41 confirmed text generation and Function Calling with the configured model, but the mixed shopping/study request timed out before producing a proposal.

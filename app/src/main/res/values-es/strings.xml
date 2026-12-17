@@ -50,4 +50,9 @@
     <string name="ai_reading_local">Consultando tus datos locales…</string>
     <string name="ai_preparing_plan">Preparando el plan con tu disponibilidad real…</string>
     <string name="ai_applying_actions">Aplicando los cambios confirmados…</string>
+    <string name="ai_shopping_list_ready">Lista de compra preparada: %1$s.</string>
+    <string name="ai_cancelled_no_changes">Propuesta cancelada. No se han aplicado esos cambios.</string>
+    <string name="ai_choose_shopping_list">Tienes varias listas de compra. ¿En cuál quieres añadir estos productos?</string>
+    <string name="ai_tool_disabled">Una herramienta necesaria para esta propuesta está desactivada en los ajustes de IA.</string>
+    <string name="ai_default_shopping_list">Compras</string>
 </resources>

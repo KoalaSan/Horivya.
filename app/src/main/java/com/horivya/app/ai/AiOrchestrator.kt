@@ -100,10 +100,16 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
             val results = mutableMapOf<GeminiFunctionCall, String>()
             for (action in grouped) {
                 onProgress(if (action.request.sensitive) "preparing" else "reading:${action.request.name}")
-                val prepared = if (action.request.sensitive) prepare(action.request) else action.request
+                val prepared = try {
+                    if (action.request.sensitive) prepare(action.request) else action.request
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    return GeminiResult.Error(error.message?.takeIf { it in setOf("SHOPPING_LIST_AMBIGUOUS", "AI_TOOL_DISABLED") } ?: "ACTION_FAILED")
+                }
                 if (prepared.sensitive) {
                     onProgress("confirmation")
-                    val approved = confirm(prepared) ?: return GeminiResult.Ok(Unit)
+                    val approved = confirm(prepared) ?: return GeminiResult.Error("CANCELLED")
                     onProgress("applying")
                     currentCoroutineContext().ensureActive()
                     val result = executeOrError(execute, approved) ?: return GeminiResult.Error("ACTION_FAILED")
