@@ -8,6 +8,37 @@ import org.junit.Test
 import java.time.LocalDate
 
 class ToolProtocolTest {
+    @Test fun incompleteMixedWritesAreCorrectedBeforeAnyConfirmationOrExecution() = runBlocking {
+        val date = LocalDate.now().plusDays(1).toString()
+        val shopping = GeminiFunctionCall("add_shopping_items", JSONObject().put("items",
+            JSONArray().put(JSONObject().put("name", "aguacate"))))
+        val tasks = GeminiFunctionCall("create_tasks", JSONObject().put("date", date).put("tasks",
+            JSONArray().put(JSONObject().put("title", "Inglés"))))
+        var confirmations = 0
+        var executions = 0
+        val provider = Fixture { wire ->
+            val calls = when (wire.size) {
+                0 -> listOf(shopping)
+                2 -> {
+                    val rejection = wire[1].getJSONArray("parts").getJSONObject(0).getJSONObject("functionResponse")
+                    assertTrue(rejection.getJSONObject("response").getString("result").startsWith("NOT_EXECUTED"))
+                    assertEquals(0, confirmations)
+                    assertEquals(0, executions)
+                    listOf(tasks, shopping)
+                }
+                else -> emptyList()
+            }
+            GeminiTurn(calls, JSONArray(calls.map { JSONObject().put("functionCall",
+                JSONObject().put("name", it.name).put("args", it.args)) }))
+        }
+        val prompt = "Mañana tengo que estudiar inglés y comprar aguacate"
+        val result = AiOrchestrator(provider).run("model", "es", listOf(GeminiChatMessage("user", prompt)), prompt,
+            AiMode.BALANCED, {}, {}, { proposal -> confirmations++; assertEquals(2, proposal.children.size); proposal },
+            { executions++; AiActionResult("all-written") })
+        assertTrue(result is GeminiResult.Ok)
+        assertEquals(1, confirmations)
+        assertEquals(1, executions)
+    }
     @Test fun distinctCompoundsAndDurationEditsHaveDistinctOperationPayloads() {
         fun compound(title: String) = AiActionRequest("compound_actions", JSONObject(), children = listOf(
             AiActionRequest("create_task", JSONObject().put("title", title))))

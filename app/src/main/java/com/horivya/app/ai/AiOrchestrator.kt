@@ -31,6 +31,10 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
         val allowed = selected.associateBy { it.name }
         val protocol = mutableListOf<JSONObject>()
         val seen = mutableSetOf<String>()
+        var mixedProposalApplied = false
+        val mixedStudyShopping = AiIntentClassifier.Kind.STUDY in intentAnalysis.kinds &&
+            AiIntentClassifier.Kind.SHOPPING in intentAnalysis.kinds &&
+            !Regex("\\b(crea|create|nueva|new)\\b.{0,30}\\b(lista|list)\\b", RegexOption.IGNORE_CASE).containsMatchIn(userText)
         val explicitTime = RequestedSchedule.hasExplicitTime(userText)
         val roundLimit = maxRounds.coerceIn(1, 8)
         repeat(roundLimit) { round ->
@@ -50,6 +54,7 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
             // Validate every call before anything runs; drop clock times the user never stated
             // so the local planner (not the model) assigns them.
             val actions = mutableListOf<PendingAction>()
+            val writeSignatures = mutableSetOf<String>()
             for (call in turn.functionCalls) {
                 val tool = allowed[call.name] ?: return GeminiResult.Error("REQUEST")
                 if (!allowWrites && tool.writes) return GeminiResult.Error("AI_READ_ONLY")
@@ -89,9 +94,39 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
                 val signature = JSONArray().put(call.name).apply {
                     args.keys().asSequence().sorted().forEach { put(it); put(args.get(it)) }
                 }.toString()
-                if (!seen.add(signature)) return GeminiResult.Error("TOOL_LIMIT")
+                if (tool.writes && (signature in seen || !writeSignatures.add(signature))) return GeminiResult.Error("TOOL_LIMIT")
                 actions += PendingAction(listOf(call), AiActionRequest(call.name, args))
             }
+
+            if (mixedStudyShopping && !mixedProposalApplied && actions.any { it.request.sensitive }) {
+                val names = actions.map { it.request.name }.toSet()
+                val complete = names.any { it == "create_tasks" || it == "create_task" } &&
+                    names.any { it == "add_shopping_items" || it == "add_shopping_item" }
+                if (!complete) {
+                    // Report the truth: writes were not executed. Let Gemini repair the proposal,
+                    // while still returning any read results needed to construct the complete batch.
+                    val replies = JSONArray()
+                    for (action in actions) {
+                        val result = if (action.request.sensitive) {
+                            "NOT_EXECUTED_INCOMPLETE_PROPOSAL: Return create_tasks for all activities AND add_shopping_items for all products together in the next response. No writes from this proposal were applied."
+                        } else {
+                            onProgress("reading:${action.request.name}")
+                            currentCoroutineContext().ensureActive()
+                            executeOrError(execute, action.request)?.message ?: return GeminiResult.Error("ACTION_FAILED")
+                        }
+                        for (call in action.calls) {
+                            val reply = JSONObject().put("name", call.name).put("response", JSONObject().put("result", result.take(4000)))
+                            call.id?.let { reply.put("id", it) }
+                            replies.put(JSONObject().put("functionResponse", reply))
+                        }
+                    }
+                    protocol += JSONObject().put("role", "model").put("parts", turn.modelParts)
+                    protocol += JSONObject().put("role", "user").put("parts", replies)
+                    onProgress("incomplete")
+                    return@repeat
+                }
+            }
+            seen += writeSignatures
 
             // Several untimed create_task calls for the same day are one plan: merge them so the
             // user confirms the complete, locally scheduled plan exactly once.
@@ -113,6 +148,7 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
                     onProgress("applying")
                     currentCoroutineContext().ensureActive()
                     val result = executeOrError(execute, approved) ?: return GeminiResult.Error("ACTION_FAILED")
+                    if (mixedStudyShopping) mixedProposalApplied = true
                     action.calls.forEach { call -> results[call] = resultFor(call, action, result) }
                 } else {
                     currentCoroutineContext().ensureActive()

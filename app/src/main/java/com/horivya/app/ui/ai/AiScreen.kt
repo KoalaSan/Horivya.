@@ -182,6 +182,7 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                         maxRounds = 5,
                         outputLimit = (mode.outputLimit * settings.aiResponseLength.coerceIn(1, 3) / 2).coerceIn(256, 4096),
                         onProgress = { stage ->
+                            if (stage == "incomplete") liveAnswer = ""
                             processingLabel = when {
                                 stage.startsWith("reading") -> R.string.ai_reading_local
                                 stage == "preparing" -> R.string.ai_preparing_plan
