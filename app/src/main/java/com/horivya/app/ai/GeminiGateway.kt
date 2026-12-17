@@ -322,6 +322,7 @@ fun GeminiResult.Error.localized(context: Context): String = context.getString(w
     "CANCELLED" -> R.string.ai_cancelled_no_changes
     "SHOPPING_LIST_AMBIGUOUS" -> R.string.ai_choose_shopping_list
     "AI_TOOL_DISABLED" -> R.string.ai_tool_disabled
+    "INCOMPLETE_PROPOSAL" -> R.string.ai_incomplete_proposal
     "CHECK_SCHEDULE" -> R.string.ai_check_schedule
     "QUOTA" -> R.string.ai_quota
     "INVALID_KEY" -> R.string.ai_invalid_key

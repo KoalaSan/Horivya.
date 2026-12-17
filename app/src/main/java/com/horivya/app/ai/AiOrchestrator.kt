@@ -32,6 +32,7 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
         val protocol = mutableListOf<JSONObject>()
         val seen = mutableSetOf<String>()
         var mixedProposalApplied = false
+        var incompleteProposal = false
         val mixedStudyShopping = AiIntentClassifier.Kind.STUDY in intentAnalysis.kinds &&
             AiIntentClassifier.Kind.SHOPPING in intentAnalysis.kinds &&
             !Regex("\\b(crea|create|nueva|new)\\b.{0,30}\\b(lista|list)\\b", RegexOption.IGNORE_CASE).containsMatchIn(userText)
@@ -48,7 +49,9 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
             val turn = (response as GeminiResult.Ok).value
             onProgress("response:$round:${(System.nanoTime() - started) / 1_000_000}:${turn.functionCalls.size}")
             onUsage(turn.tokens)
-            if (turn.functionCalls.isEmpty()) return GeminiResult.Ok(Unit)
+            if (turn.functionCalls.isEmpty()) return if (incompleteProposal && !mixedProposalApplied) {
+                GeminiResult.Error("INCOMPLETE_PROPOSAL")
+            } else GeminiResult.Ok(Unit)
             if (round == roundLimit - 1 || turn.functionCalls.size > 12) return GeminiResult.Error("TOOL_LIMIT")
 
             // Validate every call before anything runs; drop clock times the user never stated
@@ -103,6 +106,7 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
                 val complete = names.any { it == "create_tasks" || it == "create_task" } &&
                     names.any { it == "add_shopping_items" || it == "add_shopping_item" }
                 if (!complete) {
+                    incompleteProposal = true
                     // Report the truth: writes were not executed. Let Gemini repair the proposal,
                     // while still returning any read results needed to construct the complete batch.
                     val replies = JSONArray()

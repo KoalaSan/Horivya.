@@ -55,4 +55,5 @@
     <string name="ai_choose_shopping_list">Tienes varias listas de compra. ¿En cuál quieres añadir estos productos?</string>
     <string name="ai_tool_disabled">Una herramienta necesaria para esta propuesta está desactivada en los ajustes de IA.</string>
     <string name="ai_default_shopping_list">Compras</string>
+    <string name="ai_incomplete_proposal">Gemini no completó la propuesta de todas las actividades solicitadas. No se han aplicado esos cambios. Reintenta la petición.</string>
 </resources>
