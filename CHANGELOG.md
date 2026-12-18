@@ -2,6 +2,8 @@
 
 ## 0.0.44-alpha
 
+- Opt-in account-scoped automatic model selection: user-authorized candidates only, real text and harmless function-call probes, 24-hour validation, quota checks before each probe and no replay after model failures. Key changes erase model authorizations and validations; all catalog entries are selectable.
+- Failed chat requests now count toward the local request limit without inventing token usage.
 - Disabling memory now also prevents sending a saved conversation summary, even if its sharing switch remains enabled.
 - Restoring AI settings resets the mode while preserving the configured connection and measured usage.
 - Recheck local request/token limits before every function-calling network round.

@@ -58,4 +58,11 @@
     <string name="ai_incomplete_proposal">Gemini no completó la propuesta de todas las actividades solicitadas. No se han aplicado esos cambios. Reintenta la petición.</string>
     <string name="ai_interrupted_no_changes">Petición interrumpida. No se han aplicado cambios.</string>
     <string name="ai_interrupted_after_changes">La respuesta se interrumpió. Los cambios confirmados que aparecen arriba siguen aplicados.</string>
+    <string name="ai_auto_model">Modelo automático</string>
+    <string name="ai_auto_model_summary">Prioriza un modelo eficiente que haya superado pruebas de texto y herramientas con esta clave en las últimas 24 horas. Solo elige modelos autorizados por ti. Tras un error del modelo, las alternativas se usan en la siguiente petición; nunca se repiten acciones ya aplicadas.</string>
+    <string name="ai_auto_model_authorize">Carga el catálogo y autoriza hasta tres modelos con las casillas. La autorización permite seleccionarlos automáticamente y enviarles pruebas. Un modelo listado no es necesariamente accesible ni gratuito. Consulta antes la modalidad y los precios de tu proyecto en Google AI Studio. Los botones circulares seleccionan un modelo manualmente.</string>
+    <string name="ai_auto_model_allow">Permitir auto</string>
+    <string name="ai_auto_model_verify">Probar y activar selección automática</string>
+    <string name="ai_auto_model_verify_summary">Realiza hasta dos solicitudes por modelo autorizado: generación de texto y una herramienta de diagnóstico. Consumen cuota, pueden tener coste según tu proyecto y cuentan para los límites locales. La selección automática solo utiliza modelos que superen ambas pruebas. No se crean tareas ni compras.</string>
+    <string name="ai_auto_model_required">El modo automático necesita un modelo verificado recientemente. Abre Ajustes de IA → Gemini, carga el catálogo, autoriza modelos y ejecuta sus pruebas. También puedes elegir un modelo manualmente. Las pruebas de acceso no garantizan cuota restante ni gratuidad.</string>
 </resources>

@@ -60,6 +60,7 @@ data class Settings(
     val onboardingStep: Int = 0,
     val geminiEnabled: Boolean = false,
     val geminiModel: String = "",
+    val aiAutomaticModel: Boolean = false,
     val aiMode: String = "BALANCED",
     val aiReadAloud: Boolean = false,
     val aiAutoSendVoice: Boolean = false,
@@ -132,6 +133,7 @@ class SettingsRepository(private val context: Context) {
         val aiReportedTokens = longPreferencesKey("ai_reported_tokens")
         val aiCompletedCalls = longPreferencesKey("ai_completed_calls")
         val geminiModel = stringPreferencesKey("gemini_model")
+        val aiAutomaticModel = booleanPreferencesKey("ai_automatic_model")
         val aiPersonality = stringPreferencesKey("ai_personality")
         val aiResponseStyle = stringPreferencesKey("ai_response_style")
         val aiResponseLength = intPreferencesKey("ai_response_length")
@@ -191,6 +193,7 @@ class SettingsRepository(private val context: Context) {
             aiReportedTokens = p[Keys.aiReportedTokens] ?: 0L,
             aiCompletedCalls = p[Keys.aiCompletedCalls] ?: 0L,
             geminiModel = p[Keys.geminiModel] ?: d.geminiModel,
+            aiAutomaticModel = p[Keys.aiAutomaticModel] ?: d.aiAutomaticModel,
             aiPersonality = p[Keys.aiPersonality] ?: d.aiPersonality,
             aiResponseStyle = p[Keys.aiResponseStyle] ?: d.aiResponseStyle,
             aiResponseLength = p[Keys.aiResponseLength] ?: d.aiResponseLength,
@@ -255,6 +258,7 @@ class SettingsRepository(private val context: Context) {
         if (reportedTokens != null && reportedTokens >= 0) it[Keys.aiReportedTokens] = (it[Keys.aiReportedTokens] ?: 0L) + reportedTokens
     }
     suspend fun setGeminiModel(value: String) = context.dataStore.edit { it[Keys.geminiModel] = value.take(120) }
+    suspend fun setAiAutomaticModel(value: Boolean) = context.dataStore.edit { it[Keys.aiAutomaticModel] = value }
     suspend fun setAiPersonality(value: String) = context.dataStore.edit { it[Keys.aiPersonality] = value.take(32) }
     suspend fun setAiResponseStyle(value: String) = context.dataStore.edit { it[Keys.aiResponseStyle] = value.take(32) }
     suspend fun setAiResponseLength(value: Int) = context.dataStore.edit { it[Keys.aiResponseLength] = value.coerceIn(1, 3) }
@@ -276,6 +280,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun resetAiUsage() = context.dataStore.edit { it[Keys.aiReportedTokens] = 0L; it[Keys.aiCompletedCalls] = 0L }
     suspend fun resetAiSettings() = context.dataStore.edit { preferences ->
         preferences.remove(Keys.aiMode)
+        preferences.remove(Keys.aiAutomaticModel)
         preferences.remove(Keys.aiPersonality); preferences.remove(Keys.aiResponseStyle); preferences.remove(Keys.aiResponseLength); preferences.remove(Keys.aiCustomInstructions)
         preferences.remove(Keys.aiMemoryEnabled); preferences.remove(Keys.aiContextTurns); preferences.remove(Keys.aiAutonomy); preferences.remove(Keys.aiConfirmActions); preferences.remove(Keys.aiReadAloud); preferences.remove(Keys.aiAutoSendVoice); preferences.remove(Keys.aiVoiceTimeoutSeconds); preferences.remove(Keys.aiVoiceOfflinePreferred)
         preferences.remove(Keys.aiDefaultTaskMinutes); preferences.remove(Keys.aiBreakMinutes); preferences.remove(Keys.aiAutoReplan); preferences.remove(Keys.aiProtectedStart)

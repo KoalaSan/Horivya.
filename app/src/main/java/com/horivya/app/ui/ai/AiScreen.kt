@@ -145,10 +145,12 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                 val turnId = repo.addMessage(id, "user", text)
                 interruptedTurn = turnId
                 repo.touch(id, text.lineSequence().first().take(60))
-                val model = settings.geminiModel
+                val model = if (settings.aiAutomaticModel) secure.automaticModel().orEmpty() else settings.geminiModel
+                if (model.isNotBlank() && settings.aiAutomaticModel) app.container.settings.setGeminiModel(model)
                 val memory = if (settings.sharesAiMemory) conversations?.firstOrNull { it.id == id }?.summary.orEmpty() else ""
                 val result = when {
                     !settings.geminiEnabled || secure.read().isNullOrBlank() -> GeminiResult.Error("MISSING_KEY")
+                    settings.aiAutomaticModel && model.isBlank() -> GeminiResult.Error("AUTO_MODEL_REQUIRED")
                     !GeminiGateway.isChatCapableModel(model) -> GeminiResult.Error("INVALID_MODEL")
                     settings.aiCompletedCalls >= settings.aiRequestLimit || settings.aiReportedTokens >= settings.aiTokenLimit -> GeminiResult.Error("LOCAL_LIMIT")
                     else -> AiOrchestrator(gateway).run(model, savedAppLanguage(context),
@@ -199,6 +201,10 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                 }
                 when (result) {
                     is GeminiResult.Error -> {
+                        if (settings.aiAutomaticModel && com.horivya.app.ai.AutomaticModelSelection.invalidatesAccess(result)) {
+                            // Never replay a turn: local writes may already have committed.
+                            secure.invalidateAutomaticModel(model)
+                        }
                         if (settings.aiErrorLogging) {
                             val code = result.message.takeIf { it.matches(Regex("[A-Z_]{1,32}")) } ?: "UNKNOWN"
                             android.util.Log.w("HorivyaAI", "code=$code http=${result.httpStatus ?: 0}")

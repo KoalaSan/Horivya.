@@ -51,17 +51,20 @@ class AiLifecycleRegressionTest {
         val saved = settings.current()
         try {
             settings.setAiMode(AiMode.SAVER)
+            settings.setAiAutomaticModel(true)
             settings.setGeminiModel("models/test-connection")
             settings.setGeminiEnabled(true)
             settings.resetAiSettings()
             val reset = settings.current()
             assertEquals(AiMode.BALANCED.name, reset.aiMode)
+            assertFalse(reset.aiAutomaticModel)
             assertEquals("models/test-connection", reset.geminiModel)
             assertTrue(reset.geminiEnabled)
             assertEquals(saved.aiCompletedCalls, reset.aiCompletedCalls)
             assertEquals(saved.aiReportedTokens, reset.aiReportedTokens)
         } finally {
             settings.setAiMode(AiMode.valueOf(saved.aiMode))
+            settings.setAiAutomaticModel(saved.aiAutomaticModel)
             settings.setGeminiModel(saved.geminiModel)
             settings.setGeminiEnabled(saved.geminiEnabled)
         }

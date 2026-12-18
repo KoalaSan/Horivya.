@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.SettingsVoice
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.horivya.app.HorivyaApp
 import com.horivya.app.R
 import com.horivya.app.ai.GeminiGateway
+import com.horivya.app.ai.AutomaticModelSelection
 import com.horivya.app.ai.GeminiModel
 import com.horivya.app.ai.GeminiResult
 import com.horivya.app.ai.localized
@@ -82,6 +84,8 @@ fun AiSettingsScreen(nav: AppNavigator) {
     var custom by remember { mutableStateOf(false) }
     val secure = remember { com.horivya.app.ai.GeminiSecureStore(context) }
     val gateway = remember { GeminiGateway(secure) }
+    var authorizedModels by remember { mutableStateOf(secure.automaticModels()) }
+    var verifyModels by remember { mutableStateOf(false) }
     val page = runCatching { AiSettingsPage.valueOf(pageName) }.getOrDefault(AiSettingsPage.HOME)
     fun write(block: suspend SettingsRepository.() -> Unit) { scope.launch { app.container.settings.block() } }
     fun open(next: AiSettingsPage) { message = null; pageName = next.name }
@@ -113,19 +117,31 @@ fun AiSettingsScreen(nav: AppNavigator) {
                 AiSettingsPage.GEMINI -> item {
                     SettingsGroup(stringResource(R.string.ai_settings_gemini)) {
                         Text(stringResource(if (hasKey) R.string.ai_settings_key_saved else R.string.ai_settings_key_missing), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Button(onClick = { showKey = true; keyDraft = "" }, Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.ai_settings_key)) }
-                        if (hasKey) TextButton(onClick = { secure.clear(); hasKey = false; write { setGeminiEnabled(false) } }, Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.ai_settings_remove_key)) }
+                        Button(enabled = !busy, onClick = { showKey = true; keyDraft = "" }, modifier = Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.ai_settings_key)) }
+                        if (hasKey) TextButton(enabled = !busy, onClick = { secure.clear(); hasKey = false; authorizedModels = emptySet(); models = emptyList(); write { setGeminiEnabled(false); setAiAutomaticModel(false) } }, modifier = Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.ai_settings_remove_key)) }
                         SettingsItem(stringResource(R.string.ai_settings_load_models), message ?: stringResource(R.string.ai_settings_no_models), Icons.Outlined.Refresh, enabled = !busy, onClick = {
                             busy = true; message = null; scope.launch { when (val result = gateway.models()) { is GeminiResult.Ok -> { models = result.value; message = context.getString(R.string.ai_settings_models_count, models.size) }; is GeminiResult.Error -> message = result.localized(context) }; busy = false }
                         })
                         if (busy) CircularProgressIndicator(Modifier.padding(16.dp))
                         SettingsItem(stringResource(R.string.ai_settings_model_selected, settings.geminiModel.removePrefix("models/").ifBlank { stringResource(R.string.ai_settings_no_models) }), settings.geminiModel.removePrefix("models/").ifBlank { stringResource(R.string.ai_settings_no_models) }, Icons.Outlined.AutoAwesome)
-                        models.take(12).forEach { model ->
+                        SettingsSwitch(stringResource(R.string.ai_auto_model), settings.aiAutomaticModel, { enabled ->
+                            if (enabled && secure.automaticModel() == null) message = context.getString(R.string.ai_auto_model_required)
+                            else write { setAiAutomaticModel(enabled) }
+                        }, summary = stringResource(R.string.ai_auto_model_summary), enabled = !busy && hasKey, icon = Icons.Outlined.AutoAwesome)
+                        Text(stringResource(R.string.ai_auto_model_authorize), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        models.forEach { model ->
                             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(settings.geminiModel == model.name, onClick = { write { setGeminiModel(model.name); setGeminiEnabled(true) } })
-                                Text(model.displayName.ifBlank { model.name.removePrefix("models/") }, Modifier.padding(start = 8.dp))
+                                RadioButton(!settings.aiAutomaticModel && settings.geminiModel == model.name, enabled = !busy, onClick = { write { setGeminiModel(model.name); setGeminiEnabled(true); setAiAutomaticModel(false) } })
+                                Text(model.displayName.ifBlank { model.name.removePrefix("models/") }, Modifier.weight(1f).padding(start = 8.dp))
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Checkbox(model.name in authorizedModels, enabled = !busy && (authorizedModels.size < 3 || model.name in authorizedModels), onCheckedChange = {
+                                        secure.authorizeAutomaticModel(model.name, it); authorizedModels = secure.automaticModels()
+                                    })
+                                    Text(stringResource(R.string.ai_auto_model_allow), style = MaterialTheme.typography.labelSmall)
+                                }
                             }
                         }
+                        Button(enabled = hasKey && !busy && models.any { it.name in authorizedModels }, onClick = { verifyModels = true }, modifier = Modifier.padding(16.dp)) { Text(stringResource(R.string.ai_auto_model_verify)) }
                         Button(enabled = hasKey && settings.geminiModel.isNotBlank() && !busy, onClick = { busy = true; scope.launch { when (val result = gateway.test(settings.geminiModel, com.horivya.app.ui.common.savedAppLanguage(context))) { is GeminiResult.Ok -> message = context.getString(R.string.ai_settings_ready); is GeminiResult.Error -> message = result.localized(context) }; busy = false } }, modifier = Modifier.padding(16.dp)) { Text(stringResource(R.string.ai_settings_test)) }
                         message?.let { Text(it, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
                     }
@@ -223,7 +239,34 @@ fun AiSettingsScreen(nav: AppNavigator) {
         }
     }
     if (showKey) {
-        AlertDialog(onDismissRequest = { showKey = false }, title = { Text(stringResource(R.string.ai_settings_key)) }, text = { OutlinedTextField(keyDraft, { keyDraft = it }, label = { Text(stringResource(R.string.ai_settings_key_label)) }, visualTransformation = PasswordVisualTransformation(), singleLine = true) }, confirmButton = { TextButton(enabled = keyDraft.isNotBlank(), onClick = { secure.save(keyDraft); hasKey = true; write { setGeminiEnabled(true) }; showKey = false }) { Text(stringResource(R.string.ai_settings_save_key)) } }, dismissButton = { TextButton(onClick = { showKey = false }) { Text(stringResource(R.string.action_cancel)) } })
+        AlertDialog(onDismissRequest = { showKey = false }, title = { Text(stringResource(R.string.ai_settings_key)) }, text = { OutlinedTextField(keyDraft, { keyDraft = it }, label = { Text(stringResource(R.string.ai_settings_key_label)) }, visualTransformation = PasswordVisualTransformation(), singleLine = true) }, confirmButton = { TextButton(enabled = keyDraft.isNotBlank(), onClick = { secure.save(keyDraft); keyDraft = ""; hasKey = true; authorizedModels = secure.automaticModels(); models = emptyList(); write { setGeminiEnabled(true); setAiAutomaticModel(false) }; showKey = false }) { Text(stringResource(R.string.ai_settings_save_key)) } }, dismissButton = { TextButton(onClick = { showKey = false; keyDraft = "" }) { Text(stringResource(R.string.action_cancel)) } })
+    }
+    if (verifyModels) {
+        AlertDialog(onDismissRequest = { verifyModels = false }, title = { Text(stringResource(R.string.ai_auto_model_verify)) }, text = {
+            Text(stringResource(R.string.ai_auto_model_verify_summary) + "\n\n" + models.filter { it.name in authorizedModels }.joinToString("\n") { it.displayName })
+        }, confirmButton = { TextButton(onClick = {
+            verifyModels = false; busy = true; message = null
+            scope.launch {
+                try {
+                    val results = AutomaticModelSelection.verify(authorizedModels, models,
+                        beforeRequest = { val current = app.container.settings.current(); current.aiCompletedCalls < current.aiRequestLimit && current.aiReportedTokens < current.aiTokenLimit },
+                        invalidate = secure::invalidateAutomaticModel,
+                        probe = { model, tools ->
+                            if (tools) gateway.testFunctionCalling(model, com.horivya.app.ui.common.savedAppLanguage(context), app.container.settings::recordAiUsage)
+                            else gateway.test(model, com.horivya.app.ui.common.savedAppLanguage(context), app.container.settings::recordAiUsage)
+                        }, verified = { secure.verifyAutomaticModel(it) })
+                    message = results.joinToString("\n") { (model, result) -> model.removePrefix("models/") + ": " + when (result) {
+                        is GeminiResult.Ok -> context.getString(R.string.ai_settings_ready)
+                        is GeminiResult.Error -> result.localized(context)
+                    } }
+                    secure.automaticModel()?.let { model ->
+                        app.container.settings.setGeminiModel(model)
+                        app.container.settings.setGeminiEnabled(true)
+                        app.container.settings.setAiAutomaticModel(true)
+                    }
+                } finally { busy = false }
+            }
+        }) { Text(stringResource(R.string.action_confirm)) } }, dismissButton = { TextButton(onClick = { verifyModels = false }) { Text(stringResource(R.string.action_cancel)) } })
     }
     if (custom) {
         AlertDialog(onDismissRequest = { custom = false }, title = { Text(stringResource(R.string.ai_settings_custom)) }, text = { OutlinedTextField(settings.aiCustomInstructions, { write { setAiCustomInstructions(it) } }, label = { Text(stringResource(R.string.ai_settings_custom_hint)) }, minLines = 3) }, confirmButton = { TextButton(onClick = { custom = false }) { Text(stringResource(R.string.action_done)) } })

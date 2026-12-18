@@ -47,10 +47,10 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
                 gateway.chat(model, language, history, protocol, declarations, outputLimit,
                     systemContext + intentAnalysis.systemHint(language), onText)
             }
+            onUsage((response as? GeminiResult.Ok)?.value?.tokens)
             if (response is GeminiResult.Error) return response
             val turn = (response as GeminiResult.Ok).value
             onProgress("response:$round:${(System.nanoTime() - started) / 1_000_000}:${turn.functionCalls.size}")
-            onUsage(turn.tokens)
             if (turn.functionCalls.isEmpty()) return if (incompleteProposal && !mixedProposalApplied) {
                 GeminiResult.Error("INCOMPLETE_PROPOSAL")
             } else GeminiResult.Ok(Unit)

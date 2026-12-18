@@ -39,6 +39,8 @@ class GeminiSecureStore(context: Context) {
     fun save(value: String) {
         val clean = value.trim().removePrefix("Bearer ").trim().removeSurrounding("\"")
         if (clean.isBlank()) { clear(); return }
+        // Account-specific authorizations and probes must never survive a key change.
+        if (read() != clean) clear()
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()) }
         prefs.edit().putString("iv", Base64.encodeToString(cipher.iv, Base64.NO_WRAP)).putString("data", Base64.encodeToString(cipher.doFinal(clean.toByteArray()), Base64.NO_WRAP)).apply()
     }
@@ -50,6 +52,24 @@ class GeminiSecureStore(context: Context) {
     }.getOrNull()
 
     fun clear() { prefs.edit().clear().apply() }
+
+    fun automaticModels(): Set<String> = prefs.getStringSet("automatic_models", emptySet()).orEmpty().toSet()
+
+    fun authorizeAutomaticModel(model: String, allowed: Boolean) {
+        if (!GeminiGateway.isChatCapableModel(model)) return
+        val models = automaticModels().toMutableSet()
+        if (allowed) { if (models.size >= 3 && model !in models) return; models.add(model) } else models.remove(model)
+        prefs.edit().putStringSet("automatic_models", models).remove("verified:$model").apply()
+    }
+
+    fun verifyAutomaticModel(model: String, at: Long = System.currentTimeMillis()) {
+        if (model in automaticModels()) prefs.edit().putLong("verified:$model", at).apply()
+    }
+
+    fun invalidateAutomaticModel(model: String) { prefs.edit().remove("verified:$model").apply() }
+
+    fun automaticModel(now: Long = System.currentTimeMillis()): String? = AutomaticModelSelection.choose(
+        automaticModels().associateWith { prefs.getLong("verified:$it", 0L) }, now)
 }
 
 data class GeminiModel(
@@ -184,11 +204,13 @@ class GeminiGateway(
         return GeminiResult.Ok(catalog.values.sortedBy { modelPriority(it.name) })
     }
 
-    suspend fun test(model: String, language: String): GeminiResult<String> {
+    suspend fun test(model: String, language: String, onUsage: suspend (Int?) -> Unit = {}): GeminiResult<String> {
         val instruction = if (language == "en") "Reply only: connection successful" else "Responde únicamente: conexión correcta"
         var received = false
         val probe = listOf(GeminiChatMessage("user", "Hola"), GeminiChatMessage("model", "Hola"), GeminiChatMessage("user", instruction))
-        return when (val result = chat(model, language, probe) { if (it.isNotBlank()) received = true }) {
+        val result = chat(model, language, probe, outputLimit = 512) { if (it.isNotBlank()) received = true }
+        onUsage((result as? GeminiResult.Ok)?.value?.tokens)
+        return when (result) {
             is GeminiResult.Error -> result
             is GeminiResult.Ok -> if (result.value.candidateCount > 0 && result.value.functionCalls.isEmpty() && received) {
                 GeminiResult.Ok(model)
@@ -199,7 +221,7 @@ class GeminiGateway(
     }
 
     /** Probe only the protocol capability; it never exposes or executes a production tool. */
-    suspend fun testFunctionCalling(model: String, language: String): GeminiResult<String> {
+    suspend fun testFunctionCalling(model: String, language: String, onUsage: suspend (Int?) -> Unit = {}): GeminiResult<String> {
         val declaration = JSONObject()
             .put("name", "horivya_diagnostic_echo")
             .put("description", "Diagnostic only. Call this once with value='ok'.")
@@ -208,9 +230,13 @@ class GeminiGateway(
                 .put("required", JSONArray().put("value")))
         val tools = JSONArray().put(declaration)
         val prompt = if (language == "en") "Use the diagnostic function once with value ok." else "Usa una vez la función de diagnóstico con value ok."
-        return when (val result = chat(model, language, listOf(GeminiChatMessage("user", prompt)), tools = tools) {}) {
+        val result = chat(model, language, listOf(GeminiChatMessage("user", prompt)), tools = tools, outputLimit = 512) {}
+        onUsage((result as? GeminiResult.Ok)?.value?.tokens)
+        return when (result) {
             is GeminiResult.Error -> result
-            is GeminiResult.Ok -> if (result.value.functionCalls.any { it.name == "horivya_diagnostic_echo" }) {
+            is GeminiResult.Ok -> if (result.value.functionCalls.size == 1 && result.value.functionCalls.single().let {
+                    it.name == "horivya_diagnostic_echo" && it.args.optString("value") == "ok"
+                }) {
                 GeminiResult.Ok(model)
             } else GeminiResult.Error("FUNCTION_CALL", detail = result.value.finishReason)
         }
@@ -335,6 +361,7 @@ fun GeminiResult.Error.localized(context: Context): String = context.getString(w
     "SERVER" -> R.string.ai_server_error
     "BLOCKED" -> R.string.ai_blocked
     "FUNCTION_CALL" -> R.string.ai_function_call_unavailable
+    "AUTO_MODEL_REQUIRED" -> R.string.ai_auto_model_required
     "EMPTY_TEXT" -> R.string.ai_empty_text
     "INCOMPLETE" -> R.string.ai_incomplete_response
     "PROTOCOL" -> R.string.ai_protocol_error
