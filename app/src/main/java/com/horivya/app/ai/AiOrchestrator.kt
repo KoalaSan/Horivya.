@@ -23,7 +23,8 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
         allowWrites: Boolean = true,
         maxRounds: Int = 5,
         outputLimit: Int = mode.outputLimit,
-        onProgress: suspend (String) -> Unit = {}
+        onProgress: suspend (String) -> Unit = {},
+        beforeRequest: suspend () -> Boolean = { true }
     ): GeminiResult<Unit> {
         val intentAnalysis = AiIntentClassifier.analyze(userText)
         val selected = ToolRegistry.relevant(userText).filterNot { it.name in blockedTools }
@@ -39,6 +40,7 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
         val explicitTime = RequestedSchedule.hasExplicitTime(userText)
         val roundLimit = maxRounds.coerceIn(1, 8)
         repeat(roundLimit) { round ->
+            if (!beforeRequest()) return GeminiResult.Error("LOCAL_LIMIT")
             onProgress("request:$round")
             val started = System.nanoTime()
             val response = withTimeout(90_000) {

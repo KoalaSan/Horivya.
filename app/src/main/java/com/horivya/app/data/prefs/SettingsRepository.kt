@@ -86,6 +86,7 @@ data class Settings(
     val aiSendMemory: Boolean = false,
     val aiErrorLogging: Boolean = true,
 ) {
+    val sharesAiMemory: Boolean get() = aiMemoryEnabled && aiSendMemory
     val defaultReminderTime: LocalTime get() = LocalTime.of(defaultReminderMinutes / 60, defaultReminderMinutes % 60)
 }
 
@@ -274,6 +275,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setAiErrorLogging(value: Boolean) = context.dataStore.edit { it[Keys.aiErrorLogging] = value }
     suspend fun resetAiUsage() = context.dataStore.edit { it[Keys.aiReportedTokens] = 0L; it[Keys.aiCompletedCalls] = 0L }
     suspend fun resetAiSettings() = context.dataStore.edit { preferences ->
+        preferences.remove(Keys.aiMode)
         preferences.remove(Keys.aiPersonality); preferences.remove(Keys.aiResponseStyle); preferences.remove(Keys.aiResponseLength); preferences.remove(Keys.aiCustomInstructions)
         preferences.remove(Keys.aiMemoryEnabled); preferences.remove(Keys.aiContextTurns); preferences.remove(Keys.aiAutonomy); preferences.remove(Keys.aiConfirmActions); preferences.remove(Keys.aiReadAloud); preferences.remove(Keys.aiAutoSendVoice); preferences.remove(Keys.aiVoiceTimeoutSeconds); preferences.remove(Keys.aiVoiceOfflinePreferred)
         preferences.remove(Keys.aiDefaultTaskMinutes); preferences.remove(Keys.aiBreakMinutes); preferences.remove(Keys.aiAutoReplan); preferences.remove(Keys.aiProtectedStart)

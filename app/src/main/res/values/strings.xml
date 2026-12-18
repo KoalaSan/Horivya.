@@ -263,4 +263,6 @@
     <string name="ai_tool_disabled">A tool needed for this proposal is disabled in AI settings.</string>
     <string name="ai_default_shopping_list">Shopping</string>
     <string name="ai_incomplete_proposal">Gemini did not complete the proposal for all requested activities. These changes were not applied. Retry the request.</string>
+    <string name="ai_interrupted_no_changes">Request interrupted. No changes were applied.</string>
+    <string name="ai_interrupted_after_changes">The response was interrupted. The confirmed changes shown above remain applied.</string>
 </resources>

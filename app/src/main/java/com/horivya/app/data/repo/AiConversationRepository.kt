@@ -37,6 +37,17 @@ class AiConversationRepository(private val db: HorivyaDatabase) {
     }
 
     suspend fun recent(id: Long) = dao.recentMessages(id, 16).asReversed()
+    /** Cancellation may race a committed write. The atomic action journal decides what really happened. */
+    suspend fun recordInterruption(conversation: Long, turn: Long, noChanges: String, afterChanges: String): Unit = db.withTransaction {
+        val messages = dao.recentMessages(conversation, 32)
+        val status = "interrupted:$turn"
+        if (messages.any { it.status == status }) return@withTransaction
+        val receipts = messages.filter { it.role == "tool" && it.status.startsWith("action:$turn:") }
+            .sortedBy { it.id }.map { it.content }
+        val content = if (receipts.isEmpty()) noChanges else (receipts + afterChanges).joinToString("\n")
+        addMessage(conversation, "model", content, status = status)
+        Unit
+    }
     suspend fun touch(id: Long, title: String) = dao.updateConversation(id, title.take(120), System.currentTimeMillis())
     fun library() = dao.observeLibrary()
     suspend fun rename(id: Long, title: String) = dao.rename(id, title.trim().take(120))

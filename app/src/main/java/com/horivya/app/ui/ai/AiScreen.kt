@@ -133,6 +133,7 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
         liveAnswer = ""
         processingLabel = R.string.ai_thinking
         generation = scope.launch {
+            var interruptedTurn: Long? = null
             try {
                 var latestActionReceipt: String? = null
                 var currentTurnUndo: (suspend () -> Unit)? = null
@@ -142,15 +143,16 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                     .takeLast(settings.aiContextTurns.coerceAtMost(mode.historySize)).dropWhile { it.role != "user" }
                     .map { GeminiChatMessage(it.role, it.content) } else emptyList()
                 val turnId = repo.addMessage(id, "user", text)
+                interruptedTurn = turnId
                 repo.touch(id, text.lineSequence().first().take(60))
                 val model = settings.geminiModel
-                val memory = conversations?.firstOrNull { it.id == id }?.summary.orEmpty()
+                val memory = if (settings.sharesAiMemory) conversations?.firstOrNull { it.id == id }?.summary.orEmpty() else ""
                 val result = when {
                     !settings.geminiEnabled || secure.read().isNullOrBlank() -> GeminiResult.Error("MISSING_KEY")
                     !GeminiGateway.isChatCapableModel(model) -> GeminiResult.Error("INVALID_MODEL")
                     settings.aiCompletedCalls >= settings.aiRequestLimit || settings.aiReportedTokens >= settings.aiTokenLimit -> GeminiResult.Error("LOCAL_LIMIT")
                     else -> AiOrchestrator(gateway).run(model, savedAppLanguage(context),
-                        previous + GeminiChatMessage("user", scopedCurrentRequest(text, if (settings.aiSendMemory) memory else "", savedAppLanguage(context))),
+                        previous + GeminiChatMessage("user", scopedCurrentRequest(text, memory, savedAppLanguage(context))),
                         text, mode, onUsage = { app.container.settings.recordAiUsage(it) },
                         onText = { liveAnswer += it },
                         confirm = { request ->
@@ -190,6 +192,9 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                                 else -> R.string.ai_thinking
                             }
                             if (settings.aiErrorLogging) android.util.Log.i("HorivyaAI", "stage=$stage")
+                        }, beforeRequest = {
+                            val current = app.container.settings.current()
+                            current.aiCompletedCalls < current.aiRequestLimit && current.aiReportedTokens < current.aiTokenLimit
                         })
                 }
                 when (result) {
@@ -226,7 +231,7 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                     }
                 }
             } catch (error: kotlinx.coroutines.TimeoutCancellationException) {
-                val visibleError = context.getString(R.string.ai_connection_error)
+                val visibleError = context.getString(R.string.ai_timeout)
                 pendingError = visibleError
                 try {
                     repo.addMessage(id, "model", visibleError, status = "error")
@@ -234,6 +239,18 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                     // Keep the original connection error visible even if persistence fails.
                 }
             } catch (error: kotlinx.coroutines.CancellationException) {
+                interruptedTurn?.let { turn ->
+                    try {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                            kotlinx.coroutines.withTimeout(3000) {
+                                repo.recordInterruption(id, turn, context.getString(R.string.ai_interrupted_no_changes),
+                                    context.getString(R.string.ai_interrupted_after_changes))
+                            }
+                        }
+                    } catch (_: Exception) {
+                        // Preserve the original cancellation if the database is unavailable.
+                    }
+                }
                 throw error
             } catch (error: Exception) {
                 val visibleError = context.getString(R.string.ai_operation_failed)

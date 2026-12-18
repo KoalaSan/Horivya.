@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.0.44-alpha
+
+- Disabling memory now also prevents sending a saved conversation summary, even if its sharing switch remains enabled.
+- Restoring AI settings resets the mode while preserving the configured connection and measured usage.
+- Recheck local request/token limits before every function-calling network round.
+- Record interrupted requests in the conversation, using committed action receipts to distinguish no changes from already-applied changes. Timeout interruptions now retain their specific diagnosis.
+- Added privacy, settings, quota-round and Room interruption regressions; no live Gemini calls are required for these checks.
+
 ## 0.0.43-alpha
 
 - A live mixed request on 0.0.42 reached confirmation but exposed a dependency flaw: an absent shopping list was confirmed before the full proposal.

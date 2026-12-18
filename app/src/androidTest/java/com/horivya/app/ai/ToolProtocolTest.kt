@@ -8,6 +8,20 @@ import org.junit.Test
 import java.time.LocalDate
 
 class ToolProtocolTest {
+    @Test fun localLimitIsCheckedBeforeEveryNetworkRound() = runBlocking {
+        var allowed = true
+        var requests = 0
+        val provider = Fixture {
+            requests++
+            val args = JSONObject().put("date", LocalDate.now().toString())
+            GeminiTurn(listOf(GeminiFunctionCall("get_day", args)), JSONArray(), tokens = 12)
+        }
+        val result = AiOrchestrator(provider).run("model", "es", emptyList(), "Consulta mi agenda", AiMode.BALANCED,
+            { allowed = false }, {}, { error("No confirmation expected") }, { AiActionResult("Actual local data") },
+            beforeRequest = { allowed })
+        assertEquals(1, requests)
+        assertEquals(GeminiResult.Error("LOCAL_LIMIT"), result)
+    }
     @Test fun incompleteMixedWritesAreCorrectedBeforeAnyConfirmationOrExecution() = runBlocking {
         val date = LocalDate.now().plusDays(1).toString()
         val shopping = GeminiFunctionCall("add_shopping_items", JSONObject().put("items",
