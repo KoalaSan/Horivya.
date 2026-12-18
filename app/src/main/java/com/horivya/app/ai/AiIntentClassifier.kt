@@ -59,7 +59,7 @@ internal object AiIntentClassifier {
 
     /** Classify the activity title, not a product name, without executing model-supplied code. */
     fun isShoppingActivity(title: String): Boolean = Regex(
-        "\\b(?:compra(?:r|s|ndo)?|compro|supermerc\\w*|tienda|mercado|shop(?:ping)?|grocer\\w*|supermarket|market|store)\\b"
+        "\\b(?:compra(?:r|s|ndo)?|compro|supermerc\\w*|tienda|mercado|buy(?:ing)?|purchas(?:e|ing)|shop(?:ping)?|grocer\\w*|supermarket|market|store)\\b"
     ).containsMatchIn(normalize(title))
 
     private fun hasShoppingCue(text: String): Boolean {

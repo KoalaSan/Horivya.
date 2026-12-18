@@ -8,6 +8,7 @@ class AiIntentClassifierTest {
     @Test fun scheduledPurchasesAndListUpdatesAreDifferentIntents() {
         assertTrue(AiIntentClassifier.analyze("Mañana comprar frutas y estudiar inglés").requiresShoppingErrand)
         assertTrue(AiIntentClassifier.analyze("Tomorrow buy groceries and study science").requiresShoppingErrand)
+        assertTrue(AiIntentClassifier.analyze("Tomorrow buy avocado and study English").requiresShoppingErrand)
         assertTrue(AiIntentClassifier.analyze("Estudiar y después ir de compresa por fruta").requiresShoppingErrand)
         assertFalse(AiIntentClassifier.analyze("Mañana estudiar y añade fruta a la lista").requiresShoppingErrand)
         assertFalse(AiIntentClassifier.analyze("Study tomorrow and add fruit to my shopping list").requiresShoppingErrand)
