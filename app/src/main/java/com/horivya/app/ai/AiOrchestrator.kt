@@ -38,6 +38,7 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
             AiIntentClassifier.Kind.SHOPPING in intentAnalysis.kinds &&
             !Regex("\\b(crea|create|nueva|new)\\b.{0,30}\\b(lista|list)\\b", RegexOption.IGNORE_CASE).containsMatchIn(userText)
         val explicitTime = RequestedSchedule.hasExplicitTime(userText)
+        val requiresShoppingErrand = intentAnalysis.requiresShoppingErrand
         val roundLimit = maxRounds.coerceIn(1, 8)
         repeat(roundLimit) { round ->
             if (!beforeRequest()) return GeminiResult.Error("LOCAL_LIMIT")
@@ -103,10 +104,18 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
                 actions += PendingAction(listOf(call), AiActionRequest(call.name, args))
             }
 
-            if (mixedStudyShopping && !mixedProposalApplied && actions.any { it.request.sensitive }) {
+            if ((mixedStudyShopping || requiresShoppingErrand) && !mixedProposalApplied && actions.any { it.request.sensitive }) {
                 val names = actions.map { it.request.name }.toSet()
-                val complete = names.any { it == "create_tasks" || it == "create_task" } &&
-                    names.any { it == "add_shopping_items" || it == "add_shopping_item" }
+                val titles = actions.flatMap { action -> when (action.request.name) {
+                    "create_task" -> listOf(action.request.args.optString("title"))
+                    "create_tasks" -> action.request.args.optJSONArray("tasks")?.let { tasks ->
+                        (0 until tasks.length()).map { tasks.getJSONObject(it).optString("title") }
+                    }.orEmpty()
+                    else -> emptyList()
+                } }
+                val complete = (!mixedStudyShopping || names.any { it == "create_tasks" || it == "create_task" } &&
+                    names.any { it == "add_shopping_items" || it == "add_shopping_item" }) &&
+                    (!requiresShoppingErrand || titles.any(AiIntentClassifier::isShoppingActivity))
                 if (!complete) {
                     incompleteProposal = true
                     // Report the truth: writes were not executed. Let Gemini repair the proposal,
@@ -114,7 +123,9 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
                     val replies = JSONArray()
                     for (action in actions) {
                         val result = if (action.request.sensitive) {
-                            "NOT_EXECUTED_INCOMPLETE_PROPOSAL: Return create_tasks for all activities AND add_shopping_items for all products together in the next response. No writes from this proposal were applied."
+                            "NOT_EXECUTED_INCOMPLETE_PROPOSAL: Return create_tasks for all activities AND add_shopping_items for all requested products together in the next response. " +
+                                (if (requiresShoppingErrand) "MISSING_SHOPPING_ERRAND: Include ONE shopping errand in tasks, in addition to the study/other activities. Products in a list do not schedule the shopping trip. " else "") +
+                                "No writes from this proposal were applied."
                         } else {
                             onProgress("reading:${action.request.name}")
                             currentCoroutineContext().ensureActive()
@@ -154,7 +165,7 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
                     onProgress("applying")
                     currentCoroutineContext().ensureActive()
                     val result = executeOrError(execute, approved) ?: return GeminiResult.Error("ACTION_FAILED")
-                    if (mixedStudyShopping) mixedProposalApplied = true
+                    if (mixedStudyShopping || requiresShoppingErrand) mixedProposalApplied = true
                     action.calls.forEach { call -> results[call] = resultFor(call, action, result) }
                 } else {
                     currentCoroutineContext().ensureActive()
@@ -206,11 +217,11 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
         null
     }
 
-    /** Adds the afternoon/morning window the user asked for, unless the model already set one. */
+    /** Only the current request can impose a day-part window; history/model guesses cannot. */
     private fun withWindows(args: JSONObject, userText: String): JSONObject = JSONObject().apply {
-        args.keys().forEach { put(it, args.get(it)) }
-        if (!has("afternoon") && RequestedSchedule.asksAfternoon(userText)) put("afternoon", true)
-        if (!has("morning") && RequestedSchedule.asksMorning(userText)) put("morning", true)
+        args.keys().forEach { if (it != "afternoon" && it != "morning") put(it, args.get(it)) }
+        if (RequestedSchedule.asksAfternoon(userText)) put("afternoon", true)
+        if (RequestedSchedule.asksMorning(userText)) put("morning", true)
     }
 
     private fun mergeUntimedCreations(

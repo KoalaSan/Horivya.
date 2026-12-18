@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.45-alpha
+
+- Live 0.0.44 testing exposed a mixed proposal that contained both studies and products but omitted the shopping errand. Coverage validation now rejects that incomplete proposal before confirmation or writes and requests a complete replacement; adding products to a list alone does not require an errand.
+- Batch day-part constraints now come from the current message, overriding model guesses and stale morning/afternoon context. Recognize Spanish “esta mañana” as a morning window.
+- Added ES/EN and dictation regression fixtures for the omitted errand, list-only operations, unresolved omissions and current-message time windows. These fixtures are separate from live API checks.
+
 ## 0.0.44-alpha
 
 - Opt-in account-scoped automatic model selection: user-authorized candidates only, real text and harmless function-call probes, 24-hour validation, quota checks before each probe and no replay after model failures. Key changes erase model authorizations and validations; all catalog entries are selectable.

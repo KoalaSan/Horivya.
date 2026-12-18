@@ -27,7 +27,7 @@ class ToolProtocolTest {
         val shopping = GeminiFunctionCall("add_shopping_items", JSONObject().put("items",
             JSONArray().put(JSONObject().put("name", "aguacate"))))
         val tasks = GeminiFunctionCall("create_tasks", JSONObject().put("date", date).put("tasks",
-            JSONArray().put(JSONObject().put("title", "Inglés"))))
+            JSONArray().put(JSONObject().put("title", "Inglés")).put(JSONObject().put("title", "Ir a comprar"))))
         var confirmations = 0
         var executions = 0
         val provider = Fixture { wire ->
@@ -149,7 +149,8 @@ class ToolProtocolTest {
         val today = LocalDate.now().toString()
         val study = GeminiFunctionCall("create_tasks", JSONObject()
             .put("date", today).put("afternoon", true)
-            .put("tasks", JSONArray().put(JSONObject().put("title", "Matemáticas").put("estimatedMinutes", 45))), null)
+            .put("tasks", JSONArray().put(JSONObject().put("title", "Matemáticas").put("estimatedMinutes", 45))
+                .put(JSONObject().put("title", "Ir a comprar").put("estimatedMinutes", 30))), null)
         val shopping = GeminiFunctionCall("add_shopping_item", JSONObject()
             .put("listId", 1).put("name", "aguacate"), null)
         var confirmations = 0

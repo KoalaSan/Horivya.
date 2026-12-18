@@ -57,7 +57,7 @@ internal object RequestedSchedule {
 
     /** True when the user asked for the morning ("por la mañana", "in the morning"). */
     fun asksMorning(text: String): Boolean =
-        Regex("""\b(?:por|de) la mañana\b|\bmorning\b""").containsMatchIn(text.lowercase(Locale.ROOT))
+        Regex("""\b(?:(?:por|de) la mañana|esta mañana)\b|\bmorning\b""").containsMatchIn(text.lowercase(Locale.ROOT))
 
     /** Batch plans carry no clock times: only their target date must match the day the user named. */
     fun checkBatch(text: String, today: LocalDate, date: LocalDate?): Boolean {

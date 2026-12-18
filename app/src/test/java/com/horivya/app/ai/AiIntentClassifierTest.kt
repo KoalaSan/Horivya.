@@ -1,9 +1,21 @@
 package com.horivya.app.ai
 
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class AiIntentClassifierTest {
+    @Test fun scheduledPurchasesAndListUpdatesAreDifferentIntents() {
+        assertTrue(AiIntentClassifier.analyze("Mañana comprar frutas y estudiar inglés").requiresShoppingErrand)
+        assertTrue(AiIntentClassifier.analyze("Tomorrow buy groceries and study science").requiresShoppingErrand)
+        assertTrue(AiIntentClassifier.analyze("Estudiar y después ir de compresa por fruta").requiresShoppingErrand)
+        assertFalse(AiIntentClassifier.analyze("Mañana estudiar y añade fruta a la lista").requiresShoppingErrand)
+        assertFalse(AiIntentClassifier.analyze("Study tomorrow and add fruit to my shopping list").requiresShoppingErrand)
+        assertTrue(AiIntentClassifier.isShoppingActivity("Ir al supermercado"))
+        assertTrue(AiIntentClassifier.isShoppingActivity("Buy groceries"))
+        assertFalse(AiIntentClassifier.isShoppingActivity("Aguacate"))
+        assertFalse(AiIntentClassifier.isShoppingActivity("Estudiar inglés"))
+    }
     @Test fun `mixed study and shopping dictation keeps both intents`() {
         val result = AiIntentClassifier.analyze("Tengo que estudiar matemáticas, ciencias e inglés y además tengo que ir de compresa por aguacate")
         assertTrue(AiIntentClassifier.Kind.STUDY in result.kinds)

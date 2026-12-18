@@ -16,6 +16,16 @@ internal object AiIntentClassifier {
         val shoppingCue: Boolean,
         val currentTurn: String
     ) {
+        /** A dated purchase/journey is a scheduled activity, unlike adding products to a list. */
+        val requiresShoppingErrand: Boolean get() {
+            val text = normalize(currentTurn)
+            val listOnly = Regex("\\b(?:anade|agrega|apunta|pon|add|append|put)\\b.{0,100}\\b(?:lista|list)\\b").containsMatchIn(text)
+            val journey = Regex("\\b(?:ir|voy|vamos|salir|pasar|go|going|head)\\b.{0,30}\\b(?:compr\\w*|supermerc\\w*|tienda|shop\\w*|grocer\\w*|store|por|for)\\b").containsMatchIn(text)
+            val scheduling = Kind.STUDY in kinds || Kind.TASK in kinds ||
+                RequestedSchedule.expectedDate(currentTurn, java.time.LocalDate.now()) != null
+            return shoppingCue && (journey || !listOnly && scheduling && isShoppingActivity(currentTurn))
+        }
+
         fun systemHint(language: String): String {
             if (kinds.isEmpty()) return ""
             val names = kinds.joinToString(", ") { it.name.lowercase(Locale.ROOT) }
@@ -46,6 +56,11 @@ internal object AiIntentClassifier {
         if (hasAny(normalized, "recuerda", "recordatorio", "reminder", "remind", "notifica", "avisame")) kinds += Kind.REMINDER
         return Analysis(kinds, shopping, text)
     }
+
+    /** Classify the activity title, not a product name, without executing model-supplied code. */
+    fun isShoppingActivity(title: String): Boolean = Regex(
+        "\\b(?:compra(?:r|s|ndo)?|compro|supermerc\\w*|tienda|mercado|shop(?:ping)?|grocer\\w*|supermarket|market|store)\\b"
+    ).containsMatchIn(normalize(title))
 
     private fun hasShoppingCue(text: String): Boolean {
         if (hasAny(text, "compr", "supermerc", "shop", "grocer", "buy", "milk", "bread")) return true
