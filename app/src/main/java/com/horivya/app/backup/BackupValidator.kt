@@ -163,6 +163,34 @@ object BackupValidator {
             p.require(f.taskId == null || f.taskId in taskIds, "$at: task ${f.taskId} is not in the backup.")
         }
 
+        p.uniqueIds("gamificationEvents", file.gamificationEvents.map { it.id })
+        val eventKeys = file.gamificationEvents.map { it.eventKey }
+        p.require(eventKeys.size == eventKeys.toSet().size, "gamificationEvents: the same event key is listed twice.")
+        file.gamificationEvents.forEachIndexed { i, e ->
+            val at = "gamificationEvents[$i]"
+            p.require(e.eventKey.isNotBlank() && e.kind.isNotBlank(), "$at: the event key or kind is empty.")
+            p.textLength(at, e.eventKey)
+            p.require(e.basePoints in 0..1000 && e.bonusPoints in 0..1000, "$at: points out of range.")
+            p.require(e.occurredAt >= 0, "$at: occurredAt is negative.")
+        }
+
+        p.uniqueIds("availabilityBlocks", file.availabilityBlocks.map { it.id })
+        file.availabilityBlocks.forEachIndexed { i, b ->
+            val at = "availabilityBlocks[$i]"
+            p.date(at, "date", b.date)
+            p.require(b.weekday in 1..7, "$at: weekday ${b.weekday} is not between 1 and 7.")
+            p.require(b.startMinute in 0..1439 && b.endMinute in 0..1439, "$at: minutes out of range.")
+            p.require(b.kind in setOf("occupied", "free", "flexible", "protected"), "$at: unknown kind '${b.kind}'.")
+            p.require(b.energy in 1..5 && b.concentration in 1..5, "$at: energy/concentration out of range.")
+            p.require(b.minimumBreakMinutes in 0..240, "$at: minimum break out of range.")
+            p.textLength(at, b.label)
+        }
+        file.availabilityPreferences?.let { a ->
+            p.require(a.preferredStartMinute in 0..1439 && a.preferredEndMinute in 0..1439, "availabilityPreferences: minutes out of range.")
+            p.require(a.minimumBreakMinutes in 0..240, "availabilityPreferences: minimum break out of range.")
+        }
+        file.focusSessions.forEachIndexed { i, f -> p.date("focusSessions[$i]", "occurrenceDate", f.occurrenceDate) }
+
         file.settings?.let { s ->
             val at = "settings"
             s.themeMode?.let { v -> p.require(ThemeMode.entries.any { it.name == v }, "$at: unknown theme '$v'.") }
@@ -173,6 +201,10 @@ object BackupValidator {
             s.focusMinutes?.let { p.require(it in 1..180, "$at: focus length $it is not between 1 and 180 minutes.") }
             s.trashRetentionDays?.let { p.require(it in 1..365, "$at: trash retention $it is not between 1 and 365 days.") }
             s.dayStartMinutes?.let { p.require(it in 0..com.horivya.app.domain.LogicalDay.MAX_START_MINUTES, "$at: day start $it is out of range.") }
+            s.preferredLanguage?.let { p.require(it in setOf("", "es", "en"), "$at: unknown language '$it'.") }
+            s.aiMode?.let { p.require(it in setOf("QUICK", "BALANCED", "SAVER"), "$at: unknown AI mode '$it'.") }
+            s.backupAutoFrequency?.let { p.require(it in setOf("OFF", "DAILY", "WEEKLY"), "$at: unknown backup frequency '$it'.") }
+            s.backupRetention?.let { p.require(it in 1..30, "$at: backup retention $it is out of range.") }
         }
 
         return p.list

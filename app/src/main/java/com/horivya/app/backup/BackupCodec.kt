@@ -56,7 +56,7 @@ object BackupCodec {
         val version = (root["version"] as? JsonPrimitive)?.intOrNull
             ?: return BackupReadResult.Failure(BackupError.Invalid(listOf("The version number is missing.")))
         if (version > BackupFile.VERSION) return BackupReadResult.Failure(BackupError.NewerVersion(version))
-        if (version < 1) return BackupReadResult.Failure(BackupError.Invalid(listOf("Unknown version $version.")))
+        if (version < BackupFile.MIN_VERSION) return BackupReadResult.Failure(BackupError.Invalid(listOf("Unknown version $version.")))
 
         val file = try {
             json.decodeFromJsonElement(BackupFile.serializer(), root)

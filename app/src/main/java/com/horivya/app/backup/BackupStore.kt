@@ -14,6 +14,8 @@ class BackupStore(private val db: HorivyaDatabase) {
     private val routines = db.routineDao()
     private val templates = db.templateDao()
     private val focus = db.focusDao()
+    private val gamification = db.gamificationDao()
+    private val availability = db.availabilityDao()
 
     /** A consistent copy of all backed-up rows. */
     suspend fun snapshot(): DatabaseSnapshot = db.withTransaction { read() }
@@ -35,6 +37,9 @@ class BackupStore(private val db: HorivyaDatabase) {
             tasks.clearTasks()
             tasks.clearLists()
             templates.clearAll()
+            gamification.clearAll()
+            availability.clearBlocks()
+            availability.clearPreferences()
             insert(snapshot)
         }
     }
@@ -60,6 +65,9 @@ class BackupStore(private val db: HorivyaDatabase) {
         routineChecks = routines.allChecks(),
         templates = templates.getAll(),
         focusSessions = focus.all(),
+        gamificationEvents = gamification.all(),
+        availabilityBlocks = availability.allBlocks(),
+        availabilityPreferences = availability.preferences(),
     )
 
     private suspend fun insert(s: DatabaseSnapshot) {
@@ -76,6 +84,9 @@ class BackupStore(private val db: HorivyaDatabase) {
         if (s.routineChecks.isNotEmpty()) routines.importChecks(s.routineChecks)
         if (s.templates.isNotEmpty()) templates.insertAll(s.templates)
         if (s.focusSessions.isNotEmpty()) focus.importAll(s.focusSessions)
+        if (s.gamificationEvents.isNotEmpty()) gamification.insertAll(s.gamificationEvents)
+        if (s.availabilityBlocks.isNotEmpty()) availability.insertBlocks(s.availabilityBlocks)
+        s.availabilityPreferences?.let { availability.savePreferences(it.copy(id = 1)) }
     }
 
     /** The highest id each table has ever handed out, so merged rows never reuse the id of a deleted row. */
@@ -92,6 +103,7 @@ class BackupStore(private val db: HorivyaDatabase) {
             occurrenceLog = of("occurrence_log"), shoppingLists = of("shopping_lists"),
             shoppingItems = of("shopping_items"), routines = of("routines"), routineSteps = of("routine_steps"),
             templates = of("templates"), focusSessions = of("focus_sessions"),
+            gamificationEvents = of("gamification_events"), availabilityBlocks = of("availability_blocks"),
         )
     }
 }

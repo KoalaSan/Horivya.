@@ -3,7 +3,8 @@ package com.horivya.app.backup
 import kotlinx.serialization.Serializable
 
 /**
- * The Horivya backup file (JSON). Version 1.
+ * The Horivya backup file (JSON). Version 2 (version 1 files still restore; they simply lack points,
+ * availability and the wider settings added in version 2).
  *
  * Encoding rules, chosen so a file is readable by people and stable across time zones:
  * - Calendar dates (due dates, series anchors, routine check days, end dates) are ISO-8601 local dates: "2026-10-29".
@@ -37,10 +38,16 @@ data class BackupFile(
     val routineChecks: List<BackupRoutineCheck> = emptyList(),
     val templates: List<BackupTemplate> = emptyList(),
     val focusSessions: List<BackupFocusSession> = emptyList(),
+    /** Points ledger (added in format version 2). */
+    val gamificationEvents: List<BackupGamificationEvent> = emptyList(),
+    /** Personal availability blocks and preferences (added in format version 2). */
+    val availabilityBlocks: List<BackupAvailabilityBlock> = emptyList(),
+    val availabilityPreferences: BackupAvailabilityPreferences? = null,
 ) {
     companion object {
         const val FORMAT = "horivya-backup"
-        const val VERSION = 1
+        const val VERSION = 2
+        const val MIN_VERSION = 1
     }
 }
 
@@ -210,6 +217,46 @@ data class BackupFocusSession(
     val plannedMinutes: Int,
     val focusedSeconds: Long = 0,
     val completed: Boolean = false,
+    /** ISO date of the occurrence this session belonged to (added in format version 2). */
+    val occurrenceDate: String? = null,
+)
+
+@Serializable
+data class BackupGamificationEvent(
+    val id: Long,
+    /** Idempotency key, e.g. "task:12:2026-12-19"; merging never awards the same key twice. */
+    val eventKey: String,
+    val kind: String,
+    val basePoints: Int = 0,
+    val bonusPoints: Int = 0,
+    val occurredAt: Long,
+)
+
+@Serializable
+data class BackupAvailabilityBlock(
+    val id: Long,
+    /** ISO date for an exception; null = weekly recurrence on [weekday]. */
+    val date: String? = null,
+    /** ISO weekday 1 (Monday) .. 7 (Sunday). */
+    val weekday: Int,
+    val startMinute: Int,
+    val endMinute: Int,
+    val kind: String = "free",
+    val category: String = "other",
+    val label: String = "",
+    val rotationKey: String? = null,
+    val energy: Int = 3,
+    val concentration: Int = 3,
+    val minimumBreakMinutes: Int = 0,
+    val enabled: Boolean = true,
+)
+
+@Serializable
+data class BackupAvailabilityPreferences(
+    val setupCompleted: Boolean = false,
+    val preferredStartMinute: Int = 480,
+    val preferredEndMinute: Int = 1080,
+    val minimumBreakMinutes: Int = 15,
 )
 
 /**
@@ -243,4 +290,38 @@ data class BackupSettings(
     val trashRetentionDays: Int? = null,
     /** "New day starts at", minutes after midnight. */
     val dayStartMinutes: Int? = null,
+    // Added in format version 2. The Gemini API key is deliberately NEVER included:
+    // it stays in the Android Keystore of the phone that created it.
+    val preferredLanguage: String? = null,
+    val personalGoals: String? = null,
+    val updateCheck: Boolean? = null,
+    val geminiEnabled: Boolean? = null,
+    val geminiModel: String? = null,
+    val aiAutomaticModel: Boolean? = null,
+    val aiMode: String? = null,
+    val aiReadAloud: Boolean? = null,
+    val aiAutoSendVoice: Boolean? = null,
+    val aiVoiceTimeoutSeconds: Int? = null,
+    val aiVoiceOfflinePreferred: Boolean? = null,
+    val aiPersonality: String? = null,
+    val aiResponseStyle: String? = null,
+    val aiResponseLength: Int? = null,
+    val aiCustomInstructions: String? = null,
+    val aiMemoryEnabled: Boolean? = null,
+    val aiContextTurns: Int? = null,
+    val aiAutonomy: String? = null,
+    val aiConfirmActions: Boolean? = null,
+    val aiDefaultTaskMinutes: Int? = null,
+    val aiBreakMinutes: Int? = null,
+    val aiAutoReplan: Boolean? = null,
+    val aiProtectedStart: Int? = null,
+    val aiProtectedEnd: Int? = null,
+    val aiRequestLimit: Int? = null,
+    val aiTokenLimit: Int? = null,
+    val aiDisabledTools: String? = null,
+    val aiSendMemory: Boolean? = null,
+    val aiErrorLogging: Boolean? = null,
+    /** "OFF", "DAILY" or "WEEKLY". */
+    val backupAutoFrequency: String? = null,
+    val backupRetention: Int? = null,
 )

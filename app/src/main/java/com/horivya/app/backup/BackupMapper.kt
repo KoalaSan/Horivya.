@@ -1,6 +1,9 @@
 package com.horivya.app.backup
 
+import com.horivya.app.data.db.AvailabilityBlockEntity
+import com.horivya.app.data.db.AvailabilityPreferencesEntity
 import com.horivya.app.data.db.FocusSessionEntity
+import com.horivya.app.data.db.GamificationEventEntity
 import com.horivya.app.data.db.ItemMemoryEntity
 import com.horivya.app.data.db.OccurrenceLogEntity
 import com.horivya.app.data.db.ReminderEntity
@@ -39,6 +42,9 @@ data class DatabaseSnapshot(
     val routineChecks: List<RoutineCheckEntity> = emptyList(),
     val templates: List<TemplateEntity> = emptyList(),
     val focusSessions: List<FocusSessionEntity> = emptyList(),
+    val gamificationEvents: List<GamificationEventEntity> = emptyList(),
+    val availabilityBlocks: List<AvailabilityBlockEntity> = emptyList(),
+    val availabilityPreferences: AvailabilityPreferencesEntity? = null,
 ) {
     val counts: BackupCounts
         get() = BackupCounts(
@@ -46,6 +52,9 @@ data class DatabaseSnapshot(
             occurrenceLog = occurrenceLog.size, shoppingLists = shoppingLists.size, shoppingItems = shoppingItems.size,
             itemMemory = itemMemory.size, routines = routines.size, routineSteps = routineSteps.size,
             routineChecks = routineChecks.size, templates = templates.size, focusSessions = focusSessions.size,
+            gamificationEvents = gamificationEvents.size,
+            points = gamificationEvents.sumOf { it.basePoints + it.bonusPoints },
+            availabilityBlocks = availabilityBlocks.size,
         )
 }
 
@@ -64,10 +73,14 @@ data class BackupCounts(
     val routineChecks: Int = 0,
     val templates: Int = 0,
     val focusSessions: Int = 0,
+    val gamificationEvents: Int = 0,
+    /** Total points in the ledger (base + bonus), for previews. */
+    val points: Int = 0,
+    val availabilityBlocks: Int = 0,
 ) {
     val total: Int
         get() = taskLists + tasks + subtasks + reminders + occurrenceLog + shoppingLists + shoppingItems + itemMemory +
-            routines + routineSteps + routineChecks + templates + focusSessions
+            routines + routineSteps + routineChecks + templates + focusSessions + gamificationEvents + availabilityBlocks
 
     val isEmpty: Boolean get() = total == 0
 }
@@ -78,6 +91,9 @@ val BackupFile.counts: BackupCounts
         occurrenceLog = occurrenceLog.size, shoppingLists = shoppingLists.size, shoppingItems = shoppingItems.size,
         itemMemory = itemMemory.size, routines = routines.size, routineSteps = routineSteps.size,
         routineChecks = routineChecks.size, templates = templates.size, focusSessions = focusSessions.size,
+        gamificationEvents = gamificationEvents.size,
+        points = gamificationEvents.sumOf { it.basePoints + it.bonusPoints },
+        availabilityBlocks = availabilityBlocks.size,
     )
 
 /**
@@ -155,7 +171,22 @@ object BackupMapper {
                 BackupTemplate(it.id, it.kind, it.name, it.emoji, it.itemLines, it.builtin, it.position)
             },
             focusSessions = snapshot.focusSessions.map {
-                BackupFocusSession(it.id, it.taskId, it.startedAt, it.plannedMinutes, it.focusedSeconds, it.completed)
+                BackupFocusSession(
+                    it.id, it.taskId, it.startedAt, it.plannedMinutes, it.focusedSeconds, it.completed,
+                    it.occurrenceDate?.let(::date),
+                )
+            },
+            gamificationEvents = snapshot.gamificationEvents.map {
+                BackupGamificationEvent(it.id, it.eventKey, it.kind, it.basePoints, it.bonusPoints, it.occurredAt)
+            },
+            availabilityBlocks = snapshot.availabilityBlocks.map {
+                BackupAvailabilityBlock(
+                    it.id, it.date?.let(::date), it.weekday, it.startMinute, it.endMinute, it.kind, it.category,
+                    it.label, it.rotationKey, it.energy, it.concentration, it.minimumBreakMinutes, it.enabled,
+                )
+            },
+            availabilityPreferences = snapshot.availabilityPreferences?.let {
+                BackupAvailabilityPreferences(it.setupCompleted, it.preferredStartMinute, it.preferredEndMinute, it.minimumBreakMinutes)
             },
         )
     }
@@ -215,7 +246,22 @@ object BackupMapper {
                 TemplateEntity(it.id, it.kind, it.name.trim(), it.emoji, it.items.joinToString("\n"), it.builtin, it.position)
             },
             focusSessions = file.focusSessions.map {
-                FocusSessionEntity(it.id, it.taskId, it.startedAt, it.plannedMinutes, it.focusedSeconds, it.completed)
+                FocusSessionEntity(
+                    it.id, it.taskId, it.startedAt, it.plannedMinutes, it.focusedSeconds, it.completed,
+                    it.occurrenceDate?.let(::parseDate),
+                )
+            },
+            gamificationEvents = file.gamificationEvents.map {
+                GamificationEventEntity(it.id, it.eventKey, it.kind, it.basePoints, it.bonusPoints, it.occurredAt)
+            },
+            availabilityBlocks = file.availabilityBlocks.map {
+                AvailabilityBlockEntity(
+                    it.id, it.date?.let(::parseDate), it.weekday, it.startMinute, it.endMinute, it.kind, it.category,
+                    it.label, it.rotationKey, it.energy, it.concentration, it.minimumBreakMinutes, it.enabled,
+                )
+            },
+            availabilityPreferences = file.availabilityPreferences?.let {
+                AvailabilityPreferencesEntity(1, it.setupCompleted, it.preferredStartMinute, it.preferredEndMinute, it.minimumBreakMinutes)
             },
         )
     }
@@ -239,6 +285,37 @@ object BackupMapper {
         focusMinutes = s.focusMinutes,
         trashRetentionDays = s.trashRetentionDays,
         dayStartMinutes = s.dayStartMinutes,
+        preferredLanguage = s.preferredLanguage,
+        personalGoals = s.personalGoals,
+        updateCheck = s.updateCheck,
+        geminiEnabled = s.geminiEnabled,
+        geminiModel = s.geminiModel,
+        aiAutomaticModel = s.aiAutomaticModel,
+        aiMode = s.aiMode,
+        aiReadAloud = s.aiReadAloud,
+        aiAutoSendVoice = s.aiAutoSendVoice,
+        aiVoiceTimeoutSeconds = s.aiVoiceTimeoutSeconds,
+        aiVoiceOfflinePreferred = s.aiVoiceOfflinePreferred,
+        aiPersonality = s.aiPersonality,
+        aiResponseStyle = s.aiResponseStyle,
+        aiResponseLength = s.aiResponseLength,
+        aiCustomInstructions = s.aiCustomInstructions,
+        aiMemoryEnabled = s.aiMemoryEnabled,
+        aiContextTurns = s.aiContextTurns,
+        aiAutonomy = s.aiAutonomy,
+        aiConfirmActions = s.aiConfirmActions,
+        aiDefaultTaskMinutes = s.aiDefaultTaskMinutes,
+        aiBreakMinutes = s.aiBreakMinutes,
+        aiAutoReplan = s.aiAutoReplan,
+        aiProtectedStart = s.aiProtectedStart,
+        aiProtectedEnd = s.aiProtectedEnd,
+        aiRequestLimit = s.aiRequestLimit,
+        aiTokenLimit = s.aiTokenLimit,
+        aiDisabledTools = s.aiDisabledTools,
+        aiSendMemory = s.aiSendMemory,
+        aiErrorLogging = s.aiErrorLogging,
+        backupAutoFrequency = s.backupAutoFrequency,
+        backupRetention = s.backupRetention,
     )
 
     /** [current] with every field present in [b] applied. Internal flags are always kept from [current]. */
@@ -261,6 +338,37 @@ object BackupMapper {
         focusMinutes = b.focusMinutes ?: current.focusMinutes,
         trashRetentionDays = b.trashRetentionDays ?: current.trashRetentionDays,
         dayStartMinutes = b.dayStartMinutes ?: current.dayStartMinutes,
+        preferredLanguage = b.preferredLanguage?.takeIf { it == "es" || it == "en" || it.isEmpty() } ?: current.preferredLanguage,
+        personalGoals = b.personalGoals?.take(500) ?: current.personalGoals,
+        updateCheck = b.updateCheck ?: current.updateCheck,
+        geminiEnabled = b.geminiEnabled ?: current.geminiEnabled,
+        geminiModel = b.geminiModel?.take(120) ?: current.geminiModel,
+        aiAutomaticModel = b.aiAutomaticModel ?: current.aiAutomaticModel,
+        aiMode = b.aiMode?.takeIf { it in setOf("QUICK", "BALANCED", "SAVER") } ?: current.aiMode,
+        aiReadAloud = b.aiReadAloud ?: current.aiReadAloud,
+        aiAutoSendVoice = b.aiAutoSendVoice ?: current.aiAutoSendVoice,
+        aiVoiceTimeoutSeconds = b.aiVoiceTimeoutSeconds?.coerceIn(15, 180) ?: current.aiVoiceTimeoutSeconds,
+        aiVoiceOfflinePreferred = b.aiVoiceOfflinePreferred ?: current.aiVoiceOfflinePreferred,
+        aiPersonality = b.aiPersonality?.take(32) ?: current.aiPersonality,
+        aiResponseStyle = b.aiResponseStyle?.take(32) ?: current.aiResponseStyle,
+        aiResponseLength = b.aiResponseLength?.coerceIn(1, 3) ?: current.aiResponseLength,
+        aiCustomInstructions = b.aiCustomInstructions?.trim()?.take(1000) ?: current.aiCustomInstructions,
+        aiMemoryEnabled = b.aiMemoryEnabled ?: current.aiMemoryEnabled,
+        aiContextTurns = b.aiContextTurns?.coerceIn(2, 20) ?: current.aiContextTurns,
+        aiAutonomy = b.aiAutonomy?.take(24) ?: current.aiAutonomy,
+        aiConfirmActions = b.aiConfirmActions ?: current.aiConfirmActions,
+        aiDefaultTaskMinutes = b.aiDefaultTaskMinutes?.coerceIn(5, 240) ?: current.aiDefaultTaskMinutes,
+        aiBreakMinutes = b.aiBreakMinutes?.coerceIn(0, 60) ?: current.aiBreakMinutes,
+        aiAutoReplan = b.aiAutoReplan ?: current.aiAutoReplan,
+        aiProtectedStart = b.aiProtectedStart?.coerceIn(0, 1439) ?: current.aiProtectedStart,
+        aiProtectedEnd = b.aiProtectedEnd?.coerceIn(0, 1439) ?: current.aiProtectedEnd,
+        aiRequestLimit = b.aiRequestLimit?.coerceIn(1, 200) ?: current.aiRequestLimit,
+        aiTokenLimit = b.aiTokenLimit?.coerceIn(1000, 1_000_000) ?: current.aiTokenLimit,
+        aiDisabledTools = b.aiDisabledTools?.take(2000) ?: current.aiDisabledTools,
+        aiSendMemory = b.aiSendMemory ?: current.aiSendMemory,
+        aiErrorLogging = b.aiErrorLogging ?: current.aiErrorLogging,
+        backupAutoFrequency = b.backupAutoFrequency?.takeIf { it in setOf("OFF", "DAILY", "WEEKLY") } ?: current.backupAutoFrequency,
+        backupRetention = b.backupRetention?.coerceIn(1, 30) ?: current.backupRetention,
     )
 
 private fun scopeName(scope: Int): String? = when (scope) {

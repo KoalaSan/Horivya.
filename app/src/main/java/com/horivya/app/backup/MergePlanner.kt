@@ -28,6 +28,8 @@ data class MergePlan(
  * - routine check: same step and day.
  * - template: same kind and name, ignoring case.
  * - focus session: same start time.
+ * - points event: same idempotency key (never awarded twice).
+ * - availability block: same date/weekday, times, kind, category and label.
  * Rows are only compared with data that existed before the merge, so a backup merged into an empty app reproduces
  * every row, even two lists that share a name.
  */
@@ -46,6 +48,8 @@ object MergePlanner {
         val routineSteps: Long = 0,
         val templates: Long = 0,
         val focusSessions: Long = 0,
+        val gamificationEvents: Long = 0,
+        val availabilityBlocks: Long = 0,
     )
 
     private class Ids(floor: Long, existingMax: Long?) {
@@ -214,11 +218,28 @@ object MergePlanner {
         val newFocus = incoming.focusSessions.filter { it.startedAt !in existingFocus }
             .map { it.copy(id = focusIds.take(), taskId = it.taskId?.let { t -> taskMap[t] }) }
 
+        // ---- Points and availability (format version 2) ----------------------------------------------------
+        // Points merge by idempotency key: the same achievement is never awarded twice.
+        val gamificationIds = Ids(floors.gamificationEvents, existing.gamificationEvents.maxOfOrNull { it.id })
+        val existingEventKeys = existing.gamificationEvents.mapTo(HashSet()) { it.eventKey }
+        val newGamification = incoming.gamificationEvents.filter { it.eventKey !in existingEventKeys }
+            .map { it.copy(id = gamificationIds.take()) }
+
+        fun blockKey(b: com.horivya.app.data.db.AvailabilityBlockEntity) =
+            listOf(b.date?.toString().orEmpty(), b.weekday, b.startMinute, b.endMinute, b.kind, b.category, b.label.trim().lowercase())
+        val blockIds = Ids(floors.availabilityBlocks, existing.availabilityBlocks.maxOfOrNull { it.id })
+        val existingBlocks = existing.availabilityBlocks.mapTo(HashSet()) { blockKey(it) }
+        val newBlocks = incoming.availabilityBlocks.filter { blockKey(it) !in existingBlocks }
+            .map { it.copy(id = blockIds.take()) }
+        // Availability preferences are a singleton: merge keeps the current ones, replace restores the file's.
+        val mergedPreferences = if (existing.availabilityPreferences == null) incoming.availabilityPreferences else null
+
         val insert = DatabaseSnapshot(
             taskLists = newLists, tasks = newTasks, subtasks = newSubtasks, reminders = newReminders,
             occurrenceLog = newLog, shoppingLists = newShoppingLists, shoppingItems = newItems, itemMemory = newMemory,
             routines = newRoutines, routineSteps = newSteps, routineChecks = newChecks, templates = newTemplates,
-            focusSessions = newFocus,
+            focusSessions = newFocus, gamificationEvents = newGamification, availabilityBlocks = newBlocks,
+            availabilityPreferences = mergedPreferences,
         )
         val added = insert.counts
         val all = incoming.counts
@@ -230,6 +251,9 @@ object MergePlanner {
             routines = all.routines - added.routines, routineSteps = all.routineSteps - added.routineSteps,
             routineChecks = all.routineChecks - added.routineChecks, templates = all.templates - added.templates,
             focusSessions = all.focusSessions - added.focusSessions,
+            gamificationEvents = all.gamificationEvents - added.gamificationEvents,
+            points = all.points - added.points,
+            availabilityBlocks = all.availabilityBlocks - added.availabilityBlocks,
         )
         return MergePlan(insert, added, skipped)
     }
