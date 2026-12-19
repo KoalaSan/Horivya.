@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gdrive_title">Google Drive (tu cuenta)</string>
+    <string name="gdrive_summary">Conecta tu cuenta Google y Horivya guarda las copias en su carpeta oculta de Drive, como WhatsApp. En un móvil nuevo conectas la misma cuenta y restauras. La copia nunca incluye tu clave de Gemini y no se guarda ningún token en el móvil.</string>
+    <string name="gdrive_connect">Conectar con Google</string>
+    <string name="gdrive_connecting">Conectando con Google…</string>
+    <string name="gdrive_connected_as">Conectado como %1$s</string>
+    <string name="gdrive_connected">Conectado a Google Drive</string>
+    <string name="gdrive_last">Última copia en Drive: %1$s · %2$s</string>
+    <string name="gdrive_never">Aún no hay copia en Drive. Crea una ahora o activa las copias automáticas.</string>
+    <string name="gdrive_backup_now">Guardar en Drive ahora</string>
+    <string name="gdrive_disconnect">Desconectar</string>
+    <string name="gdrive_disconnect_title">¿Desconectar Google Drive?</string>
+    <string name="gdrive_disconnect_message">Horivya revocará su acceso a tu Drive. Las copias que ya están en Drive se quedan hasta que las borres aquí.</string>
+    <string name="gdrive_delete_all">Borrar copias de Drive</string>
+    <string name="gdrive_delete_title">¿Borrar las copias de Drive?</string>
+    <string name="gdrive_delete_message">Se borrarán para siempre todas las copias de Horivya en tu Drive. Las copias locales de este móvil se quedan.</string>
+    <string name="gdrive_files">Copias en tu Drive</string>
+    <string name="gdrive_restore">Restaurar</string>
+    <string name="gdrive_delete_one">Borrar</string>
+    <string name="gdrive_deleted">Copias de Drive borradas.</string>
+    <string name="gdrive_uploaded">Copia guardada en tu Google Drive.</string>
+    <string name="gdrive_error">Drive: %1$s</string>
+    <string name="gdrive_needs_reconnect">Google necesita que vuelvas a conectar para que Horivya siga guardando copias en Drive.</string>
+    <string name="gdrive_reconnect">Volver a conectar</string>
+    <string name="gdrive_err_no_play_services">Este móvil no tiene servicios de Google Play, así que la copia en Drive no puede funcionar aquí. Todo lo demás sigue funcionando.</string>
+    <string name="gdrive_err_denied">Google ha rechazado el acceso. Si Horivya sigue en pruebas, tu cuenta tiene que estar añadida como usuario de prueba en Google Cloud.</string>
+    <string name="gdrive_err_cancelled">Conexión cancelada. No se ha subido nada.</string>
+    <string name="gdrive_err_network">Sin conexión con Google. Revisa tu internet e inténtalo otra vez; las copias automáticas se reintentarán más tarde.</string>
+    <string name="gdrive_err_quota">Tu Google Drive está lleno. Libera espacio e inténtalo otra vez.</string>
+    <string name="gdrive_err_auth">Google ha rechazado el acceso. Vuelve a conectar tu cuenta e inténtalo otra vez.</string>
+    <string name="gdrive_err_generic">Algo ha fallado con Google Drive (%1$s). Inténtalo otra vez.</string>
+    <string name="gdrive_hidden_note">Estas copias viven en la carpeta oculta de Horivya en Drive, así que no las verás en la app de Drive. Usa la opción de carpeta de abajo si quieres archivos visibles.</string>
+</resources>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme102_preview">Vista previa en vivo</string>
+    <string name="theme102_preview_today">Hoy</string>
+    <string name="theme102_preview_task">Estudiar 25 minutos</string>
+    <string name="theme102_preview_ai">Pídele algo a Horivya IA</string>
+    <string name="theme102_preview_organize">Organízamelo</string>
+    <string name="theme102_accent_tomi">Rosa Tomi</string>
+    <string name="theme102_accent_lavender">Lavanda</string>
+    <string name="theme102_accent_custom">Personalizado</string>
+    <string name="theme102_custom_title">Tu propio color</string>
+    <string name="theme102_custom_desc">Mueve los controles y mira cómo cambia toda la app. Se aplica a botones, contenedores, barra inferior y widgets.</string>
+    <string name="theme102_hue">Tono</string>
+    <string name="theme102_saturation">Intensidad</string>
+    <string name="theme102_contrast">Contraste</string>
+    <string name="theme102_contrast_normal">Normal</string>
+    <string name="theme102_contrast_high">Alto</string>
+    <string name="theme102_text_size">Tamaño del texto</string>
+    <string name="theme102_text_small">Pequeño</string>
+    <string name="theme102_text_normal">Normal</string>
+    <string name="theme102_text_large">Grande</string>
+    <string name="theme102_text_xl">Muy grande</string>
+    <string name="theme102_density">Densidad</string>
+    <string name="theme102_density_compact">Compacta</string>
+    <string name="theme102_density_normal">Normal</string>
+    <string name="theme102_density_comfortable">Cómoda</string>
+    <string name="theme102_kw">tema colores apariencia contraste texto densidad color personalizado vista previa amoled dinamico</string>
+</resources>
