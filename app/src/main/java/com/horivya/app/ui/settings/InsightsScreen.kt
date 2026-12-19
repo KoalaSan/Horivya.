@@ -11,19 +11,24 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -126,6 +131,16 @@ class InsightsViewModel(c: AppContainer) : ViewModel() {
 fun InsightsScreen(nav: AppNavigator) {
     val vm = horivyaViewModel { c, _ -> InsightsViewModel(c) }
     val state by vm.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val app = context.applicationContext as com.horivya.app.HorivyaApp
+    val gamification by remember(state?.today, state?.week) {
+        val s = state
+        if (s == null) kotlinx.coroutines.flow.flowOf(null)
+        else app.container.gamification.observeSummary(
+            app.container.database.taskDao().observeWeeklyGoal(s.week.first(), s.week.last()),
+            s.today, s.week.first(),
+        )
+    }.collectAsStateWithLifecycle(null)
 
     SettingsScaffold(title = stringResource(R.string.insights_title), onBack = nav::back) { padding ->
         val s = state ?: return@SettingsScaffold
@@ -155,6 +170,7 @@ fun InsightsScreen(nav: AppNavigator) {
                     )
                 }
             }
+            gamification?.let { points -> item { PointsCard(points) } }
             item { WeekCard(s) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -351,6 +367,77 @@ private fun RecentRow(row: TaskRow, today: LocalDate, onClick: () -> Unit) {
                     Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
             }
+        }
+    }
+}
+
+/** Points, weekly goal and achievements from the real local ledger; points never go down. */
+@Composable
+private fun PointsCard(points: com.horivya.app.data.repo.GamificationSummary) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.gamification_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        stringResource(R.string.gamification_points, points.totalPoints),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                Text(
+                    stringResource(R.string.gamification_week_goal_progress, points.weekPoints, points.weeklyGoal),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            LinearProgressIndicator(
+                progress = { (points.weekPoints.toFloat() / points.weeklyGoal.coerceAtLeast(1)).coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                drawStopIndicator = {},
+            )
+            Text(
+                stringResource(R.string.gamification_periods, points.todayPoints, points.weekPoints, points.monthPoints) +
+                    " · " + stringResource(R.string.gamification_breakdown, points.basePoints, points.bonusPoints),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(stringResource(R.string.gamification_no_penalty), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.insights_achievements), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            AchievementRow(stringResource(R.string.achievement_first_points), points.totalPoints > 0)
+            AchievementRow(stringResource(R.string.achievement_week_goal), points.weekPoints >= points.weeklyGoal && points.weeklyGoal > 0)
+            AchievementRow(stringResource(R.string.achievement_focus_bonus), points.bonusPoints > 0)
+            AchievementRow(stringResource(R.string.achievement_record_day, points.recordDay), points.recordDay > 0)
+            AchievementRow(stringResource(R.string.achievement_total_25), points.totalPoints >= 25)
+            AchievementRow(stringResource(R.string.achievement_record_5), points.recordDay >= 5)
+        }
+    }
+}
+
+@Composable
+private fun AchievementRow(label: String, earned: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            Icons.Outlined.CheckCircle, null,
+            tint = if (earned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (earned) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        if (!earned) {
+            Text(stringResource(R.string.achievement_locked), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
