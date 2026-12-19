@@ -1,6 +1,7 @@
 package com.horivya.app
 
 import android.content.Context
+import com.horivya.app.backup.AutoBackupWork
 import com.horivya.app.calendar.GoogleCalendarLink
 import com.horivya.app.data.db.HorivyaDatabase
 import com.horivya.app.data.prefs.SettingsRepository
@@ -52,6 +53,9 @@ class AppContainer(context: Context) {
             appScope.launch {
                 if (taskIds.isEmpty()) reminders.rescheduleAll(catchUp = false) else reminders.rescheduleTasks(taskIds)
             }
+            // Google Calendar follows task changes (create/update/complete/delete) when connected + auto-sync.
+            // Isolated: a calendar failure must never break reminders, widgets or the write that triggered it.
+            appScope.launch { runCatching { syncChangedToGoogle(taskIds) } }
             widgets.tasksChanged()
         }
 
@@ -73,6 +77,22 @@ class AppContainer(context: Context) {
     val focusRepository: FocusRepository by lazy { FocusRepository(database, gamification) }
     val availability: AvailabilityRepository by lazy { AvailabilityRepository(database.availabilityDao()) }
     val googleCalendar by lazy { GoogleCalendarLink(appContext) }
+
+    /**
+     * Full Google Calendar reconciliation over every task (completed/trashed included, so their events are removed)
+     * plus orphan cleanup. This is the settings "Sync now" action; day-to-day changes go through the automatic
+     * hook in [events] above. Both are idempotent via the marker in each published event.
+     */
+    suspend fun syncGoogleCalendarNow() = googleCalendar.syncTasks(tasks.allTasks(), pruneOrphans = true)
+
+    private suspend fun syncChangedToGoogle(taskIds: Collection<Long>) {
+        if (!googleCalendar.enabled || !googleCalendar.autoSync) return
+        if (taskIds.isEmpty()) {
+            syncGoogleCalendarNow()
+        } else {
+            googleCalendar.syncChangedTasks(taskIds, taskIds.mapNotNull { tasks.get(it) })
+        }
+    }
 
     suspend fun planningRequest(start: LocalDate, horizon: PlanningHorizon): PlanningRequest {
         val end = start.plusDays(horizon.days.toLong())
@@ -115,5 +135,6 @@ class AppContainer(context: Context) {
         DailyWork.scheduleAgenda(appContext, s.dailyAgendaEnabled, s.dailyAgendaMinutes)
         // Isolated: scheduling the update check must never break startup or the daily jobs above.
         runCatching { UpdateCheckWork.schedule(appContext) }
+        runCatching { AutoBackupWork.schedule(appContext) }
     }
 }
