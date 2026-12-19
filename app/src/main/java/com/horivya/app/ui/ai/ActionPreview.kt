@@ -187,6 +187,14 @@ private fun PlanItemCard(item: PlanItemPreview, onAdjust: (Int) -> Unit) {
                     AssistChip(onClick = {}, enabled = false, label = { Text(stringResource(R.string.ai_plan_no_time)) })
                 }
             }
+            if (item.priority > 0) Text(
+                stringResource(R.string.ai_field_value, stringResource(R.string.ai_arg_priority), item.priority.toString()),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (item.notes.isNotBlank()) Text(
+                stringResource(R.string.ai_field_value, stringResource(R.string.ai_arg_notes), item.notes),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             if (!item.duplicate) Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { onAdjust(-15) }, enabled = item.minutes > 15) {
                     Icon(Icons.Filled.Remove, stringResource(R.string.ai_plan_less_time))
