@@ -42,6 +42,9 @@ interface AvailabilityDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun savePreferences(preferences: AvailabilityPreferencesEntity)
+
+    @Query("DELETE FROM availability_preferences")
+    suspend fun clearPreferences()
 }
 
 data class ShoppingListWithCounts(

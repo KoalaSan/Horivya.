@@ -163,6 +163,10 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE id = :id")
     suspend fun get(id: Long): TaskEntity?
 
+    /** Every task row, including completed, archived and trashed: full Google Calendar reconciliation needs them all. */
+    @Query("SELECT * FROM tasks")
+    suspend fun getAll(): List<TaskEntity>
+
     @Transaction
     @Query("SELECT * FROM tasks WHERE id = :id")
     suspend fun getDetails(id: Long): TaskWithDetails?
