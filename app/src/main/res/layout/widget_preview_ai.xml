@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static picker preview (Android 12+); the real widget is drawn by Glance. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_preview_background"
+    android:orientation="vertical"
+    android:padding="14dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+        <FrameLayout android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/widget_preview_button">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="✨" android:textSize="20sp" />
+        </FrameLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/nav_ai" android:textColor="#FF191C1A" android:textSize="17sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/today_ai_subtitle" android:textColor="#FF414943" android:textSize="12sp" android:maxLines="2" android:ellipsize="end" />
+        </LinearLayout>
+        <FrameLayout android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="8dp" android:background="@drawable/widget_preview_card">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="🎤" android:textSize="20sp" />
+        </FrameLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="horizontal">
+        <TextView android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:background="@drawable/widget_preview_pill" android:gravity="center" android:text="@string/today_ai_ask" android:textColor="#FFFFFFFF" android:textSize="14sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" />
+        <TextView android:layout_width="0dp" android:layout_height="48dp" android:layout_marginStart="8dp" android:layout_weight="1" android:background="@drawable/widget_preview_card" android:gravity="center" android:text="@string/today_ai_organize" android:textColor="#FF191C1A" android:textSize="14sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>
