@@ -8,8 +8,11 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
@@ -46,6 +51,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -60,10 +66,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextDecoration
@@ -97,6 +105,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 data class StepState(val step: RoutineStepEntity, val checked: Boolean)
@@ -165,6 +174,11 @@ class RoutinesViewModel(
     fun toggle(step: RoutineStepEntity) {
         val today = state.value.today
         viewModelScope.launch { routines.toggleStep(step.id, step.routineId, today) }
+    }
+
+    /** Active/paused switch. Pausing never deletes steps or history; the routine just stops running. */
+    fun setPaused(routineId: Long, paused: Boolean) {
+        viewModelScope.launch { routines.setPaused(routineId, paused) }
     }
 
     fun checkAll(routineId: Long) {
@@ -308,7 +322,9 @@ fun RoutinesScreen(nav: AppNavigator) {
                         TodayRoutineCard(
                             card = card,
                             expanded = open,
+                            today = state.today,
                             weekStartsMonday = state.weekStartsMonday,
+                            onSetPaused = { vm.setPaused(card.routine.id, it) },
                             onToggleExpanded = {
                                 expanded = if (open) expanded - card.routine.id else expanded + card.routine.id
                             },
@@ -327,6 +343,9 @@ fun RoutinesScreen(nav: AppNavigator) {
                         CompactRoutineCard(
                             card = card,
                             subtitle = listOfNotNull(scheduleLine(context, card.routine, state.weekStartsMonday), nextLabel).joinToString(" · "),
+                            today = state.today,
+                            weekStartsMonday = state.weekStartsMonday,
+                            onSetPaused = { vm.setPaused(card.routine.id, it) },
                             onOpen = { nav.openRoutine(card.routine.id) },
                             modifier = Modifier.animateItem(),
                         )
@@ -338,6 +357,9 @@ fun RoutinesScreen(nav: AppNavigator) {
                         CompactRoutineCard(
                             card = card,
                             subtitle = scheduleLine(context, card.routine, state.weekStartsMonday),
+                            today = state.today,
+                            weekStartsMonday = state.weekStartsMonday,
+                            onSetPaused = { vm.setPaused(card.routine.id, it) },
                             onOpen = { nav.openRoutine(card.routine.id) },
                             modifier = Modifier.animateItem().alpha(0.72f),
                         )
@@ -363,7 +385,9 @@ fun RoutinesScreen(nav: AppNavigator) {
 private fun TodayRoutineCard(
     card: RoutineCard,
     expanded: Boolean,
+    today: LocalDate,
     weekStartsMonday: Boolean,
+    onSetPaused: (Boolean) -> Unit,
     onToggleExpanded: () -> Unit,
     onToggleStep: (RoutineStepEntity) -> Unit,
     onCheckAll: () -> Unit,
@@ -408,28 +432,64 @@ private fun TodayRoutineCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                ActiveSwitch(card.routine, onSetPaused)
                 Icon(
                     if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(8.dp),
                 )
             }
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) { WeekdayRow(card.routine.weekdays, today, weekStartsMonday, color) }
+                card.routine.timeMinutes?.let { minutes ->
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        stringResource(R.string.b100_routine_time, Formatters.minutesOfDay(context, minutes)),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            }
             AnimatedVisibility(expanded, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 Column(Modifier.padding(bottom = 6.dp)) {
                     HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                     card.steps.forEach { s -> StepRow(s, onToggle = { onToggleStep(s.step) }) }
+                    // Marking done today awards +1 once: the ledger key is routine+date and inserts are
+                    // ignored on conflict, so unchecking and rechecking can never award it twice.
+                    if (card.total > 0) {
+                        if (card.complete) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(Icons.Outlined.DoneAll, null, tint = color, modifier = Modifier.size(20.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    stringResource(R.string.b100_routine_done_today_points),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = color,
+                                )
+                            }
+                        } else {
+                            Button(
+                                onClick = onCheckAll,
+                                shape = MaterialTheme.shapes.large,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).heightIn(min = 48.dp),
+                            ) {
+                                Icon(Icons.Outlined.DoneAll, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.b100_routine_mark_done_points))
+                            }
+                        }
+                    }
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = onOpen) {
+                        TextButton(onClick = onOpen, modifier = Modifier.heightIn(min = 48.dp)) {
                             Text(stringResource(R.string.routines_details))
                             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp))
-                        }
-                        Spacer(Modifier.weight(1f))
-                        if (!card.complete && card.total > 0) {
-                            TextButton(onClick = onCheckAll) {
-                                Icon(Icons.Outlined.DoneAll, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(R.string.routines_mark_all_done))
-                            }
                         }
                     }
                 }
@@ -466,7 +526,15 @@ fun StepRow(state: StepState, onToggle: () -> Unit, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun CompactRoutineCard(card: RoutineCard, subtitle: String, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+private fun CompactRoutineCard(
+    card: RoutineCard,
+    subtitle: String,
+    today: LocalDate,
+    weekStartsMonday: Boolean,
+    onSetPaused: (Boolean) -> Unit,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val color = listColor(card.routine.color)
     Surface(
         onClick = onOpen,
@@ -495,8 +563,79 @@ private fun CompactRoutineCard(card: RoutineCard, subtitle: String, onOpen: () -
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (card.steps.isNotEmpty()) {
+                    val preview = card.steps.take(3).joinToString(" · ") { it.step.title } +
+                        if (card.steps.size > 3) " +${card.steps.size - 3}" else ""
+                    Text(
+                        preview,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                WeekdayRow(card.routine.weekdays, today, weekStartsMonday, color)
             }
-            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(8.dp))
+            ActiveSwitch(card.routine, onSetPaused)
+        }
+    }
+}
+
+/** Active/paused switch with its state written under it, so it never relies on colour alone. */
+@Composable
+private fun ActiveSwitch(routine: RoutineEntity, onSetPaused: (Boolean) -> Unit) {
+    val label = stringResource(
+        if (routine.paused) R.string.b100_routine_resume else R.string.b100_routine_pause,
+        routine.name,
+    )
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Switch(
+            checked = !routine.paused,
+            onCheckedChange = { active -> onSetPaused(!active) },
+            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = label },
+        )
+        Text(
+            stringResource(if (routine.paused) R.string.paused else R.string.b100_routine_active),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+    }
+}
+
+/** Monday-to-Sunday row from the weekdays bitmask; filled days run, today is ringed. */
+@Composable
+private fun WeekdayRow(weekdays: Int, today: LocalDate, weekStartsMonday: Boolean, color: androidx.compose.ui.graphics.Color) {
+    val context = LocalContext.current
+    val description = stringResource(R.string.b100_routine_days, scheduleLabel(context, weekdays, weekStartsMonday))
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        DayOfWeek.entries.forEach { day ->
+            val runs = WeekdayMask.contains(weekdays, day)
+            val isToday = day == today.dayOfWeek
+            Box(
+                Modifier
+                    .weight(1f)
+                    .aspectRatio(1f)
+                    .clip(CircleShape)
+                    .background(if (runs) color else MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .then(
+                        if (isToday) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                        else Modifier,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    dayInitial(day),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (runs) contentOn(color) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
