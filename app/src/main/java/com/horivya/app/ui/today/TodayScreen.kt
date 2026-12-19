@@ -39,6 +39,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.Close
@@ -200,9 +201,9 @@ fun TodayScreen(nav: AppNavigator) {
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(
-                start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 96.dp,
+                start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 112.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "header") { TodayHeader(state, Modifier.animateItem().staggeredEntrance(0)) }
@@ -405,84 +406,91 @@ fun TodayScreen(nav: AppNavigator) {
 private fun AiHeroCard(nav: AppNavigator, modifier: Modifier = Modifier) {
     val organizePrompt = stringResource(R.string.today_ai_organize_prompt)
     val heroInteraction = remember { MutableInteractionSource() }
+    // Compact hero: tinted container (not a huge flat primary block), one scrolling
+    // row of quick-start chips and the «Organízamelo» button. AI stays protagonist
+    // through the primary medallion, mic and button.
     Card(
         onClick = { nav.openAi() },
         interactionSource = heroInteraction,
         modifier = modifier.fillMaxWidth().pressScale(heroInteraction, pressedScale = 0.99f),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
     ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(44.dp).clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f)),
+                    Modifier.size(38.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Filled.AutoAwesome, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(24.dp))
+                    Icon(Icons.Filled.AutoAwesome, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(20.dp))
                 }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         stringResource(R.string.today_ai_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         stringResource(R.string.today_ai_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 val micInteraction = remember { MutableInteractionSource() }
                 FilledIconButton(
                     onClick = { nav.openAi(voice = true) },
                     interactionSource = micInteraction,
-                    modifier = Modifier.size(52.dp).pressScale(micInteraction, pressedScale = 0.94f),
+                    modifier = Modifier.size(44.dp).pressScale(micInteraction, pressedScale = 0.94f),
                     colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.onPrimary,
-                        contentColor = MaterialTheme.colorScheme.primary,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
                     ),
                 ) {
-                    Icon(Icons.Filled.Mic, stringResource(R.string.today_ai_voice), modifier = Modifier.size(26.dp))
+                    Icon(Icons.Filled.Mic, stringResource(R.string.today_ai_voice), modifier = Modifier.size(22.dp))
                 }
             }
-            // Quick starts, like the prototype hero: each leaves its request in the AI draft.
-            // The big button below is «Organízamelo»; chips are the other quick starts, no duplicates.
+            // Quick starts in ONE horizontally scrolling row (never stacked), each
+            // leaves its request in the AI draft. «Organízamelo» below is the day plan.
             val heroChips = listOf(
                 R.string.ai_action_organise_week to R.string.ai_action_organise_week_prompt,
+                R.string.ai_action_prioritise to R.string.ai_action_prioritise_prompt,
                 R.string.ai_example_capture_chip to R.string.ai_example_capture_prompt,
             )
-            androidx.compose.foundation.layout.FlowRow(
+            LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(end = 4.dp),
             ) {
-                heroChips.forEachIndexed { index, (label, prompt) ->
+                itemsIndexed(heroChips) { index, (label, prompt) ->
                     val promptText = stringResource(prompt)
                     val chipInteraction = remember { MutableInteractionSource() }
                     androidx.compose.material3.AssistChip(
                         onClick = { nav.openAi(promptText) },
                         interactionSource = chipInteraction,
                         modifier = Modifier.staggeredEntrance(index + 3).pressScale(chipInteraction),
-                        label = { Text(stringResource(label)) },
+                        label = { Text(stringResource(label), maxLines = 1) },
                         colors = androidx.compose.material3.AssistChipDefaults.assistChipColors(
-                            containerColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.16f),
-                            labelColor = MaterialTheme.colorScheme.onPrimary,
+                            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
+                            labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         ),
                         border = null,
                     )
                 }
             }
-            Spacer(Modifier.height(4.dp))
             val organizeInteraction = remember { MutableInteractionSource() }
             Button(
                 onClick = { nav.openAi(organizePrompt) },
                 interactionSource = organizeInteraction,
                 colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.onPrimary,
-                    contentColor = MaterialTheme.colorScheme.primary,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
-                modifier = Modifier.fillMaxWidth().height(48.dp).pressScale(organizeInteraction, pressedScale = 0.98f),
+                modifier = Modifier.fillMaxWidth().height(44.dp).pressScale(organizeInteraction, pressedScale = 0.98f),
             ) {
                 Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
@@ -535,27 +543,27 @@ private fun GoalsBand(goals: List<String>, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     Icons.Outlined.Flag, null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     stringResource(R.string.today100_goals_title),
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
             goals.take(3).forEach { goal ->
                 Text(
                     goal,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -611,22 +619,28 @@ private fun ShortcutCard(icon: ImageVector, title: String, subtitle: String, onC
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Box(
-                Modifier.size(40.dp).clip(CircleShape)
+                Modifier.size(36.dp).clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(22.dp))
+                Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
             }
-            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -647,6 +661,8 @@ private fun TodayTask(
         onLongClick = { vm.toggleSelection(row.task.id) },
         onSwipeComplete = { onToggle(row) },
         onSwipeDelete = { vm.delete(listOf(row.task.id)) },
+        onPostponeUnfinished = { vm.postponeUnfinished(row) },
+        onMoveToToday = { vm.moveToToday(row) },
         streak = streak,
         subtasks = vm,
     )
@@ -669,7 +685,7 @@ private fun TodayHeader(state: TodayState, modifier: Modifier = Modifier) {
     val progress = rememberAnimatedFraction(
         if (total == 0) 0f else state.completedToday.size.toFloat() / total, label = "progress",
     )
-    Column(modifier.padding(horizontal = 8.dp).padding(top = 4.dp, bottom = 8.dp)) {
+    Column(modifier.padding(horizontal = 4.dp).padding(top = 2.dp, bottom = 2.dp)) {
         Text(
             if (state.userName.isNotBlank()) "$greeting, ${state.userName}" else greeting,
             style = MaterialTheme.typography.titleMedium,
@@ -677,27 +693,27 @@ private fun TodayHeader(state: TodayState, modifier: Modifier = Modifier) {
         )
         Text(
             Formatters.longDate(state.date),
-            style = MaterialTheme.typography.headlineLarge,
+            style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.semantics { heading() },
         )
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
         Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
             shape = MaterialTheme.shapes.large,
         ) {
-            Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
                         progress = { progress },
-                        modifier = Modifier.size(58.dp),
-                        strokeWidth = 6.dp,
+                        modifier = Modifier.size(48.dp),
+                        strokeWidth = 5.dp,
                         color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     )
                     Text(
                         "${(progress * 100).toInt()}%",
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
                 Spacer(Modifier.width(16.dp))
@@ -705,13 +721,13 @@ private fun TodayHeader(state: TodayState, modifier: Modifier = Modifier) {
                     Text(
                         stringResource(R.string.today100_your_day),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
                         if (state.remaining == 0) stringResource(R.string.today_summary_clear)
                         else context.resources.getQuantityString(R.plurals.today_summary_left, state.remaining, state.remaining),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     val parts = buildList {
                         if (state.completedToday.isNotEmpty()) add(context.resources.getQuantityString(R.plurals.today_summary_done, state.completedToday.size, state.completedToday.size))
@@ -722,7 +738,7 @@ private fun TodayHeader(state: TodayState, modifier: Modifier = Modifier) {
                         Text(
                             parts.joinToString(" · "),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     val next = state.overdue.firstOrNull() ?: state.dueToday.firstOrNull()
@@ -732,8 +748,8 @@ private fun TodayHeader(state: TodayState, modifier: Modifier = Modifier) {
                                 if (state.overdue.isNotEmpty()) R.string.today_urgent_overdue else R.string.today_next_up,
                                 next.task.title,
                             ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -823,8 +839,8 @@ private fun ReminderRow(row: TaskRow, onClick: () -> Unit, modifier: Modifier = 
 
 @Composable
 private fun GamificationCard(points: com.horivya.app.data.repo.GamificationSummary, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    // Compact and theme-integrated (surface tones, not a foreign navy block): one row of
-    // headline numbers, the weekly goal as a bar, one quiet detail line. Tapping opens progress.
+    // One compact row (star, total, weekly goal) plus a thin bar; the detail lives
+    // in Progreso. Never a tall card the FAB can sit on top of.
     val interaction = remember { MutableInteractionSource() }
     val weekFraction = rememberAnimatedFraction(
         (points.weekPoints.toFloat() / points.weeklyGoal.coerceAtLeast(1)).coerceIn(0f, 1f),
@@ -833,43 +849,53 @@ private fun GamificationCard(points: com.horivya.app.data.repo.GamificationSumma
     Card(
         onClick = onClick,
         interactionSource = interaction,
-        modifier = modifier.fillMaxWidth().pressScale(interaction, pressedScale = 0.99f),
+        modifier = modifier.fillMaxWidth().pressScale(interaction, pressedScale = 0.99f)
+            .semantics(mergeDescendants = true) {},
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(36.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Filled.Star, null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        stringResource(R.string.gamification_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        stringResource(R.string.gamification_points, points.totalPoints),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
                     )
                     Text(
-                        stringResource(R.string.gamification_points, points.totalPoints),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        stringResource(R.string.gamification_title),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Text(
                     stringResource(R.string.gamification_week_goal_progress, points.weekPoints, points.weeklyGoal),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
                 )
             }
             LinearProgressIndicator(
                 progress = { weekFraction },
-                modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
+                modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 drawStopIndicator = {},
-            )
-            Text(
-                stringResource(R.string.gamification_periods, points.todayPoints, points.weekPoints, points.monthPoints) +
-                    " · " + stringResource(R.string.gamification_breakdown, points.basePoints, points.bonusPoints) +
-                    " · " + stringResource(R.string.gamification_record, points.recordDay),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
