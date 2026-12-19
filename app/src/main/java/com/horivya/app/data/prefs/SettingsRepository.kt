@@ -88,6 +88,15 @@ data class Settings(
     val aiDisabledTools: String = "",
     val aiSendMemory: Boolean = false,
     val aiErrorLogging: Boolean = true,
+    /** Automatic local backup: "OFF", "DAILY" or "WEEKLY". */
+    val backupAutoFrequency: String = "OFF",
+    /** How many automatic local backups to keep. */
+    val backupRetention: Int = 5,
+    /** When the last backup (manual, automatic or exported) was made, epoch ms (0 = never). */
+    val lastBackupAt: Long = 0,
+    val lastBackupSize: Long = 0,
+    /** When we last nudged about a stale backup, epoch ms (0 = never). */
+    val lastBackupReminderAt: Long = 0,
 ) {
     val sharesAiMemory: Boolean get() = aiMemoryEnabled && aiSendMemory
     val defaultReminderTime: LocalTime get() = LocalTime.of(defaultReminderMinutes / 60, defaultReminderMinutes % 60)
@@ -155,6 +164,11 @@ class SettingsRepository(private val context: Context) {
         val aiDisabledTools = stringPreferencesKey("ai_disabled_tools")
         val aiSendMemory = booleanPreferencesKey("ai_send_memory")
         val aiErrorLogging = booleanPreferencesKey("ai_error_logging")
+        val backupAutoFrequency = stringPreferencesKey("backup_auto_frequency")
+        val backupRetention = intPreferencesKey("backup_retention")
+        val lastBackupAt = longPreferencesKey("last_backup_at")
+        val lastBackupSize = longPreferencesKey("last_backup_size")
+        val lastBackupReminderAt = longPreferencesKey("last_backup_reminder_at")
     }
 
     val settings: Flow<Settings> = context.dataStore.data.map { p ->
@@ -216,6 +230,11 @@ class SettingsRepository(private val context: Context) {
             aiDisabledTools = p[Keys.aiDisabledTools] ?: d.aiDisabledTools,
             aiSendMemory = p[Keys.aiSendMemory] ?: d.aiSendMemory,
             aiErrorLogging = p[Keys.aiErrorLogging] ?: d.aiErrorLogging,
+            backupAutoFrequency = p[Keys.backupAutoFrequency]?.takeIf { it in setOf("OFF", "DAILY", "WEEKLY") } ?: d.backupAutoFrequency,
+            backupRetention = (p[Keys.backupRetention] ?: d.backupRetention).coerceIn(1, 30),
+            lastBackupAt = p[Keys.lastBackupAt] ?: 0L,
+            lastBackupSize = p[Keys.lastBackupSize] ?: 0L,
+            lastBackupReminderAt = p[Keys.lastBackupReminderAt] ?: 0L,
         )
     }.distinctUntilChanged()
 
@@ -282,6 +301,13 @@ class SettingsRepository(private val context: Context) {
     suspend fun setAiDisabledTools(value: Set<String>) = context.dataStore.edit { it[Keys.aiDisabledTools] = value.joinToString(",").take(2000) }
     suspend fun setAiSendMemory(value: Boolean) = context.dataStore.edit { it[Keys.aiSendMemory] = value }
     suspend fun setAiErrorLogging(value: Boolean) = context.dataStore.edit { it[Keys.aiErrorLogging] = value }
+    suspend fun setBackupAutoFrequency(value: String) =
+        context.dataStore.edit { it[Keys.backupAutoFrequency] = value.takeIf { v -> v in setOf("OFF", "DAILY", "WEEKLY") } ?: "OFF" }
+    suspend fun setBackupRetention(value: Int) = context.dataStore.edit { it[Keys.backupRetention] = value.coerceIn(1, 30) }
+    suspend fun recordBackup(at: Long, size: Long) = context.dataStore.edit {
+        it[Keys.lastBackupAt] = at; it[Keys.lastBackupSize] = size
+    }
+    suspend fun setLastBackupReminderAt(millis: Long) = context.dataStore.edit { it[Keys.lastBackupReminderAt] = millis }
     suspend fun resetAiUsage() = context.dataStore.edit { it[Keys.aiReportedTokens] = 0L; it[Keys.aiCompletedCalls] = 0L }
     suspend fun resetAiSettings() = context.dataStore.edit { preferences ->
         preferences.remove(Keys.aiMode)
