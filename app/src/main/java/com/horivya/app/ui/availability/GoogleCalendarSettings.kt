@@ -46,6 +46,8 @@ import com.horivya.app.R
 import com.horivya.app.calendar.CalendarSyncResult
 import com.horivya.app.calendar.GoogleCalendarInfo
 import com.horivya.app.calendar.GoogleCalendarLink
+import com.horivya.app.calendar.openGoogleCalendarApp
+import com.horivya.app.calendar.openNewGoogleEvent
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
@@ -59,7 +61,11 @@ import java.util.Date
  * instead of failing. [onSync] runs a full reconciliation (AppContainer.syncGoogleCalendarNow).
  */
 @Composable
-internal fun GoogleCalendarSettings(calendar: GoogleCalendarLink, onSync: (suspend () -> CalendarSyncResult)? = null) {
+internal fun GoogleCalendarSettings(
+    calendar: GoogleCalendarLink,
+    onSync: (suspend () -> CalendarSyncResult)? = null,
+    taskLists: List<Pair<Long, String>> = emptyList(),
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var enabled by remember(calendar) { mutableStateOf(calendar.enabled) }
@@ -71,6 +77,7 @@ internal fun GoogleCalendarSettings(calendar: GoogleCalendarLink, onSync: (suspe
     var syncing by remember { mutableStateOf(false) }
     var syncResult by remember { mutableStateOf<CalendarSyncResult?>(null) }
     var lastSyncAt by remember(calendar) { mutableStateOf(calendar.lastSyncAt) }
+    var excludedLists by remember(calendar) { mutableStateOf(calendar.excludedListIds()) }
 
     val writeRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { revision++ }
     val readRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -148,6 +155,31 @@ internal fun GoogleCalendarSettings(calendar: GoogleCalendarLink, onSync: (suspe
             else -> {
                 val list = calendars!!
                 Text(stringResource(R.string.google_calendar_linked), color = MaterialTheme.colorScheme.primary)
+                val accounts = list.map { it.accountName }.filter { it.isNotBlank() }.distinct()
+                if (accounts.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.gcal_accounts, accounts.joinToString(", ")),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    stringResource(
+                        R.string.gcal_status_summary,
+                        list.count { it.selectedForRead }, list.size,
+                        list.firstOrNull { it.isWriteTarget }?.name ?: stringResource(R.string.gcal_status_no_target),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row {
+                    TextButton(onClick = { openGoogleCalendarApp(context) }) {
+                        Text(stringResource(R.string.gcal_open_calendar))
+                    }
+                    TextButton(onClick = { openNewGoogleEvent(context) }) {
+                        Text(stringResource(R.string.gcal_new_event))
+                    }
+                }
                 if (!calendar.hasWritePermission()) {
                     Text(stringResource(R.string.gcal_read_only_note), style = MaterialTheme.typography.bodyMedium)
                     TextButton(onClick = { writeRequest.launch(Manifest.permission.WRITE_CALENDAR) }) {
@@ -183,6 +215,31 @@ internal fun GoogleCalendarSettings(calendar: GoogleCalendarLink, onSync: (suspe
         }
 
         Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.gcal_what_syncs_title), style = MaterialTheme.typography.titleSmall)
+        Text(
+            stringResource(R.string.gcal_what_syncs_info),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (taskLists.isNotEmpty()) {
+            Text(
+                stringResource(R.string.gcal_lists_info),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            taskLists.forEach { (listId, name) ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = listId !in excludedLists,
+                        onCheckedChange = { publish ->
+                            calendar.setListExcluded(listId, !publish)
+                            excludedLists = calendar.excludedListIds()
+                        },
+                    )
+                    Text(name, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
         SwitchRow(
             title = stringResource(R.string.gcal_auto_sync),
             info = stringResource(R.string.gcal_auto_sync_info),
@@ -196,10 +253,10 @@ internal fun GoogleCalendarSettings(calendar: GoogleCalendarLink, onSync: (suspe
             onCheckedChange = { calendar.removeWhenDone = it; removeWhenDone = it },
         )
 
-        if (onSync != null && calendar.hasPermission() && calendar.hasWritePermission()) {
+        if (onSync != null) {
             Spacer(Modifier.height(8.dp))
             OutlinedButton(
-                enabled = !syncing,
+                enabled = !syncing && calendar.hasPermission() && calendar.hasWritePermission(),
                 onClick = {
                     syncing = true
                     syncResult = null
@@ -223,6 +280,23 @@ internal fun GoogleCalendarSettings(calendar: GoogleCalendarLink, onSync: (suspe
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (syncResult == null && lastSyncAt > 0 && calendar.lastSyncError == null) {
+                Text(
+                    stringResource(
+                        R.string.gcal_synced_detail,
+                        calendar.lastSyncExported, calendar.lastSyncRemoved, calendar.lastSyncSkipped,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (syncResult == null && calendar.lastSyncError != null && calendar.lastSyncError != "DISABLED") {
+                Text(
+                    stringResource(R.string.gcal_last_sync_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
                 )
             }
             Text(

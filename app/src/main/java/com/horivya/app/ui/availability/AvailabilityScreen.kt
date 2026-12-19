@@ -81,6 +81,7 @@ class AvailabilityViewModel(private val c: AppContainer) : ViewModel() {
     init { viewModelScope.launch { preferences = c.availability.preferences() } }
     fun add(block: AvailabilityBlockEntity) = viewModelScope.launch { c.availability.add(block) }
     val googleCalendar get() = c.googleCalendar
+    val taskLists = c.tasks.observeLists().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     fun addSchedule(blocks: List<AvailabilityBlockEntity>) = viewModelScope.launch { c.availability.addAll(blocks) }
     fun update(block: AvailabilityBlockEntity) = viewModelScope.launch { c.availability.update(block) }
     fun delete(id: Long) = viewModelScope.launch { c.availability.delete(id) }
@@ -95,6 +96,7 @@ class AvailabilityViewModel(private val c: AppContainer) : ViewModel() {
 fun AvailabilityScreen(nav: AppNavigator) {
     val vm = horivyaViewModel { c, _ -> AvailabilityViewModel(c) }
     val blocks by vm.blocks.collectAsState()
+    val taskLists by vm.taskLists.collectAsState()
     var selectedDay by remember { mutableIntStateOf(LocalDate.now().dayOfWeek.value) }
     var showSchedule by remember { mutableStateOf(false) }
     var showDayOff by remember { mutableStateOf(false) }
@@ -149,7 +151,7 @@ fun AvailabilityScreen(nav: AppNavigator) {
                 Text(stringResource(R.string.availability_offline), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             item { FilledTonalButton(onClick = { showAdd = true }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.availability_add_block)) } }
-            item { GoogleCalendarSettings(vm.googleCalendar, vm::syncCalendar) }
+            item { GoogleCalendarSettings(vm.googleCalendar, vm::syncCalendar, taskLists.map { it.id to it.name }) }
         }
     }
     if (showDayOff) DatePickerSheet(

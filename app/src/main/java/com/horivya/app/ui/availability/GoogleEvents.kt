@@ -1,6 +1,7 @@
 package com.horivya.app.ui.availability
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,9 +14,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -23,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,7 +41,9 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.horivya.app.R
 import com.horivya.app.calendar.GoogleCalendarLink
 import com.horivya.app.calendar.GoogleEventItem
+import com.horivya.app.calendar.openGoogleEvent
 import com.horivya.app.ui.common.Formatters
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /**
@@ -67,7 +74,7 @@ fun List<GoogleEventItem>.byDate(): Map<LocalDate, List<GoogleEventItem>> = grou
  * no checkbox. Shows time range or "all day", the calendar name and a "free" marker when applicable.
  */
 @Composable
-fun GoogleEventRow(event: GoogleEventItem, modifier: Modifier = Modifier) {
+fun GoogleEventRow(event: GoogleEventItem, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val context = LocalContext.current
     val color = event.colorArgb?.let { Color(it or 0xFF000000.toInt()) } ?: MaterialTheme.colorScheme.tertiary
     val time = when {
@@ -80,9 +87,17 @@ fun GoogleEventRow(event: GoogleEventItem, modifier: Modifier = Modifier) {
         time,
         event.calendarName.ifBlank { null },
         event.location,
+        if (event.recurring) stringResource(R.string.gcal_event_recurring) else null,
+        if (event.multiDay) stringResource(R.string.gcal_event_multi_day) else null,
         if (event.isFree) stringResource(R.string.gcal_event_free) else null,
     ).joinToString(" · ")
-    Row(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Box(
             Modifier.width(4.dp).height(36.dp).clip(RoundedCornerShape(2.dp)).background(color),
         )
@@ -113,7 +128,12 @@ fun GoogleEventRow(event: GoogleEventItem, modifier: Modifier = Modifier) {
 @Composable
 fun GoogleEventsSection(calendar: GoogleCalendarLink, date: LocalDate, modifier: Modifier = Modifier) {
     val events by rememberGoogleEvents(calendar, date, date.plusDays(1))
-    if (events.isEmpty()) return
+    var selected by remember { mutableStateOf<GoogleEventItem?>(null) }
+    var confirmDelete by remember { mutableStateOf<GoogleEventItem?>(null) }
+    var hiddenIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    val scope = rememberCoroutineScope()
+    val visible = events.filter { it.eventId !in hiddenIds }
+    if (visible.isEmpty()) return
     Column(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
@@ -122,7 +142,101 @@ fun GoogleEventsSection(calendar: GoogleCalendarLink, date: LocalDate, modifier:
             )
             Spacer(Modifier.width(6.dp))
             Text(stringResource(R.string.gcal_events_title), style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.width(6.dp))
+            Text(
+                stringResource(R.string.gcal_events_count, visible.size),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        events.forEach { event -> GoogleEventRow(event, Modifier.padding(start = 4.dp)) }
+        Spacer(Modifier.height(4.dp))
+        visible.forEach { event ->
+            GoogleEventRow(event, Modifier.padding(start = 4.dp, bottom = 4.dp)) { selected = event }
+        }
     }
+    selected?.let { event ->
+        GoogleEventDetailDialog(
+            event = event,
+            onDismiss = { selected = null },
+            onDelete = if (event.writable && !event.recurring && calendar.hasWritePermission()) {
+                { confirmDelete = event; selected = null }
+            } else null,
+        )
+    }
+    confirmDelete?.let { event ->
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            shape = MaterialTheme.shapes.extraLarge,
+            title = { Text(stringResource(R.string.gcal_event_delete_title)) },
+            text = { Text(stringResource(R.string.gcal_event_delete_info, event.title)) },
+            confirmButton = {
+                Button(onClick = {
+                    scope.launch {
+                        if (calendar.deleteGoogleEvent(event.eventId)) hiddenIds = hiddenIds + event.eventId
+                        confirmDelete = null
+                    }
+                }) { Text(stringResource(R.string.gcal_event_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = null }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun GoogleEventDetailDialog(event: GoogleEventItem, onDismiss: () -> Unit, onDelete: (() -> Unit)?) {
+    val context = LocalContext.current
+    val time = when {
+        event.allDay -> stringResource(R.string.gcal_event_all_day)
+        event.endMinute == null || event.endMinute >= 1440 ->
+            Formatters.minutesOfDay(context, event.startMinute ?: 0)
+        else -> "${Formatters.minutesOfDay(context, event.startMinute ?: 0)}–${Formatters.minutesOfDay(context, event.endMinute)}"
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.extraLarge,
+        title = { Text(event.title.ifBlank { stringResource(R.string.gcal_event_no_title) }) },
+        text = {
+            Column {
+                Text(
+                    listOfNotNull(
+                        Formatters.longDate(event.date), time,
+                        if (event.recurring) stringResource(R.string.gcal_event_recurring) else null,
+                        if (event.multiDay) stringResource(R.string.gcal_event_multi_day) else null,
+                        if (event.isFree) stringResource(R.string.gcal_event_free) else null,
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                val where = listOfNotNull(
+                    event.calendarName.ifBlank { null }, event.accountName.ifBlank { null }, event.location,
+                ).joinToString(" · ")
+                if (where.isNotEmpty()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(where, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                event.description?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Text(it, style = MaterialTheme.typography.bodyMedium)
+                }
+                Spacer(Modifier.height(12.dp))
+                Button(onClick = { openGoogleEvent(context, event) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.gcal_event_open))
+                }
+                if (event.writable) {
+                    TextButton(onClick = { openGoogleEvent(context, event, edit = true) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.gcal_event_edit))
+                    }
+                }
+                if (onDelete != null) {
+                    TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.gcal_event_delete), color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.gcal_event_close)) }
+        },
+    )
 }
