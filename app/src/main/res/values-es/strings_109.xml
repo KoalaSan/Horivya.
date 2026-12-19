@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice109_mic_permission_title">¿Usar el micrófono?</string>
+    <string name="voice109_mic_permission_body">Horivya usa el micrófono solo mientras dictas, para convertir tu voz en texto con el reconocimiento de Android. Horivya no graba ni guarda audio.</string>
+    <string name="voice109_mic_permission_allow">Permitir micrófono</string>
+    <string name="voice109_tts_rate">Velocidad de lectura</string>
+    <string name="voice109_tts_rate_slow">Lenta</string>
+    <string name="voice109_tts_rate_normal">Normal</string>
+    <string name="voice109_tts_rate_fast">Rápida</string>
+    <string name="voice109_listening_hint">Habla ahora; tus palabras aparecen aquí mientras hablas.</string>
+    <string name="tut109_title">Tutorial</string>
+    <string name="tut109_subtitle">Aprende Horivya haciendo, en diez pasos cortos</string>
+    <string name="tut109_progress">Paso %1$d de %2$d</string>
+    <string name="tut109_next">Siguiente</string>
+    <string name="tut109_back">Atrás</string>
+    <string name="tut109_skip">Saltar tutorial</string>
+    <string name="tut109_finish">Terminar</string>
+    <string name="tut109_try">Probar</string>
+    <string name="tut109_done_title">Ya estás listo</string>
+    <string name="tut109_done_body">Eso es todo. Puedes reabrir este tutorial cuando quieras desde Más o Ajustes.</string>
+    <string name="tut109_step_today_title">Hoy, de un vistazo</string>
+    <string name="tut109_step_today_body">La pestaña Hoy reúne lo importante ahora: tus tareas, rutinas y la IA lista para organizar el día.</string>
+    <string name="tut109_step_create_title">Crea una tarea en segundos</string>
+    <string name="tut109_step_create_body">La creación rápida entiende fechas naturales: escribe «comprar leche mañana a las 9» y Horivya pone el día y la hora.</string>
+    <string name="tut109_step_ai_title">Pide a Horivya AI</string>
+    <string name="tut109_step_ai_body">Di a la IA lo que necesitas y prepara los cambios. Tú siempre revisas antes de guardar nada. Prueba el ejemplo: rellena el borrador, no lo envía.</string>
+    <string name="tut109_step_ai_example">Organiza mi día: revisa mis tareas vencidas y pendientes</string>
+    <string name="tut109_step_skills_title">Habilidades de la IA</string>
+    <string name="tut109_step_skills_body">Las habilidades son ayudas listas de la IA: organizar el día, revisar la semana, compra inteligente, planes de estudio y más. Actívalas o desactívalas en Ajustes.</string>
+    <string name="tut109_step_voice_title">Dicta por voz</string>
+    <string name="tut109_step_voice_body">Toca el micrófono y habla: las palabras aparecen en vivo, puedes editarlas y no se envía nada hasta que confirmas.</string>
+    <string name="tut109_step_routines_title">Rutinas que se repiten</string>
+    <string name="tut109_step_routines_body">Las rutinas son listas para tus días: mañana, gimnasio, resumen de la noche. Marca pasos y mantén tu racha.</string>
+    <string name="tut109_step_shopping_title">Listas de la compra</string>
+    <string name="tut109_step_shopping_body">Guarda listas por tienda o receta, marca al comprar y pide a la IA una lista desde un menú semanal.</string>
+    <string name="tut109_step_focus_title">Foco y Pomodoro</string>
+    <string name="tut109_step_focus_body">El modo Foco cronometra tu trabajo en rondas Pomodoro, con un personaje acompañante que eliges en Ajustes.</string>
+    <string name="tut109_step_style_title">Hazla tuya</string>
+    <string name="tut109_step_style_body">Elige un estilo de color (Bosque, Miel, Océano…), claro u oscuro, tamaño de texto y densidad en Ajustes.</string>
+    <string name="tut109_step_backup_title">Copias de seguridad</string>
+    <string name="tut109_step_backup_body">Horivya funciona sin conexión y tus datos se quedan en tu móvil. Haz una copia en archivo o usa Google Drive para no perder nada.</string>
+</resources>

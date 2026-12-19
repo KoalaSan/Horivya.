@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget icon (Material mic); tinted at runtime by the widget theme. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,14c1.66,0 3,-1.34 3,-3L15,5c0,-1.66 -1.34,-3 -3,-3S9,3.34 9,5v6c0,1.66 1.34,3 3,3zM17.91,11c-0.49,0 -0.9,0.36 -0.98,0.85C16.52,14.2 14.47,16 12,16s-4.52,-1.8 -4.93,-4.15C7.1,11.36 6.68,11 6.19,11C5.6,11 5.13,11.52 5.22,12.11C5.67,15.06 7.91,17.4 10.78,17.92L11,21h2v-3.08c2.87,-0.52 5.11,-2.86 5.56,-5.81C18.65,11.52 18.18,11 17.59,11h0.32z"/>
+</vector>

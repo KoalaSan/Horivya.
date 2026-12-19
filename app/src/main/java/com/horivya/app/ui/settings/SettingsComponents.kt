@@ -74,6 +74,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.horivya.app.R
+import com.horivya.app.ui.common.IconMedallion
 
 /** Screen frame used by every screen in this package: large collapsing title, back arrow, default insets. */
 @Composable
@@ -106,8 +107,8 @@ internal fun SettingsScaffold(
 }
 
 /**
- * A titled card of settings rows, prototype style: 28dp card, section icon in a primaryContainer
- * tile next to the title. An empty [title] renders just the card (used for single-row groups).
+ * A titled card of settings rows, prototype style: 28dp card, section icon in a tonal
+ * medallion (rotating primary/secondary/tertiary by [toneIndex]) next to the title. An empty [title] renders just the card (used for single-row groups).
  *
  * With [collapsible] the card becomes a calm category: one header row (icon, title, short
  * [subtitle], chevron) that expands on tap, so a long settings screen reads as a short list
@@ -119,6 +120,7 @@ internal fun SettingsGroup(
     title: String,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
+    toneIndex: Int = 0,
     subtitle: String? = null,
     collapsible: Boolean = false,
     initiallyExpanded: Boolean = true,
@@ -133,20 +135,13 @@ internal fun SettingsGroup(
                     modifier = Modifier.padding(start = 4.dp, top = 22.dp, bottom = 10.dp),
                 ) {
                     if (icon != null) {
-                        Box(
-                            Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(MaterialTheme.colorScheme.primaryContainer),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                icon,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(19.dp),
-                            )
-                        }
+                        IconMedallion(
+                            icon,
+                            toneIndex = toneIndex,
+                            size = 34.dp,
+                            iconSize = 19.dp,
+                            shape = RoundedCornerShape(12.dp),
+                        )
                     }
                     Text(
                         title,
@@ -188,7 +183,7 @@ internal fun SettingsGroup(
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (icon != null) SettingsIconTile(icon)
+                if (icon != null) SettingsIconTile(icon, toneIndex = toneIndex)
                 Column(Modifier.weight(1f).padding(start = if (icon != null) 14.dp else 0.dp)) {
                     Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     if (subtitle != null) {
@@ -224,23 +219,17 @@ internal fun SettingsGroup(
     }
 }
 
-/** Leading icon tile shared by every settings row: primaryContainer, 40dp, 14dp corners. */
+/** Leading icon tile shared by settings rows and section headers: tonal medallion, 36dp, 12dp corners. */
 @Composable
-internal fun SettingsIconTile(icon: ImageVector, enabled: Boolean = true) {
-    Box(
-        Modifier
-            .size(36.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (enabled) 1f else 0.45f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = if (enabled) 1f else 0.6f),
-            modifier = Modifier.size(20.dp),
-        )
-    }
+internal fun SettingsIconTile(icon: ImageVector, enabled: Boolean = true, toneIndex: Int = 0) {
+    IconMedallion(
+        icon,
+        toneIndex = toneIndex,
+        size = 36.dp,
+        iconSize = 20.dp,
+        shape = RoundedCornerShape(12.dp),
+        enabled = enabled,
+    )
 }
 
 @Composable

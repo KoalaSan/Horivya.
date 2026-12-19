@@ -3,7 +3,6 @@ package com.horivya.app.ui.ai
 import android.speech.tts.TextToSpeech
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -22,13 +21,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.Send
-import androidx.compose.material.icons.outlined.StopCircle
-import androidx.compose.material.icons.outlined.VolumeUp
-import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.StopCircle
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -123,8 +122,20 @@ fun AiScreen(
     var activeSkillId by rememberSaveable { mutableStateOf<String?>(null) }
     var voicePromptPrefix by rememberSaveable { mutableStateOf("") }
     var speakingId by remember { mutableStateOf<Long?>(null) }
-    val tts = remember { TextToSpeech(context) { status -> if (status == TextToSpeech.ERROR) speakingId = null } }
+    val tts = remember {
+        TextToSpeech(context) { status -> if (status == TextToSpeech.ERROR) speakingId = null }.apply {
+            setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) {}
+                override fun onDone(utteranceId: String?) { speakingId = null }
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) { speakingId = null }
+                override fun onError(utteranceId: String?, errorCode: Int) { speakingId = null }
+            })
+        }
+    }
     androidx.compose.runtime.DisposableEffect(tts) { onDispose { tts.stop(); tts.shutdown() } }
+    // Reading never follows you into another conversation.
+    LaunchedEffect(conversationId) { tts.stop(); speakingId = null }
     val messageFlow = remember(repo, conversationId) {
         if (conversationId == 0L) flowOf(emptyList<AiMessageEntity>()) else repo.observeMessages(conversationId)
     }
@@ -146,18 +157,27 @@ fun AiScreen(
         if (granted) voiceInputOpen = true
         else pendingError = context.getString(R.string.ai_voice_error_permission)
     }
+    var showMicExplanation by remember { mutableStateOf(false) }
+    fun requestVoice() {
+        tts.stop(); speakingId = null
+        if (hasMicPermission(context)) voiceInputOpen = true else showMicExplanation = true
+    }
+    if (showMicExplanation) {
+        MicPermissionDialog(
+            onAllow = {
+                showMicExplanation = false
+                microphone.launch(android.Manifest.permission.RECORD_AUDIO)
+            },
+            onDismiss = { showMicExplanation = false },
+        )
+    }
 
     // A request handed over from another screen (e.g. "Organízamelo" on Today) lands in the
     // draft, ready to review and send; the microphone button there opens voice input directly.
     LaunchedEffect(prefill, startVoice) {
         if (prefill.isNullOrBlank() && !startVoice) return@LaunchedEffect
         if (!prefill.isNullOrBlank()) draft = prefill
-        if (startVoice) {
-            if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) ==
-                android.content.pm.PackageManager.PERMISSION_GRANTED
-            ) voiceInputOpen = true
-            else microphone.launch(android.Manifest.permission.RECORD_AUDIO)
-        }
+        if (startVoice) requestVoice()
         onRequestConsumed()
     }
 
@@ -277,7 +297,10 @@ fun AiScreen(
                             liveAnswer = latestActionReceipt ?: context.getString(R.string.ai_empty_text)
                         }
                         if (autoReadAloud && liveAnswer.isNotBlank()) {
-                            tts.language = java.util.Locale.forLanguageTag(savedAppLanguage(context))
+                            tts.language = java.util.Locale.forLanguageTag(
+                                SpeechRecognitionSupport.languageTagFor(savedAppLanguage(context)),
+                            )
+                            tts.setSpeechRate(settings.aiTtsRate)
                             tts.speak(liveAnswer, TextToSpeech.QUEUE_FLUSH, null, "horivya-auto-${turnId}")
                         }
                         if (liveAnswer.isNotBlank()) repo.addMessage(id, "model", liveAnswer)
@@ -335,7 +358,7 @@ fun AiScreen(
     var diagnostic by remember { mutableStateOf("") }
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text(stringResource(R.string.nav_ai)) },
+            title = { Text(stringResource(R.string.nav_ai), color = MaterialTheme.colorScheme.onSurface) },
             navigationIcon = {
                 AiOrb(
                     thinking = streaming,
@@ -344,9 +367,9 @@ fun AiScreen(
                 )
             },
             actions = {
-                IconButton(onClick = openSettings) { Icon(Icons.Outlined.Settings, stringResource(R.string.ai_settings)) }
+                IconButton(onClick = openSettings) { Icon(Icons.Filled.Settings, stringResource(R.string.ai_settings), tint = MaterialTheme.colorScheme.onSurface) }
                 if (!streaming) {
-                    IconButton(onClick = { menuOpen = true }) { Icon(Icons.Outlined.Add, stringResource(R.string.ai_conversations)) }
+                    IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.Add, stringResource(R.string.ai_conversations), tint = MaterialTheme.colorScheme.onSurface) }
                     if (menuOpen) ConversationLibrary(repo, onDismiss = { menuOpen = false }, onNew = { menuOpen = false; newConversation() },
                         onSelect = { conversationId = it; menuOpen = false; undoAction = null; focusTask = null; liveAnswer = ""; pendingError = null },
                         onRemoved = { if (it == conversationId) { conversationId = 0; undoAction = null; focusTask = null; liveAnswer = ""; pendingError = null } })
@@ -470,10 +493,7 @@ fun AiScreen(
                                     com.horivya.app.domain.AiSkillAction.VOICE_NOTE -> {
                                         activeSkillId = skill.id
                                         voicePromptPrefix = aiSkillPromptRes(skill)?.let { context.getString(it) }.orEmpty()
-                                        if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) ==
-                                            android.content.pm.PackageManager.PERMISSION_GRANTED
-                                        ) voiceInputOpen = true
-                                        else microphone.launch(android.Manifest.permission.RECORD_AUDIO)
+                                        requestVoice()
                                     }
                                     com.horivya.app.domain.AiSkillAction.NIGHT_REVIEW -> openNightReview()
                                     com.horivya.app.domain.AiSkillAction.SEARCH -> openSearch()
@@ -487,7 +507,10 @@ fun AiScreen(
                     MessageBubble(message, modifier = Modifier.animateItem(), speaking = speakingId == message.id, onSpeak = {
                         if (speakingId == message.id) { tts.stop(); speakingId = null }
                         else {
-                            tts.language = java.util.Locale.forLanguageTag(savedAppLanguage(context))
+                            tts.language = java.util.Locale.forLanguageTag(
+                                SpeechRecognitionSupport.languageTagFor(savedAppLanguage(context)),
+                            )
+                            tts.setSpeechRate(preferences?.aiTtsRate ?: 1f)
                             tts.speak(message.content, TextToSpeech.QUEUE_FLUSH, null, "horivya-${message.id}")
                             speakingId = message.id
                         }
@@ -547,14 +570,10 @@ fun AiScreen(
                 )
                 val micInteraction = remember { MutableInteractionSource() }
                 val micPulse = rememberPulseScale(active = voiceInputOpen, minScale = 0.97f, maxScale = 1.07f)
-                FilledTonalIconButton(onClick = {
-                    tts.stop(); speakingId = null
-                    if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) voiceInputOpen = true
-                    else microphone.launch(android.Manifest.permission.RECORD_AUDIO)
-                }, enabled = !streaming, interactionSource = micInteraction,
+                FilledTonalIconButton(onClick = { requestVoice() }, enabled = !streaming, interactionSource = micInteraction,
                     modifier = Modifier.size(52.dp).graphicsLayer { scaleX = micPulse; scaleY = micPulse }
                         .pressScale(micInteraction, pressedScale = 0.94f),
-                ) { Icon(Icons.Outlined.Mic, stringResource(R.string.ai_voice)) }
+                ) { Icon(Icons.Filled.Mic, stringResource(R.string.ai_voice)) }
                 val sendInteraction = remember { MutableInteractionSource() }
                 FilledIconButton(
                     onClick = { if (streaming) generation?.cancel() else send() },
@@ -563,7 +582,7 @@ fun AiScreen(
                     modifier = Modifier.size(52.dp).pressScale(sendInteraction, pressedScale = 0.94f),
                 ) {
                     Icon(
-                        if (streaming) Icons.Outlined.StopCircle else Icons.Outlined.Send,
+                        if (streaming) Icons.Filled.StopCircle else Icons.AutoMirrored.Filled.Send,
                         stringResource(if (streaming) R.string.action_cancel else R.string.ai_send),
                     )
                 }
@@ -573,7 +592,7 @@ fun AiScreen(
                 autoSend = autoSendVoice,
                 timeoutSeconds = preferences?.aiVoiceTimeoutSeconds ?: 60,
                 preferOffline = preferences?.aiVoiceOfflinePreferred ?: true,
-                languageTag = if (savedAppLanguage(context) == "en") "en-US" else "es-ES",
+                languageTag = SpeechRecognitionSupport.languageTagFor(savedAppLanguage(context)),
                 onDismiss = { voiceInputOpen = false },
                 onResult = { text ->
                     voiceInputOpen = false
@@ -612,7 +631,7 @@ private fun AiOrb(thinking: Boolean, listening: Boolean, modifier: Modifier = Mo
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            Icons.Outlined.AutoAwesome, contentDescription = null,
+            Icons.Filled.AutoAwesome, contentDescription = null,
             tint = if (active) MaterialTheme.colorScheme.onPrimary
             else MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.size(22.dp),
@@ -679,7 +698,7 @@ private fun MessageBubble(message: AiMessageEntity, modifier: Modifier = Modifie
             if (message.role == "model" && onSpeak != null) {
                 val speakInteraction = remember { MutableInteractionSource() }
                 IconButton(onClick = onSpeak, interactionSource = speakInteraction, modifier = Modifier.pressScale(speakInteraction, pressedScale = 0.92f)) {
-                    Icon(if (speaking) Icons.Outlined.StopCircle else Icons.Outlined.VolumeUp, stringResource(if (speaking) R.string.ai_voice_stop else R.string.ai_voice_read))
+                    Icon(if (speaking) Icons.Filled.StopCircle else Icons.AutoMirrored.Filled.VolumeUp, stringResource(if (speaking) R.string.ai_voice_stop else R.string.ai_voice_read))
                 }
             }
         }

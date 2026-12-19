@@ -36,6 +36,20 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Update
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.SettingsBackupRestore
+import androidx.compose.material.icons.filled.Widgets
+import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.TaskAlt
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.AccessAlarm
@@ -509,6 +523,7 @@ fun SettingsScreen(nav: AppNavigator) {
         reg("update_installed", secUpdates, stringResource(R.string.settings_update_installed), BuildConfig.VERSION_NAME)
         reg("update_releases", secUpdates, stringResource(R.string.update_open_releases))
         reg("about", secAbout, stringResource(R.string.about_name), stringResource(R.string.about_title))
+        reg("tutorial", secAbout, stringResource(R.string.tut109_title), stringResource(R.string.tut109_subtitle), "tutorial guia aprender ayuda guide learn help")
         reg("report", secAbout, stringResource(R.string.rep104_title), stringResource(R.string.rep104_summary), stringResource(R.string.rep104_kw))
         reg("support", secAbout, stringResource(R.string.sup105_title), stringResource(R.string.sup105_summary), stringResource(R.string.sup105_kw))
         reg("perm_notifications", secPermissions, stringResource(R.string.perm101_notifications_title), stringResource(R.string.perm101_notifications_desc))
@@ -597,7 +612,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- Profile & goals -------------------------------------------------------------------------------------
             if (sectionShow("name", "goals", "reopen")) item {
                 SettingsGroup(
-                    stringResource(R.string.settings101_section_profile), icon = Icons.Outlined.Person,
+                    stringResource(R.string.settings101_section_profile), icon = Icons.Filled.Person, toneIndex = 0,
                     subtitle = stringResource(R.string.set104_sub_profile), collapsible = true,
                     initiallyExpanded = true, forceExpanded = tokens.isNotEmpty(),
                 ) {
@@ -681,7 +696,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- Appearance ------------------------------------------------------------------------------------------
             if (sectionShow("preview", "styles", "theme", "amoled", "dynamic", "accent", "custom_color", "contrast", "text_size", "density", "language", "animations")) item {
                 SettingsGroup(
-                    stringResource(R.string.settings_section_appearance), icon = Icons.Outlined.Palette,
+                    stringResource(R.string.settings_section_appearance), icon = Icons.Filled.Palette, toneIndex = 1,
                     subtitle = stringResource(R.string.set104_sub_appearance), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
@@ -828,7 +843,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- AI & Gemini -----------------------------------------------------------------------------------------
             if (sectionShow("ai_key", "ai_free_key", "ai_manage", "ai_skills", *com.horivya.app.domain.AiSkills.all.map { "ai_skill_" + it.id }.toTypedArray())) item {
                 SettingsGroup(
-                    stringResource(R.string.settings101_section_ai), icon = Icons.Outlined.AutoAwesome,
+                    stringResource(R.string.settings101_section_ai), icon = Icons.Filled.AutoAwesome, toneIndex = 2,
                     subtitle = stringResource(R.string.set104_sub_ai), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
@@ -901,7 +916,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- Google Calendar -------------------------------------------------------------------------------------
             if (show("calendar")) item {
                 SettingsGroup(
-                    stringResource(R.string.google_calendar_title), icon = Icons.Outlined.Event,
+                    stringResource(R.string.google_calendar_title), icon = Icons.Filled.Event, toneIndex = 3,
                     subtitle = stringResource(R.string.set104_sub_calendar), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
@@ -931,7 +946,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- Reminders & notifications ---------------------------------------------------------------------------
             if (sectionShow("notifications", "exact_alarms", "battery", "default_reminder", "auto_reminder", "agenda", "agenda_time", "alert_snooze", "alert_repeat", "alert_quiet", "alert_quiet_start", "alert_quiet_end", "alert_evening", "alert_evening_time", "alert_diagnostic", "alert_channels", "private_mode")) item {
                 SettingsGroup(
-                    stringResource(R.string.settings_section_reminders), icon = Icons.Outlined.NotificationsActive,
+                    stringResource(R.string.settings_section_reminders), icon = Icons.Filled.NotificationsActive, toneIndex = 4,
                     subtitle = stringResource(R.string.set104_sub_reminders), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
@@ -1169,7 +1184,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // (Notifications and exact alarms also appear under Reminders, where they belong contextually.)
             if (sectionShow("perm_notifications", "perm_exact", "perm_calendar", "perm_mic", "perm_install")) item {
                 SettingsGroup(
-                    stringResource(R.string.perm101_section), icon = Icons.Outlined.Shield,
+                    stringResource(R.string.perm101_section), icon = Icons.Filled.Shield, toneIndex = 5,
                     subtitle = stringResource(R.string.set104_sub_permissions), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
@@ -1280,7 +1295,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- Tasks -----------------------------------------------------------------------------------------------
             if (sectionShow("week_start", "day_start", "show_completed", "trash_retention")) item {
                 SettingsGroup(
-                    stringResource(R.string.settings_section_tasks), icon = Icons.Outlined.TaskAlt,
+                    stringResource(R.string.settings_section_tasks), icon = Icons.Filled.TaskAlt, toneIndex = 6,
                     subtitle = stringResource(R.string.set104_sub_tasks), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
@@ -1328,7 +1343,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- Shopping & focus ------------------------------------------------------------------------------------
             if (sectionShow("prices", "currency", "focus_length", "focus_character", "focus_open")) item {
                 SettingsGroup(
-                    stringResource(R.string.settings101_section_shopping_focus), icon = Icons.Outlined.ShoppingBag,
+                    stringResource(R.string.settings101_section_shopping_focus), icon = Icons.Filled.ShoppingBag, toneIndex = 7,
                     subtitle = stringResource(R.string.set104_sub_shopping_focus), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
@@ -1382,7 +1397,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- Home-screen widgets ---------------------------------------------------------------------------------
             if (sectionShow("widgets_intro") || WidgetPinning.entries.indices.any { show("widget_$it") }) item {
                 SettingsGroup(
-                    stringResource(R.string.settings_section_widgets), icon = Icons.Outlined.Widgets,
+                    stringResource(R.string.settings_section_widgets), icon = Icons.Filled.Widgets, toneIndex = 8,
                     subtitle = stringResource(R.string.set104_sub_widgets), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
@@ -1417,7 +1432,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- Backups ---------------------------------------------------------------------------------------------
             if (show("backup")) item {
                 SettingsGroup(
-                    stringResource(R.string.backup_title), icon = Icons.Outlined.SettingsBackupRestore,
+                    stringResource(R.string.backup_title), icon = Icons.Filled.SettingsBackupRestore, toneIndex = 9,
                     subtitle = stringResource(R.string.set104_sub_backup), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
@@ -1443,7 +1458,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- Data ------------------------------------------------------------------------------------------------
             if (sectionShow("availability", "planning", "templates", "insights", "trash", "archived")) item {
                 SettingsGroup(
-                    stringResource(R.string.settings_section_data), icon = Icons.Outlined.Storage,
+                    stringResource(R.string.settings_section_data), icon = Icons.Filled.Storage, toneIndex = 10,
                     subtitle = stringResource(R.string.set104_sub_data), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
@@ -1495,7 +1510,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- Updates ---------------------------------------------------------------------------------------------
             if (sectionShow("update_auto", "update_check", "update_installed", "update_releases")) item {
                 SettingsGroup(
-                    stringResource(R.string.settings_section_updates), icon = Icons.Outlined.Update,
+                    stringResource(R.string.settings_section_updates), icon = Icons.Filled.Update, toneIndex = 11,
                     subtitle = stringResource(R.string.set104_sub_updates), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
@@ -1558,9 +1573,9 @@ fun SettingsScreen(nav: AppNavigator) {
             }
 
             // ---- About -----------------------------------------------------------------------------------------------
-            if (sectionShow("about", "report", "support")) item {
+            if (sectionShow("about", "report", "support", "tutorial")) item {
                 SettingsGroup(
-                    stringResource(R.string.about_title), icon = Icons.Outlined.Info,
+                    stringResource(R.string.about_title), icon = Icons.Filled.Info, toneIndex = 12,
                     subtitle = stringResource(R.string.set104_sub_about), collapsible = true,
                     initiallyExpanded = crashPending, forceExpanded = tokens.isNotEmpty(),
                 ) {
@@ -1569,6 +1584,11 @@ fun SettingsScreen(nav: AppNavigator) {
                         stringResource(R.string.about_name),
                         stringResource(R.string.settings101_about_summary, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
                     ) { nav.openAbout() }
+                    if (show("tutorial")) NavRow(
+                        Icons.Filled.School,
+                        stringResource(R.string.tut109_title),
+                        stringResource(R.string.tut109_subtitle),
+                    ) { nav.openTutorial() }
                     if (show("report")) NavRow(
                         Icons.Outlined.BugReport,
                         stringResource(R.string.rep104_title),

@@ -31,6 +31,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.Close
@@ -214,7 +215,14 @@ fun RoutineEditorScreen(nav: AppNavigator, routineId: Long) {
                 isError = showErrors && form.nameError,
                 supportingText = if (showErrors && form.nameError) ({ Text(stringResource(R.string.routines_name_required)) }) else null,
                 singleLine = true,
-                leadingIcon = { Text(form.emoji.ifBlank { "🌿" }, style = MaterialTheme.typography.titleMedium) },
+                leadingIcon = {
+                    // Chosen emoji is user content; blank shows the routines Spa icon instead.
+                    if (form.emoji.isBlank()) {
+                        Icon(Icons.Filled.Spa, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    } else {
+                        Text(form.emoji, style = MaterialTheme.typography.titleMedium)
+                    }
+                },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { runCatching { newStepFocus.requestFocus() } }),
                 modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),

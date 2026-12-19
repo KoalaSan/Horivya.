@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.horivya.app.R
 import com.horivya.app.ai.AiActionRequest
 import com.horivya.app.ai.PlanItemPreview
+import com.horivya.app.ui.common.currentLocale
 import com.horivya.app.ui.common.motionContentSize
 import com.horivya.app.ui.common.pressScale
 import java.time.LocalDate
@@ -131,6 +132,7 @@ internal fun PlanPreviewCard(
     onConfirm: (AiActionRequest) -> Unit,
     onCancel: () -> Unit
 ) {
+    val locale = currentLocale()
     var items by remember(request) { mutableStateOf(request.plan.orEmpty()) }
     var effective by remember(request) { mutableStateOf(request) }
     var recalculating by remember(request) { mutableStateOf(false) }
@@ -177,7 +179,7 @@ internal fun PlanPreviewCard(
             )
             if (day != null) {
                 val label = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
-                    .withLocale(Locale.getDefault()).format(day)
+                    .withLocale(locale).format(day)
                 Text(stringResource(R.string.ai_plan_preview_title, label), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             } else {
                 Text(stringResource(R.string.ai_plan_no_day), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
@@ -296,7 +298,7 @@ private fun PlanItemCard(item: PlanItemPreview, onAdjust: (Int) -> Unit, onToggl
 /** Reinforced confirmation for routines/recurring series and reschedule clashes. */
 @Composable
 private fun GuardWarning(actionName: String, warning: String) {
-    val locale = Locale.getDefault()
+    val locale = currentLocale()
     fun dayNames(mask: Int): String = java.time.DayOfWeek.entries
         .filter { mask and (1 shl (it.value - 1)) != 0 }
         .joinToString(", ") { it.getDisplayName(java.time.format.TextStyle.SHORT, locale) }

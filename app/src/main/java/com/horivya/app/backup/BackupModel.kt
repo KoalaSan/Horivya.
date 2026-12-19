@@ -319,6 +319,7 @@ data class BackupSettings(
     val aiAutoSendVoice: Boolean? = null,
     val aiVoiceTimeoutSeconds: Int? = null,
     val aiVoiceOfflinePreferred: Boolean? = null,
+    val aiTtsRate: Float? = null,
     val aiPersonality: String? = null,
     val aiResponseStyle: String? = null,
     val aiResponseLength: Int? = null,

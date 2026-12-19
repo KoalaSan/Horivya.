@@ -17,21 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
-import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.Spa
-import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.ShoppingCart
-import androidx.compose.material.icons.outlined.Spa
-import androidx.compose.material.icons.outlined.WbSunny
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -76,6 +61,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.horivya.app.HorivyaApp
 import com.horivya.app.R
 import com.horivya.app.data.prefs.Settings
+import com.horivya.app.ui.common.HorivyaIcons
 import com.horivya.app.ui.common.LocalAnimationsEnabled
 import com.horivya.app.ui.common.Motion
 import com.horivya.app.ui.common.motionTween
@@ -117,12 +103,14 @@ private data class TopLevel(
     val selectedIcon: ImageVector,
 )
 
+// Glyphs come from the central registry: outlined when idle, filled where you are.
+// Tasks is a checklist and More a grid of destinations, not a bare list or ellipsis.
 private val topLevels = listOf(
-    TopLevel(Route.Today, Route.Today::class, R.string.nav_today, Icons.Outlined.WbSunny, Icons.Filled.WbSunny),
-    TopLevel(Route.Calendar, Route.Calendar::class, R.string.nav_calendar, Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth),
-    TopLevel(Route.Ai, Route.Ai::class, R.string.nav_ai, Icons.Outlined.AutoAwesome, Icons.Filled.AutoAwesome),
-    TopLevel(Route.TasksHome, Route.TasksHome::class, R.string.nav_tasks, Icons.AutoMirrored.Outlined.FormatListBulleted, Icons.AutoMirrored.Filled.FormatListBulleted),
-    TopLevel(Route.More, Route.More::class, R.string.nav_more, Icons.Outlined.MoreHoriz, Icons.Filled.MoreHoriz),
+    TopLevel(Route.Today, Route.Today::class, R.string.nav_today, HorivyaIcons.Today.unselected, HorivyaIcons.Today.selected),
+    TopLevel(Route.Calendar, Route.Calendar::class, R.string.nav_calendar, HorivyaIcons.Calendar.unselected, HorivyaIcons.Calendar.selected),
+    TopLevel(Route.Ai, Route.Ai::class, R.string.nav_ai, HorivyaIcons.Ai.unselected, HorivyaIcons.Ai.selected),
+    TopLevel(Route.TasksHome, Route.TasksHome::class, R.string.nav_tasks, HorivyaIcons.Tasks.unselected, HorivyaIcons.Tasks.selected),
+    TopLevel(Route.More, Route.More::class, R.string.nav_more, HorivyaIcons.More.unselected, HorivyaIcons.More.selected),
 )
 
 private class NavControllerNavigator(
@@ -153,6 +141,8 @@ private class NavControllerNavigator(
     override fun openAbout() = nav.navigate(Route.About) { launchSingleTop = true }
     override fun openOneStep() = nav.navigate(Route.OneStep) { launchSingleTop = true }
     override fun openNightReview() = nav.navigate(Route.NightReview) { launchSingleTop = true }
+    override fun openTutorial() = nav.navigate(Route.Tutorial) { launchSingleTop = true }
+    override fun openToday() = switchTab(Route.Today)
     override fun quickAdd(listId: Long?, dueToday: Boolean, dueDate: java.time.LocalDate?) =
         onQuickAdd(QuickAddDefaults(listId = listId, dueToday = dueToday, dueDate = dueDate))
 
@@ -414,5 +404,6 @@ private fun HorivyaNavHost(
         composable<Route.About> { AboutScreen(navigator) }
         composable<Route.OneStep> { com.horivya.app.ui.more.OneStepScreen(navigator) }
         composable<Route.NightReview> { com.horivya.app.ui.more.NightReviewScreen(navigator) }
+        composable<Route.Tutorial> { com.horivya.app.ui.tutorial.TutorialScreen(navigator) }
     }
 }

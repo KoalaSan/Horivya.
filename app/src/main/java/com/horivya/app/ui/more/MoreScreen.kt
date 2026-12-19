@@ -15,27 +15,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.outlined.FormatListBulleted
-import androidx.compose.material.icons.outlined.Favorite
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Insights
-import androidx.compose.material.icons.outlined.Assessment
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.SettingsBackupRestore
-import androidx.compose.material.icons.outlined.ShoppingCart
-import androidx.compose.material.icons.outlined.Spa
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.LooksOne
-import androidx.compose.material.icons.outlined.Nightlight
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -70,9 +56,12 @@ import com.horivya.app.HorivyaApp
 import com.horivya.app.R
 import com.horivya.app.domain.LogicalDay
 import com.horivya.app.ui.common.AiQuickActions
+import com.horivya.app.ui.common.HorivyaIcons
+import com.horivya.app.ui.common.IconMedallion
 import com.horivya.app.ui.common.pressScale
 import com.horivya.app.ui.common.staggeredEntrance
 import com.horivya.app.ui.common.SectionHeader
+import com.horivya.app.ui.common.currentLocale
 import com.horivya.app.ui.navigation.AppNavigator
 import java.time.DayOfWeek
 import java.time.Instant
@@ -177,6 +166,7 @@ fun MoreScreen(nav: AppNavigator) {
         settings!!.lastBackupAt > 0 -> stringResource(
             R.string.more101_backup_last,
             DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+                .withLocale(currentLocale())
                 .format(Instant.ofEpochMilli(settings!!.lastBackupAt).atZone(ZoneId.systemDefault())),
         )
         else -> stringResource(R.string.more101_backup_never)
@@ -184,13 +174,13 @@ fun MoreScreen(nav: AppNavigator) {
 
     val sections: List<Pair<Int, List<MoreEntry>>> = listOf(
         R.string.more101_section_day to listOf(
-            MoreEntry(stringResource(R.string.nav_shopping), shoppingSubtitle, Icons.Outlined.ShoppingCart, nav::openShopping),
-            MoreEntry(stringResource(R.string.nav_routines), routinesSubtitle, Icons.Outlined.Spa, nav::openRoutines),
-            MoreEntry(stringResource(R.string.more101_focus), focusSubtitle, Icons.Outlined.Timer) { nav.openFocus(0) },
-            MoreEntry(stringResource(R.string.insights_title), pointsSubtitle, Icons.Outlined.Insights, nav::openInsights),
-            MoreEntry(stringResource(R.string.rep102_title), stringResource(R.string.rep102_subtitle), Icons.Outlined.Assessment, nav::openReports),
-            MoreEntry(stringResource(R.string.one104_title), stringResource(R.string.one104_subtitle), Icons.Outlined.LooksOne, nav::openOneStep),
-            MoreEntry(stringResource(R.string.night104_title), stringResource(R.string.night104_subtitle), Icons.Outlined.Nightlight, nav::openNightReview),
+            MoreEntry(stringResource(R.string.nav_shopping), shoppingSubtitle, HorivyaIcons.Shopping.selected, nav::openShopping),
+            MoreEntry(stringResource(R.string.nav_routines), routinesSubtitle, HorivyaIcons.Routines.selected, nav::openRoutines),
+            MoreEntry(stringResource(R.string.more101_focus), focusSubtitle, HorivyaIcons.Focus.selected) { nav.openFocus(0) },
+            MoreEntry(stringResource(R.string.insights_title), pointsSubtitle, HorivyaIcons.Insights.selected, nav::openInsights),
+            MoreEntry(stringResource(R.string.rep102_title), stringResource(R.string.rep102_subtitle), HorivyaIcons.Reports.selected, nav::openReports),
+            MoreEntry(stringResource(R.string.one104_title), stringResource(R.string.one104_subtitle), HorivyaIcons.OneStep.selected, nav::openOneStep),
+            MoreEntry(stringResource(R.string.night104_title), stringResource(R.string.night104_subtitle), HorivyaIcons.Night.selected, nav::openNightReview),
             MoreEntry(
                 stringResource(R.string.skill106_title),
                 if (settings == null) stringResource(R.string.skill106_subtitle)
@@ -198,42 +188,48 @@ fun MoreScreen(nav: AppNavigator) {
                     R.string.skill106_more_summary,
                     com.horivya.app.domain.AiSkills.active(settings!!.aiDisabledSkills).size,
                 ),
-                Icons.Filled.AutoAwesome,
+                HorivyaIcons.Ai.selected,
             ) { nav.openAi() },
         ),
         R.string.more101_section_organise to listOf(
             MoreEntry(
                 stringResource(R.string.more_availability),
                 stringResource(R.string.more_availability_summary),
-                Icons.Outlined.Schedule,
+                HorivyaIcons.Availability.selected,
                 nav::openAvailability,
             ),
             MoreEntry(
                 stringResource(R.string.more_planning),
                 stringResource(R.string.more_planning_summary),
-                Icons.Outlined.Tune,
+                HorivyaIcons.Planning.selected,
                 nav::openPlanning,
             ),
-            MoreEntry(stringResource(R.string.more_templates), templatesSubtitle, Icons.Outlined.FormatListBulleted, nav::openTemplates),
+            MoreEntry(stringResource(R.string.more_templates), templatesSubtitle, HorivyaIcons.Templates.selected, nav::openTemplates),
         ),
         R.string.more101_section_yours to listOf(
-            MoreEntry(stringResource(R.string.backup_title), backupSubtitle, Icons.Outlined.SettingsBackupRestore, nav::openBackup),
+            MoreEntry(stringResource(R.string.backup_title), backupSubtitle, HorivyaIcons.Backup.selected, nav::openBackup),
             MoreEntry(
                 stringResource(R.string.nav_settings),
                 stringResource(R.string.more_settings_summary),
-                Icons.Outlined.Settings,
+                HorivyaIcons.Settings.selected,
                 nav::openSettings,
             ),
             MoreEntry(
                 stringResource(R.string.more_about),
                 stringResource(R.string.more_about_summary),
-                Icons.Outlined.Info,
+                HorivyaIcons.About.selected,
                 nav::openAbout,
+            ),
+            MoreEntry(
+                stringResource(R.string.tut109_title),
+                stringResource(R.string.tut109_subtitle),
+                HorivyaIcons.Tutorial.selected,
+                nav::openTutorial,
             ),
             MoreEntry(
                 stringResource(R.string.sup105_title),
                 stringResource(R.string.sup105_summary),
-                Icons.Outlined.Favorite,
+                HorivyaIcons.Support.selected,
             ) {
                 if (!com.horivya.app.support.HorivyaSupport.open(context)) {
                     android.widget.Toast.makeText(
@@ -285,12 +281,15 @@ fun MoreScreen(nav: AppNavigator) {
                     modifier = Modifier.animateItem().staggeredEntrance(2).padding(top = 2.dp),
                 )
             }
+            var toneOffset = 0
             sections.forEach { (sectionTitle, entries) ->
+                val baseTone = toneOffset
+                toneOffset += entries.size
                 item(key = "section-$sectionTitle") {
                     SectionHeader(stringResource(sectionTitle), Modifier.animateItem())
                 }
-                items(entries, key = { "entry-${it.title}" }) { entry ->
-                    MoreEntryCard(entry, Modifier.animateItem())
+                itemsIndexed(entries, key = { _, entry -> "entry-${entry.title}" }) { index, entry ->
+                    MoreEntryCard(entry, toneIndex = baseTone + index, modifier = Modifier.animateItem())
                 }
             }
         }
@@ -372,7 +371,7 @@ private fun AiHeroCard(nav: AppNavigator, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun MoreEntryCard(entry: MoreEntry, modifier: Modifier = Modifier) {
+private fun MoreEntryCard(entry: MoreEntry, toneIndex: Int, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
     Card(
         onClick = entry.onClick,
@@ -385,17 +384,9 @@ private fun MoreEntryCard(entry: MoreEntry, modifier: Modifier = Modifier) {
             Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                Modifier.size(44.dp).clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    entry.icon, contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
+            // Filled glyph in a medallion whose tone rotates primary/secondary/tertiary
+            // down the whole list, instead of every entry wearing the same primary.
+            IconMedallion(entry.icon, toneIndex = toneIndex)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(

@@ -44,8 +44,12 @@ class HorivyaColorSchemeTest {
             assertPair("$name dark onPrimary/primary", s.onPrimary, s.primary)
             assertPair("$name dark onPrimaryContainer", s.onPrimaryContainer, s.primaryContainer)
             assertPair("$name dark onSecondary/secondary", s.onSecondary, s.secondary)
+            assertPair("$name dark onSecondaryContainer", s.onSecondaryContainer, s.secondaryContainer)
             assertPair("$name dark onTertiary/tertiary", s.onTertiary, s.tertiary)
+            assertPair("$name dark onTertiaryContainer", s.onTertiaryContainer, s.tertiaryContainer)
             assertPair("$name dark onSurface/surface", s.onSurface, s.surface)
+            assertPair("$name dark onSurface/containerLow", s.onSurface, s.surfaceContainerLow)
+            assertPair("$name dark onSurfaceVariant/surface", s.onSurfaceVariant, s.surface)
             assertPair("$name dark onSurfaceVariant/containerHigh", s.onSurfaceVariant, s.surfaceContainerHigh)
         }
     }

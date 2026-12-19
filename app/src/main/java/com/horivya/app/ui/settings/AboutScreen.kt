@@ -32,10 +32,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -91,13 +90,12 @@ fun AboutScreen(nav: AppNavigator) {
         ) {
             Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
-                    Modifier.size(104.dp).clip(RoundedCornerShape(30.dp)).background(colorResource(R.color.ic_launcher_background)),
+                    Modifier.size(104.dp).clip(RoundedCornerShape(30.dp)).background(Brush.linearGradient(listOf(Color(0xFF245C43), Color(0xFF15917B)))),
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
                         painterResource(R.drawable.ic_horivya_mark),
                         contentDescription = null,
-                        colorFilter = ColorFilter.tint(Color(0xFFF7F8F3)),
                         modifier = Modifier.size(92.dp),
                     )
                 }

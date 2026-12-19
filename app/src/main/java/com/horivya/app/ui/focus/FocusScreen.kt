@@ -119,6 +119,7 @@ import com.horivya.app.reminders.Notifications
 import com.horivya.app.ui.common.AiQuickActions
 import com.horivya.app.ui.common.Formatters
 import com.horivya.app.ui.common.LocalSnackbarHost
+import com.horivya.app.ui.common.currentLocale
 import com.horivya.app.ui.common.horivyaViewModel
 import com.horivya.app.ui.common.showMessage
 import com.horivya.app.ui.navigation.AppNavigator
@@ -749,6 +750,7 @@ private fun Hero(
     onToggleImmersive: () -> Unit,
     accessibleTime: String,
 ) {
+    val locale = currentLocale()
     val isBreak = phase != FocusPhase.WORK
     val progress = if (isBreak) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
@@ -771,7 +773,7 @@ private fun Hero(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
                     Text(
-                        phaseLabel.uppercase(Locale.getDefault()),
+                        phaseLabel.uppercase(locale),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1210,6 +1212,7 @@ private fun GuidedBreakCard(
 
 @Composable
 private fun StatsCard(overview: FocusOverview) {
+    val locale = currentLocale()
     val stats = overview.stats
     Surface(
         shape = MaterialTheme.shapes.large,
@@ -1292,7 +1295,7 @@ private fun StatsCard(overview: FocusOverview) {
                             )
                             Text(
                                 overview.last7Days.getOrNull(index)?.dayOfWeek
-                                    ?.getDisplayName(JavaTextStyle.NARROW, Locale.getDefault()).orEmpty(),
+                                    ?.getDisplayName(JavaTextStyle.NARROW, locale).orEmpty(),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = 4.dp),

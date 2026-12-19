@@ -11,13 +11,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -33,11 +36,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.horivya.app.R
+import com.horivya.app.ui.common.IconMedallion
 import kotlinx.coroutines.delay
 
 private enum class VoiceState { LISTENING, PROCESSING, EDITING, ERROR }
@@ -62,6 +67,7 @@ fun VoiceInputOverlay(
     var errorCode by remember { mutableIntStateOf(0) }
     var retry by remember { mutableIntStateOf(0) }
     var finalResult by remember { mutableStateOf(false) }
+    var baseText by remember { mutableStateOf("") }
     val recognizer = remember(context, preferOffline, retry) {
         runCatching {
             if (preferOffline && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
@@ -81,20 +87,24 @@ fun VoiceInputOverlay(
         recognizer.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle) { state = VoiceState.LISTENING }
             override fun onBeginningOfSpeech() { state = VoiceState.LISTENING }
-            override fun onRmsChanged(rmsdB: Float) { audioLevel = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f) }
+            override fun onRmsChanged(rmsdB: Float) { audioLevel = SpeechRecognitionSupport.rmsToLevel(rmsdB) }
             override fun onBufferReceived(buffer: ByteArray) {}
             override fun onEndOfSpeech() { state = VoiceState.PROCESSING }
             override fun onError(error: Int) { if (sessionActive) { errorCode = error; state = VoiceState.ERROR; audioLevel = 0f } }
             override fun onResults(results: Bundle) {
                 if (!sessionActive || finalResult) return
-                val finalText = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
-                if (finalText.isBlank()) { errorCode = SpeechRecognizer.ERROR_NO_MATCH; state = VoiceState.ERROR }
+                val heard = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
+                val finalText = SpeechRecognitionSupport.mergeTranscript(baseText, heard)
+                if (heard.isBlank() && finalText.isBlank()) { errorCode = SpeechRecognizer.ERROR_NO_MATCH; state = VoiceState.ERROR }
+                else if (heard.isBlank()) { errorCode = SpeechRecognizer.ERROR_NO_MATCH; state = VoiceState.ERROR }
                 else { text = finalText; finalResult = true; state = VoiceState.EDITING; if (autoSend) onResult(finalText) }
             }
             override fun onPartialResults(partialResults: Bundle) {
                 if (!sessionActive) return
                 val partial = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
-                if (partial.isNotBlank() && !finalResult) text = partial
+                if (partial.isNotBlank() && !finalResult) {
+                    text = SpeechRecognitionSupport.mergeTranscript(baseText, partial)
+                }
             }
             override fun onEvent(eventType: Int, params: Bundle) {}
         })
@@ -107,6 +117,10 @@ fun VoiceInputOverlay(
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, preferOffline)
+            if (SpeechRecognitionSupport.supportsFormatting(Build.VERSION.SDK_INT)) {
+                // Automatic punctuation where the platform recognizer supports it (API 33+).
+                putExtra(RecognizerIntent.EXTRA_ENABLE_FORMATTING, RecognizerIntent.FORMATTING_OPTIMIZE_QUALITY)
+            }
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1800L)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1200L)
@@ -122,15 +136,39 @@ fun VoiceInputOverlay(
         if (state == VoiceState.LISTENING || state == VoiceState.PROCESSING) recognizer.stopListening()
     }
     Dialog(onDismissRequest = onDismiss) {
-        Card(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(24.dp),
+            shape = MaterialTheme.shapes.extraLarge,
+            colors = androidx.compose.material3.CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ),
+        ) {
             Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Outlined.Mic, null, Modifier.size(56.dp), tint = if (state == VoiceState.LISTENING) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(stringResource(statusText(state, errorCode, recognizer == null)))
-                if (state == VoiceState.LISTENING || state == VoiceState.PROCESSING) LinearProgressIndicator(progress = { audioLevel }, Modifier.fillMaxWidth())
-                if (text.isNotBlank()) OutlinedTextField(text, { text = it }, label = { Text(stringResource(R.string.ai_voice_transcription)) }, minLines = 2, modifier = Modifier.fillMaxWidth())
+                IconMedallion(
+                    Icons.Filled.Mic,
+                    toneIndex = if (state == VoiceState.LISTENING) 0 else 1,
+                    size = 64.dp,
+                    iconSize = 32.dp,
+                )
+                Text(
+                    stringResource(statusText(state, errorCode, recognizer == null)),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                if (state == VoiceState.LISTENING || state == VoiceState.PROCESSING) {
+                    VoiceWave(level = audioLevel)
+                    if (text.isBlank()) {
+                        Text(
+                            stringResource(R.string.voice109_listening_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (text.isNotBlank()) OutlinedTextField(text, { text = it; baseText = it }, label = { Text(stringResource(R.string.ai_voice_transcription)) }, minLines = 2, modifier = Modifier.fillMaxWidth())
                 if (state == VoiceState.ERROR && text.isNotBlank()) Text(stringResource(R.string.ai_voice_recovered_text), color = MaterialTheme.colorScheme.primary)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (state == VoiceState.ERROR && SpeechRecognitionSupport.canRetry(errorCode)) TextButton(onClick = { retry++ }) { Text(stringResource(R.string.ai_voice_retry)) }
+                    if (state == VoiceState.ERROR && SpeechRecognitionSupport.canRetry(errorCode)) TextButton(onClick = { baseText = text; retry++ }) { Text(stringResource(R.string.ai_voice_retry)) }
                     if (text.isNotBlank() && (state == VoiceState.EDITING || state == VoiceState.ERROR)) Button(onClick = { onResult(text.trim()) }) { Text(stringResource(R.string.ai_voice_send)) }
                     TextButton(onClick = { recognizer?.cancel(); onDismiss() }) { Text(stringResource(R.string.action_cancel)) }
                 }
@@ -153,4 +191,26 @@ private fun statusText(state: VoiceState, error: Int, unavailable: Boolean): Int
     error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> R.string.ai_voice_error_language
     error == SpeechRecognizer.ERROR_SERVER || error == SpeechRecognizer.ERROR_SERVER_DISCONNECTED || error == SpeechRecognizer.ERROR_CLIENT -> R.string.ai_voice_error_service
     else -> R.string.ai_voice_error_unknown
+}
+
+/** Seven bars that follow the recognizer RMS level, so speaking visibly moves the wave. */
+@Composable
+private fun VoiceWave(level: Float) {
+    val weights = listOf(0.45f, 0.7f, 1f, 0.8f, 1f, 0.7f, 0.45f)
+    Row(
+        Modifier.height(36.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        weights.forEach { weight ->
+            val fraction = (0.18f + level * weight * 0.82f).coerceIn(0.18f, 1f)
+            Box(
+                Modifier
+                    .width(6.dp)
+                    .height((36f * fraction).dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(MaterialTheme.colorScheme.primary),
+            )
+        }
+    }
 }

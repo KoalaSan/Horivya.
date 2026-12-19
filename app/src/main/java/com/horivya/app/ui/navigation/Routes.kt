@@ -29,6 +29,7 @@ sealed interface Route {
     @Serializable data object About : Route
     @Serializable data object OneStep : Route
     @Serializable data object NightReview : Route
+    @Serializable data object Tutorial : Route
 }
 
 /** Names of the smart views a [Route.TaskList] can show. */
@@ -77,6 +78,8 @@ interface AppNavigator {
     fun openAbout()
     fun openOneStep()
     fun openNightReview()
+    fun openTutorial()
+    fun openToday()
     /** Opens the Quick Add sheet with optional defaults. */
     fun quickAdd(listId: Long? = null, dueToday: Boolean = false, dueDate: java.time.LocalDate? = null)
 }

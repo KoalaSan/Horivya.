@@ -1,9 +1,7 @@
 package com.horivya.app.ui.ai
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,19 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.CalendarViewWeek
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.Nightlight
-import androidx.compose.material.icons.outlined.School
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.SelfImprovement
-import androidx.compose.material.icons.outlined.ShoppingCart
-import androidx.compose.material.icons.outlined.Spa
-import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -34,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -44,6 +29,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.horivya.app.R
 import com.horivya.app.domain.AiSkill
+import com.horivya.app.ui.common.HorivyaIcons
+import com.horivya.app.ui.common.IconMedallion
 import com.horivya.app.ui.common.pressScale
 import com.horivya.app.ui.common.staggeredEntrance
 
@@ -91,17 +78,18 @@ fun aiSkillPromptRes(skill: AiSkill): Int? = when (skill) {
     AiSkill.NIGHT_REVIEW, AiSkill.ROUTINES, AiSkill.SEARCH_ALL -> null
 }
 
+/** Filled glyph from the central registry, so skills match navigation and «Más». */
 fun aiSkillIcon(skill: AiSkill): ImageVector = when (skill) {
-    AiSkill.ORGANIZE_DAY -> Icons.Outlined.Today
-    AiSkill.WEEK_REVIEW -> Icons.Outlined.CalendarViewWeek
-    AiSkill.SMART_SHOPPING -> Icons.Outlined.ShoppingCart
-    AiSkill.STUDY_PLAN -> Icons.Outlined.School
-    AiSkill.LOW_DAY -> Icons.Outlined.Spa
-    AiSkill.OVERWHELMED -> Icons.Outlined.SelfImprovement
-    AiSkill.NIGHT_REVIEW -> Icons.Outlined.Nightlight
-    AiSkill.ROUTINES -> Icons.Outlined.AutoAwesome
-    AiSkill.VOICE_TO_TASKS -> Icons.Outlined.Mic
-    AiSkill.SEARCH_ALL -> Icons.Outlined.Search
+    AiSkill.ORGANIZE_DAY -> HorivyaIcons.OrganizeDay.selected
+    AiSkill.WEEK_REVIEW -> HorivyaIcons.WeekReview.selected
+    AiSkill.SMART_SHOPPING -> HorivyaIcons.Shopping.selected
+    AiSkill.STUDY_PLAN -> HorivyaIcons.StudyPlan.selected
+    AiSkill.LOW_DAY -> HorivyaIcons.Routines.selected
+    AiSkill.OVERWHELMED -> HorivyaIcons.Overwhelmed.selected
+    AiSkill.NIGHT_REVIEW -> HorivyaIcons.Night.selected
+    AiSkill.ROUTINES -> HorivyaIcons.Ai.selected
+    AiSkill.VOICE_TO_TASKS -> HorivyaIcons.Voice.selected
+    AiSkill.SEARCH_ALL -> HorivyaIcons.Search.selected
 }
 
 /**
@@ -187,46 +175,34 @@ private fun AiSkillCard(
     modifier: Modifier = Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val container = when (tone % 3) {
-        0 -> MaterialTheme.colorScheme.primaryContainer
-        1 -> MaterialTheme.colorScheme.secondaryContainer
-        else -> MaterialTheme.colorScheme.tertiaryContainer
-    }
-    val onContainer = when (tone % 3) {
-        0 -> MaterialTheme.colorScheme.onPrimaryContainer
-        1 -> MaterialTheme.colorScheme.onSecondaryContainer
-        else -> MaterialTheme.colorScheme.onTertiaryContainer
-    }
+    // Neutral card + tonal medallion: the old tonal card with a surfaceContainerLowest
+    // disc turned near-black in dark themes and swallowed the icon (1.0.9 fix).
     Card(
         onClick = onClick,
         enabled = enabled,
         interactionSource = interaction,
         modifier = modifier.heightIn(min = 96.dp).pressScale(interaction, pressedScale = 0.97f),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = container),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(
-                Modifier.size(36.dp).clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerLowest),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    aiSkillIcon(skill), contentDescription = null,
-                    tint = onContainer, modifier = Modifier.size(20.dp),
-                )
-            }
+            IconMedallion(
+                aiSkillIcon(skill),
+                toneIndex = tone,
+                size = 36.dp,
+                iconSize = 20.dp,
+            )
             Text(
                 stringResource(aiSkillTitleRes(skill)),
                 style = MaterialTheme.typography.titleSmall,
-                color = onContainer,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 stringResource(aiSkillDescRes(skill)),
                 style = MaterialTheme.typography.bodySmall,
-                color = onContainer,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

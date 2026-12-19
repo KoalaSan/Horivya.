@@ -5,7 +5,10 @@ import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.GlanceTheme
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
@@ -76,7 +79,7 @@ private fun AiContent() {
     }
     Column(modifier = root.padding(if (regular) 14.dp else 10.dp)) {
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Medallion(glyph = "✨", size = if (regular) 44.dp else 36.dp, background = colors.primary)
+            Medallion(icon = R.drawable.widget_ic_sparkles, size = if (regular) 44.dp else 36.dp, background = colors.primary, tint = colors.onPrimary)
             Spacer(GlanceModifier.width(10.dp))
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Text(
@@ -94,9 +97,10 @@ private fun AiContent() {
             }
             Spacer(GlanceModifier.width(8.dp))
             Medallion(
-                glyph = "🎤",
+                icon = R.drawable.widget_ic_mic,
                 size = if (regular) 48.dp else 44.dp,
                 background = colors.surface,
+                tint = colors.primary,
                 action = voice,
                 description = context.getString(R.string.widget_ai_voice_description),
             )
@@ -126,12 +130,13 @@ private fun AiContent() {
     }
 }
 
-/** Round glyph medallion; tappable with an accessible label when [action] is given (the microphone). */
+/** Round icon medallion; tappable with an accessible label when [action] is given (the microphone). */
 @Composable
 private fun Medallion(
-    glyph: String,
+    icon: Int,
     size: androidx.compose.ui.unit.Dp,
     background: ColorProvider,
+    tint: ColorProvider,
     action: Action? = null,
     description: String? = null,
 ) {
@@ -139,7 +144,12 @@ private fun Medallion(
     if (action != null) modifier = modifier.clickable(action)
     if (description != null) modifier = modifier.semantics { contentDescription = description }
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Text(glyph, style = TextStyle(fontSize = (size.value * 0.48f).sp, textAlign = TextAlign.Center), maxLines = 1)
+        Image(
+            provider = ImageProvider(icon),
+            contentDescription = null,
+            modifier = GlanceModifier.size(size * 0.52f),
+            colorFilter = ColorFilter.tint(tint),
+        )
     }
 }
 

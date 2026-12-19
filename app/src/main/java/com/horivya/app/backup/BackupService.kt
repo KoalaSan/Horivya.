@@ -371,6 +371,7 @@ class BackupService(private val context: Context, private val container: AppCont
             if (s.aiAutoSendVoice != current.aiAutoSendVoice) repo.setAiAutoSendVoice(s.aiAutoSendVoice)
             if (s.aiVoiceTimeoutSeconds != current.aiVoiceTimeoutSeconds) repo.setAiVoiceTimeoutSeconds(s.aiVoiceTimeoutSeconds)
             if (s.aiVoiceOfflinePreferred != current.aiVoiceOfflinePreferred) repo.setAiVoiceOfflinePreferred(s.aiVoiceOfflinePreferred)
+            if (s.aiTtsRate != current.aiTtsRate) repo.setAiTtsRate(s.aiTtsRate)
             if (s.aiPersonality != current.aiPersonality) repo.setAiPersonality(s.aiPersonality)
             if (s.aiResponseStyle != current.aiResponseStyle) repo.setAiResponseStyle(s.aiResponseStyle)
             if (s.aiResponseLength != current.aiResponseLength) repo.setAiResponseLength(s.aiResponseLength)

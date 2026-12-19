@@ -4,7 +4,10 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.GlanceTheme
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
@@ -79,7 +82,12 @@ private fun PointsContent(model: PointsModel) {
                     .shapeBackground(R.drawable.widget_shape_circle, colors.tertiaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("⭐", style = TextStyle(fontSize = 16.sp, textAlign = TextAlign.Center), maxLines = 1)
+                Image(
+                    provider = ImageProvider(R.drawable.widget_ic_star),
+                    contentDescription = null,
+                    modifier = GlanceModifier.size(18.dp),
+                    colorFilter = ColorFilter.tint(colors.onTertiaryContainer),
+                )
             }
             Spacer(GlanceModifier.width(8.dp))
             Text(
@@ -99,7 +107,7 @@ private fun PointsContent(model: PointsModel) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    if (model.streakDays > 0) "🔥 $streakLabel" else streakLabel,
+                    streakLabel,
                     style = TextStyle(
                         color = if (model.streakDays > 0) colors.onTertiaryContainer else colors.onSurfaceVariant,
                         fontSize = 12.sp,
@@ -138,7 +146,7 @@ private fun PointsContent(model: PointsModel) {
             model.goalReached -> {
                 Spacer(GlanceModifier.height(6.dp))
                 Text(
-                    "🎉 " + context.getString(R.string.widget_points_goal_done),
+                    context.getString(R.string.widget_points_goal_done),
                     style = WidgetTextStyles.label(),
                     maxLines = 1,
                 )

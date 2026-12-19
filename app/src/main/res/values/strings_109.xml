@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice109_mic_permission_title">Use the microphone?</string>
+    <string name="voice109_mic_permission_body">Horivya uses the microphone only while you dictate, to turn your voice into text with Android speech recognition. Nothing is recorded or stored by Horivya.</string>
+    <string name="voice109_mic_permission_allow">Allow microphone</string>
+    <string name="voice109_tts_rate">Reading speed</string>
+    <string name="voice109_tts_rate_slow">Slow</string>
+    <string name="voice109_tts_rate_normal">Normal</string>
+    <string name="voice109_tts_rate_fast">Fast</string>
+    <string name="voice109_listening_hint">Speak now; your words appear here as you talk.</string>
+    <string name="tut109_title">Tutorial</string>
+    <string name="tut109_subtitle">Learn Horivya by doing, in ten short steps</string>
+    <string name="tut109_progress">Step %1$d of %2$d</string>
+    <string name="tut109_next">Next</string>
+    <string name="tut109_back">Back</string>
+    <string name="tut109_skip">Skip tutorial</string>
+    <string name="tut109_finish">Finish</string>
+    <string name="tut109_try">Try it</string>
+    <string name="tut109_done_title">You are ready</string>
+    <string name="tut109_done_body">That is the tour. You can reopen this tutorial any time from More or Settings.</string>
+    <string name="tut109_step_today_title">Today, at a glance</string>
+    <string name="tut109_step_today_body">The Today tab gathers what matters now: your tasks, routines and the AI ready to organise the day.</string>
+    <string name="tut109_step_create_title">Create a task in seconds</string>
+    <string name="tut109_step_create_body">Quick add understands natural dates: write «buy milk tomorrow at 9» and Horivya sets the day and time.</string>
+    <string name="tut109_step_ai_title">Ask Horivya AI</string>
+    <string name="tut109_step_ai_body">Tell the AI what you need and it prepares the changes. You always review before anything is saved. Try the example: it fills the draft, it does not send it.</string>
+    <string name="tut109_step_ai_example">Organise my day: review my overdue and pending tasks</string>
+    <string name="tut109_step_skills_title">AI skills</string>
+    <string name="tut109_step_skills_body">Skills are ready-made AI helpers: organise the day, review the week, smart shopping, study plans and more. Enable or disable them in Settings.</string>
+    <string name="tut109_step_voice_title">Dictate by voice</string>
+    <string name="tut109_step_voice_body">Tap the microphone and speak: words appear live, you can edit them, and nothing is sent until you confirm.</string>
+    <string name="tut109_step_routines_title">Routines that repeat</string>
+    <string name="tut109_step_routines_body">Routines are checklists for your days: morning, gym, night review. Tick steps off and keep your streak.</string>
+    <string name="tut109_step_shopping_title">Shopping lists</string>
+    <string name="tut109_step_shopping_body">Keep lists by shop or recipe, tick items as you buy, and ask the AI to build a list from a meal plan.</string>
+    <string name="tut109_step_focus_title">Focus and Pomodoro</string>
+    <string name="tut109_step_focus_body">Focus mode times your work in Pomodoro rounds, with a companion character you choose in Settings.</string>
+    <string name="tut109_step_style_title">Make it yours</string>
+    <string name="tut109_step_style_body">Pick a colour style (Forest, Honey, Ocean…), light or dark, text size and density in Settings.</string>
+    <string name="tut109_step_backup_title">Backups, your data</string>
+    <string name="tut109_step_backup_body">Horivya works offline and your data stays on your phone. Make a backup file or use Google Drive so nothing is ever lost.</string>
+</resources>

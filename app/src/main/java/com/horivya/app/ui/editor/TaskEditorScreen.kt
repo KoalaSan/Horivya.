@@ -94,7 +94,10 @@ import com.horivya.app.data.db.DueScope
 import com.horivya.app.data.db.OccurrenceAction
 import com.horivya.app.domain.PlanPeriods
 import com.horivya.app.domain.ScheduleConflict
+import com.horivya.app.ui.ai.MicPermissionDialog
+import com.horivya.app.ui.ai.SpeechRecognitionSupport
 import com.horivya.app.ui.ai.VoiceInputOverlay
+import com.horivya.app.ui.ai.hasMicPermission
 import com.horivya.app.ui.common.DatePickerSheet
 import com.horivya.app.ui.common.savedAppLanguage
 import com.horivya.app.ui.common.Formatters
@@ -302,13 +305,21 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
                     minLines = 1,
                 )
                 var voiceOpen by remember { mutableStateOf(false) }
+                var showMicExplanation by remember { mutableStateOf(false) }
                 val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
                     if (granted) voiceOpen = true
                 }
+                if (showMicExplanation) {
+                    MicPermissionDialog(
+                        onAllow = {
+                            showMicExplanation = false
+                            micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                        },
+                        onDismiss = { showMicExplanation = false },
+                    )
+                }
                 TextButton(onClick = {
-                    if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) ==
-                        android.content.pm.PackageManager.PERMISSION_GRANTED
-                    ) voiceOpen = true else micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                    if (hasMicPermission(context)) voiceOpen = true else showMicExplanation = true
                 }) {
                     Icon(Icons.Outlined.Mic, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
@@ -319,7 +330,7 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
                     autoSend = false,
                     timeoutSeconds = settings.aiVoiceTimeoutSeconds,
                     preferOffline = settings.aiVoiceOfflinePreferred,
-                    languageTag = savedAppLanguage(context),
+                    languageTag = SpeechRecognitionSupport.languageTagFor(savedAppLanguage(context)),
                     onDismiss = { voiceOpen = false },
                     onResult = { text ->
                         voiceOpen = false

@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material3.Icon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -67,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import com.horivya.app.R
 import com.horivya.app.data.db.TemplateEntity
 import com.horivya.app.domain.GroceryCategories
+import com.horivya.app.ui.common.HorivyaIcons
 import com.horivya.app.ui.common.listColor
 import com.horivya.app.ui.common.pressScale
 import com.horivya.app.ui.theme.LocalHorivyaColors
@@ -245,7 +247,17 @@ fun TemplatePickerSheet(
                         ) {
                             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(44.dp)) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Text(template.emoji.ifEmpty { "📋" }, style = MaterialTheme.typography.titleMedium)
+                                    // The template's own emoji is user content; with none, a checklist icon.
+                                    if (template.emoji.isEmpty()) {
+                                        Icon(
+                                            HorivyaIcons.Tasks.selected,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.size(22.dp),
+                                        )
+                                    } else {
+                                        Text(template.emoji, style = MaterialTheme.typography.titleMedium)
+                                    }
                                 }
                             }
                             Spacer(Modifier.width(16.dp))

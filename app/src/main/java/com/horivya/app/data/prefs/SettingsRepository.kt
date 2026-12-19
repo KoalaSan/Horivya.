@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -69,6 +70,10 @@ data class Settings(
     val focusCharacter: FocusCharacter = FocusCharacter.TOMI,
     val trashRetentionDays: Int = 30,
     val onboardingDone: Boolean = false,
+    /** Interactive tutorial finished or skipped; never auto-shown again (relaunchable from Settings/More). */
+    val tutorialDone: Boolean = false,
+    /** Last tutorial step seen, so «Probar» detours resume where you left off. */
+    val tutorialStep: Int = 0,
     val templatesSeeded: Boolean = false,
     val lastQuickAddListId: Long = 0,
     /** When a new day begins, minutes after midnight (0 = midnight). See LogicalDay. */
@@ -94,6 +99,8 @@ data class Settings(
     val aiAutoSendVoice: Boolean = false,
     val aiVoiceTimeoutSeconds: Int = 60,
     val aiVoiceOfflinePreferred: Boolean = true,
+    /** System TTS speech rate for reading AI answers (0.8 slow, 1.0 normal, 1.25 fast). */
+    val aiTtsRate: Float = 1f,
     val aiReportedTokens: Long = 0,
     val aiCompletedCalls: Long = 0,
     val aiPersonality: String = "friendly",
@@ -169,6 +176,8 @@ class SettingsRepository(private val context: Context) {
         val focusMinutes = intPreferencesKey("focus_minutes")
         val trashDays = intPreferencesKey("trash_retention_days")
         val onboarding = booleanPreferencesKey("onboarding_done")
+        val tutorialDone = booleanPreferencesKey("tutorial_done")
+        val tutorialStep = intPreferencesKey("tutorial_step")
         val templatesSeeded = booleanPreferencesKey("templates_seeded")
         val lastQuickAddList = longPreferencesKey("last_quick_add_list")
         val dayStart = intPreferencesKey("day_start_minutes")
@@ -185,6 +194,7 @@ class SettingsRepository(private val context: Context) {
         val aiAutoSendVoice = booleanPreferencesKey("ai_auto_send_voice")
         val aiVoiceTimeoutSeconds = intPreferencesKey("ai_voice_timeout_seconds")
         val aiVoiceOfflinePreferred = booleanPreferencesKey("ai_voice_offline_preferred")
+        val aiTtsRate = floatPreferencesKey("ai_tts_rate")
         val aiReportedTokens = longPreferencesKey("ai_reported_tokens")
         val aiCompletedCalls = longPreferencesKey("ai_completed_calls")
         val geminiModel = stringPreferencesKey("gemini_model")
@@ -252,6 +262,8 @@ class SettingsRepository(private val context: Context) {
             focusCharacter = p[Keys.focusCharacter]?.let { runCatching { FocusCharacter.valueOf(it) }.getOrNull() } ?: d.focusCharacter,
             trashRetentionDays = p[Keys.trashDays] ?: d.trashRetentionDays,
             onboardingDone = p[Keys.onboarding] ?: d.onboardingDone,
+            tutorialDone = p[Keys.tutorialDone] ?: d.tutorialDone,
+            tutorialStep = p[Keys.tutorialStep] ?: d.tutorialStep,
             templatesSeeded = p[Keys.templatesSeeded] ?: d.templatesSeeded,
             lastQuickAddListId = p[Keys.lastQuickAddList] ?: d.lastQuickAddListId,
             dayStartMinutes = p[Keys.dayStart] ?: d.dayStartMinutes,
@@ -268,6 +280,7 @@ class SettingsRepository(private val context: Context) {
             aiAutoSendVoice = p[Keys.aiAutoSendVoice] ?: d.aiAutoSendVoice,
             aiVoiceTimeoutSeconds = p[Keys.aiVoiceTimeoutSeconds] ?: d.aiVoiceTimeoutSeconds,
             aiVoiceOfflinePreferred = p[Keys.aiVoiceOfflinePreferred] ?: d.aiVoiceOfflinePreferred,
+            aiTtsRate = (p[Keys.aiTtsRate] ?: d.aiTtsRate).coerceIn(0.5f, 2f),
             aiReportedTokens = p[Keys.aiReportedTokens] ?: 0L,
             aiCompletedCalls = p[Keys.aiCompletedCalls] ?: 0L,
             geminiModel = p[Keys.geminiModel] ?: d.geminiModel,
@@ -360,6 +373,8 @@ class SettingsRepository(private val context: Context) {
     suspend fun setFocusMinutes(value: Int) = context.dataStore.edit { it[Keys.focusMinutes] = value.coerceIn(1, 180) }
     suspend fun setTrashRetentionDays(value: Int) = context.dataStore.edit { it[Keys.trashDays] = value.coerceIn(1, 365) }
     suspend fun setOnboardingDone(value: Boolean) = context.dataStore.edit { it[Keys.onboarding] = value }
+    suspend fun setTutorialDone(value: Boolean) = context.dataStore.edit { it[Keys.tutorialDone] = value }
+    suspend fun setTutorialStep(value: Int) = context.dataStore.edit { it[Keys.tutorialStep] = value.coerceIn(0, 20) }
     suspend fun setTemplatesSeeded(value: Boolean) = context.dataStore.edit { it[Keys.templatesSeeded] = value }
     suspend fun setLastQuickAddListId(id: Long) = context.dataStore.edit { it[Keys.lastQuickAddList] = id }
     suspend fun setDayStartMinutes(minutes: Int) =
@@ -377,6 +392,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setAiAutoSendVoice(value: Boolean) = context.dataStore.edit { it[Keys.aiAutoSendVoice] = value }
     suspend fun setAiVoiceTimeoutSeconds(value: Int) = context.dataStore.edit { it[Keys.aiVoiceTimeoutSeconds] = value.coerceIn(15, 180) }
     suspend fun setAiVoiceOfflinePreferred(value: Boolean) = context.dataStore.edit { it[Keys.aiVoiceOfflinePreferred] = value }
+    suspend fun setAiTtsRate(value: Float) = context.dataStore.edit { it[Keys.aiTtsRate] = value.coerceIn(0.5f, 2f) }
     suspend fun recordAiUsage(reportedTokens: Int?) = context.dataStore.edit {
         it[Keys.aiCompletedCalls] = (it[Keys.aiCompletedCalls] ?: 0L) + 1
         if (reportedTokens != null && reportedTokens >= 0) it[Keys.aiReportedTokens] = (it[Keys.aiReportedTokens] ?: 0L) + reportedTokens
@@ -419,7 +435,7 @@ class SettingsRepository(private val context: Context) {
         preferences.remove(Keys.aiMode)
         preferences.remove(Keys.aiAutomaticModel)
         preferences.remove(Keys.aiPersonality); preferences.remove(Keys.aiResponseStyle); preferences.remove(Keys.aiResponseLength); preferences.remove(Keys.aiCustomInstructions)
-        preferences.remove(Keys.aiMemoryEnabled); preferences.remove(Keys.aiContextTurns); preferences.remove(Keys.aiAutonomy); preferences.remove(Keys.aiConfirmActions); preferences.remove(Keys.aiReadAloud); preferences.remove(Keys.aiAutoSendVoice); preferences.remove(Keys.aiVoiceTimeoutSeconds); preferences.remove(Keys.aiVoiceOfflinePreferred)
+        preferences.remove(Keys.aiMemoryEnabled); preferences.remove(Keys.aiContextTurns); preferences.remove(Keys.aiAutonomy); preferences.remove(Keys.aiConfirmActions); preferences.remove(Keys.aiReadAloud); preferences.remove(Keys.aiAutoSendVoice); preferences.remove(Keys.aiVoiceTimeoutSeconds); preferences.remove(Keys.aiVoiceOfflinePreferred); preferences.remove(Keys.aiTtsRate)
         preferences.remove(Keys.aiDefaultTaskMinutes); preferences.remove(Keys.aiBreakMinutes); preferences.remove(Keys.aiAutoReplan); preferences.remove(Keys.aiProtectedStart)
         preferences.remove(Keys.aiProtectedEnd); preferences.remove(Keys.aiRequestLimit); preferences.remove(Keys.aiTokenLimit); preferences.remove(Keys.aiDisabledTools); preferences.remove(Keys.aiDisabledSkills)
         preferences.remove(Keys.aiSendMemory); preferences.remove(Keys.aiErrorLogging)

@@ -20,4 +20,28 @@ internal object SpeechRecognitionSupport {
     }
 
     fun canRetry(error: Int): Boolean = cause(error) !in setOf(Cause.PERMISSION, Cause.LANGUAGE)
+
+    /** RMS dB from the recognizer (roughly -2..10) as a 0..1 level for the voice wave. */
+    fun rmsToLevel(rmsDb: Float): Float = ((rmsDb + 2f) / 12f).coerceIn(0f, 1f)
+
+    /** Dictation/TTS locale for the app language: Spanish defaults to es-ES, English to en-US. */
+    fun languageTagFor(appLanguage: String): String =
+        if (appLanguage.startsWith("en", ignoreCase = true)) "en-US" else "es-ES"
+
+    /**
+     * Automatic punctuation/formatting is a recognizer extra only from API 33
+     * (RecognizerIntent.EXTRA_ENABLE_FORMATTING); older devices simply ignore it,
+     * so we only claim it where the platform supports it.
+     */
+    fun supportsFormatting(sdkInt: Int): Boolean = sdkInt >= 33
+
+    /** Keep already-dictated text when a retry produces a fresh partial: never lose words. */
+    fun mergeTranscript(previous: String, next: String): String {
+        val cleanNext = next.trim()
+        if (cleanNext.isBlank()) return previous.trim()
+        val cleanPrevious = previous.trim()
+        if (cleanPrevious.isBlank() || cleanNext.startsWith(cleanPrevious)) return cleanNext
+        if (cleanPrevious.startsWith(cleanNext)) return cleanPrevious
+        return "$cleanPrevious $cleanNext"
+    }
 }
