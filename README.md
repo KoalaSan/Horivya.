@@ -215,7 +215,8 @@ no sign-in. The optional update check is the only network use, and the app works
 
 ## Privacy
 
-- No account, no ads, no analytics, no crash reporting, no Google Play services or Firebase.
+- No Horivya account, no ads, no analytics, no crash reporting, no Firebase. Play services auth is included only
+  for the optional Google Drive backup connection.
 - **One optional network request.** Horivya has the `INTERNET` permission only for the update check and for
   downloading an update you tap to install. It also declares `REQUEST_INSTALL_PACKAGES` so it can hand that update
   to Android's installer; Android asks you to allow Horivya to install unknown apps first and to confirm every
@@ -327,7 +328,17 @@ unsigned or debug-signed APK, and it verifies the signature, application id and 
   shopping with aisles, routines, templates, points, availability, focus history, profile, goals and settings —
   never your Gemini API key) to a place you choose, and local copies can be shared from the same screen.
 - **Automatic backups** can run daily or weekly inside the app, keeping the newest N copies, with a gentle
-  reminder if you go a long time without one. They stay on this phone, so still export one somewhere safe.
+  reminder if you go a long time without one.
+- **Google Drive backups (your account)**: connect your Google account in the backup settings and automatic and
+  manual backups upload straight to Horivya's hidden folder in your Drive (`appDataFolder`, scope
+  `drive.appdata` only), like WhatsApp — on a new phone, connect the same account and restore from the list.
+  No token is stored on the phone; disconnecting revokes access, and Drive copies can be deleted from the same
+  screen. Requires a Google Cloud project with the Drive API enabled and an Android OAuth client for the app's
+  package + signing SHA-1 (alpha/debug: `com.horivya.app.debug`, SHA-1
+  `15:71:8F:AA:A7:44:98:83:54:36:C6:88:BF:3B:87:AF:B4:7E:29:6F`).
+- **Drive folder backups**: or pick a Google Drive folder once in the backup settings and automatic and manual
+  backups are also saved there as visible files (the Drive app uploads them), with the same retention, a visible
+  status if access is lost, and restore straight from the copies in that folder. Both options can coexist.
 - **Restore** shows what the file contains (date, version and counts), then **Merge** (adds what is new and skips
   what is already there, points included) or **Replace** (after confirmation, makes this phone match the backup
   exactly). Either way a safety copy of the current data is saved first, so the restore can be undone. Backups

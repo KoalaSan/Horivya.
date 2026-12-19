@@ -2,7 +2,8 @@
 
 Horivya is built to keep your plans on your phone.
 
-- **No account, no sign-in.** There is nothing to register.
+- **No Horivya account.** There is nothing to register with Horivya. The only sign-in is the optional Google
+  connection for Drive backups below, which you start yourself in the backup settings.
 - **One optional network request: the update check.** Horivya has Android's `INTERNET` permission only to check
   for new versions. On the first start of a release build it asks whether to check automatically; nothing is sent
   until you agree. When it is on, the app makes **one HTTPS request to `api.github.com` at most once a day** to read
@@ -16,7 +17,10 @@ Horivya is built to keep your plans on your phone.
   first time and to confirm every install, and only accepts an update signed with the same key.
 - **No other network use.** A build check fails if any dependency adds network-state, Wi-Fi-state, broad storage or
   advertising-ID permissions.
-- **No ads, analytics, crash reporters or trackers.** No Google Play services or Firebase are included.
+- **No ads, analytics, crash reporters or trackers.** No Firebase is included. Google Play services' auth library
+  (`play-services-auth`) is included only so the optional Drive backup can ask Google for access; it is not used
+  for ads, analytics or tracking, and on phones without Play services that one feature is unavailable while
+  everything else keeps working.
 - **Your data stays local.** Tasks, lists, shopping lists, routines, templates and settings are stored in the app's
   private storage on your device.
 - **Google Calendar is optional and on-device.** If you connect it in *Availability → Google Calendar*, Horivya uses
@@ -30,8 +34,19 @@ Horivya is built to keep your plans on your phone.
   everything), so your data is not copied to a cloud account behind your back.
 - **Backups are files you control.** *Settings → Backup & restore* writes a JSON file to a place you pick with the
   Android file picker, or shares it to an app you choose. Optional automatic backups (daily or weekly) are saved
-  only inside Horivya's private storage on this phone and never leave it unless you export or share them; they
-  protect against mistakes, not against losing the phone, so export one somewhere safe too. A backup contains
+  inside Horivya's private storage on this phone. If you pick a folder in the backup settings — for example a
+  Google Drive folder — automatic and manual backups are also written there through Android's folder picker, and
+  that folder's app (Drive) uploads them under your account; you can remove the folder at any time and copies
+  already written there stay until you delete them.
+- **Google Drive backup is optional and off until you connect it.** In *Settings → Backup & restore → Google
+  Drive (your account)* you can connect your Google account. Horivya then talks directly to Google (Drive API)
+  and uploads the same backup file to Horivya's hidden app folder (`appDataFolder`) in your Drive — a folder only
+  Horivya can see, which counts towards your Drive storage. It asks only for the `drive.appdata` scope plus your
+  account email (shown as "Connected as …"); it cannot see the rest of your Drive. There is no Horivya server in
+  between and **no access or refresh token is stored on the phone**: a short-lived token is requested from Google
+  for each upload/restore and dropped afterwards. Automatic backups reuse the same connection and pause (with a
+  visible "reconnect" state) if Google asks for consent again. Disconnecting revokes Horivya's access; backups
+  already in Drive stay until you delete them from the same screen. A backup contains
   your tasks, lists, shopping, routines, templates, points, availability, profile, goals and settings in plain
   text — treat it as private. Your Gemini API key is never included in a backup.
 - **Sharing is explicit.** Sharing a shopping list sends plain text only to the app you choose in Android's share sheet.
@@ -45,7 +60,7 @@ Permissions Horivya asks for:
 | Notifications | To show reminders, routine nudges, the optional daily agenda and focus-timer alerts |
 | Alarms & reminders (exact alarms) | To deliver a reminder at the minute you chose; without it reminders may arrive a few minutes late |
 | Run at startup | To re-arm your reminders after the phone restarts |
-| Internet (granted at install, no prompt) | Only for the optional update check and downloading an update you asked for |
+| Internet (granted at install, no prompt) | For the optional update check and update download, the optional Gemini AI you configure, and the optional Google Drive backup you connect |
 | Install unknown apps (Android asks you first) | Only to hand a downloaded Horivya update to Android's installer; you confirm every install |
 | Calendar read/write (only if you connect Google Calendar) | To show your Google events, keep planning clear of them, and publish dated tasks to the Google calendar you choose — all through Android's on-device calendar provider |
 
