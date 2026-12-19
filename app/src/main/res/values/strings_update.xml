@@ -10,9 +10,17 @@
     <!-- Update popup -->
     <string name="update_available_title">Horivya %1$s is available</string>
     <string name="update_available_installed">You have version %1$s.</string>
-    <string name="update_available_install_hint">Download opens the new version in your browser. When you open the file, Android asks to install it over the current app. Your tasks, lists and settings stay.</string>
+    <string name="update_available_install_hint">Horivya downloads the new version and Android asks you to confirm installing it over the current app. Your tasks, lists and settings stay.</string>
     <string name="update_download">Download</string>
-    <string name="update_download_error">The update could not be downloaded.</string>
+    <string name="update_download_install">Download and install</string>
+    <string name="update_install">Install</string>
+    <string name="update_retry_download">Retry download</string>
+    <string name="update_retry_install">Retry install</string>
+    <string name="update_ready_to_install">The update is already downloaded. Tap Install to continue without downloading it again.</string>
+    <string name="update_install_permission_text">Android needs your permission before Horivya can install the update. Tap the button, turn on “Allow from this source” for Horivya, then come back: the install will continue by itself. Android will still ask you to confirm the update.</string>
+    <string name="update_install_permission_button">Allow installation</string>
+    <string name="update_installer_error">Android could not open the installer on this phone. Try again, or download the update from Settings → Updates → Open releases on GitHub.</string>
+    <string name="update_download_error">The update could not be downloaded. Check your connection and tap Retry download.</string>
     <string name="update_downloading">Downloading…</string>
     <string name="update_whats_new">What’s new</string>
     <string name="update_later">Later</string>
@@ -26,6 +34,7 @@
     <string name="settings_update_auto">Check for updates automatically</string>
     <string name="settings_update_auto_summary">When you open the app and every few hours in the background, Horivya asks GitHub for the newest version number and tells you with a notification when a new version is out. Nothing about you or your tasks is sent.</string>
     <string name="settings_update_check_now">Check now</string>
+    <string name="settings_update_check_now_enable">Turns automatic checks on and checks right away</string>
     <string name="settings_update_checking">Checking…</string>
     <string name="settings_update_last_checked">Last checked %1$s</string>
     <string name="settings_update_never_checked">Not checked yet</string>
