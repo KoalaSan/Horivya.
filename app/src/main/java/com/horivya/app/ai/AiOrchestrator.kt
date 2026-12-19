@@ -258,6 +258,12 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
             if (!pending.request.args.isNull("estimatedMinutes")) {
                 item.put("estimatedMinutes", pending.request.args.getInt("estimatedMinutes"))
             }
+            if (!pending.request.args.isNull("priority")) {
+                item.put("priority", pending.request.args.getInt("priority"))
+            }
+            if (!pending.request.args.isNull("notes")) {
+                item.put("notes", pending.request.args.getString("notes"))
+            }
             tasks.put(item)
         }
         val batchArgs = withWindows(JSONObject().put("date", dates.single().toString()).put("tasks", tasks), userText)

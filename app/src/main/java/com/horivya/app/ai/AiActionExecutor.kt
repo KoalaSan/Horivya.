@@ -27,7 +27,9 @@ data class PlanItemPreview(
     val startMinute: Int? = null,
     val endMinute: Int? = null,
     val scheduled: Boolean = false,
-    val duplicate: Boolean = false
+    val duplicate: Boolean = false,
+    val priority: Int = 0,
+    val notes: String = ""
 )
 
 data class AiActionRequest(
@@ -56,6 +58,7 @@ data class AiActionRequest(
                 org.json.JSONObject().put("title", it.title).put("date", it.date?.toString())
                     .put("minutes", it.minutes).put("start", it.startMinute).put("end", it.endMinute)
                     .put("duplicate", it.duplicate).put("scheduled", it.scheduled)
+                    .put("priority", it.priority).put("notes", it.notes)
             })).toString()
     }
 }
@@ -74,9 +77,38 @@ class AiActionExecutor(private val app: AppContainer) {
      * Computes the local plan preview for task creation without writing anything.
      * Times come from [OfflinePlanner] over real availability; the user edits and confirms this preview.
      */
-    suspend fun prepare(request: AiActionRequest): AiActionRequest {
+    suspend fun prepare(request: AiActionRequest): AiActionRequest = prepare(request, emptyList(), emptySet())
+
+    /**
+     * [extraOccupied] and [siblingTitles] carry what sibling actions of a compound plan already claim, so
+     * children are planned seeing each other instead of all against the same database snapshot.
+     */
+    private suspend fun prepare(
+        request: AiActionRequest,
+        extraOccupied: List<ManualPlanBlock>,
+        siblingTitles: Set<Pair<LocalDate, String>>
+    ): AiActionRequest {
         if (request.name == "compound_actions") {
-            val prepared = request.children.map { prepare(it) }
+            // Fixed-time siblings claim their slots first, wherever they sit in the list; plannable
+            // children are then prepared in order, each adding its blocks for the next ones.
+            val occupied = (extraOccupied + request.children.flatMap { fixedSiblingBlocks(it) }).toMutableList()
+            val titles = siblingTitles.toMutableSet()
+            request.children.forEach { child ->
+                fixedSiblingBlocks(child).forEach { titles += it.date to child.args.optString("title").trim().lowercase(Locale.ROOT) }
+            }
+            val prepared = request.children.map { child ->
+                prepare(child, occupied, titles).also { done ->
+                    done.plan.orEmpty().filter { !it.duplicate }.forEach { item ->
+                        val date = item.date ?: return@forEach
+                        titles += date to item.title.trim().lowercase(Locale.ROOT)
+                        if (item.scheduled && item.startMinute != null && item.endMinute != null) {
+                            occupied += ManualPlanBlock(
+                                "sibling-${item.title}", date, item.startMinute, item.endMinute, item.title
+                            )
+                        }
+                    }
+                }
+            }
             return request.copy(
                 children = prepared,
                 plan = prepared.flatMap { it.plan.orEmpty() }.takeIf { it.isNotEmpty() },
@@ -88,7 +120,8 @@ class AiActionExecutor(private val app: AppContainer) {
                 val date = AiDateParser.parse(request.args.getString("date"))
                 val computed = computePlan(
                     date, parseBatchItems(request.args, app.settings.current().aiDefaultTaskMinutes),
-                    request.args.optBoolean("afternoon"), request.args.optBoolean("morning")
+                    request.args.optBoolean("afternoon"), request.args.optBoolean("morning"),
+                    extraOccupied, siblingTitles
                 )
                 request.copy(plan = computed.items, breakMinutes = computed.breakMinutes)
             }
@@ -100,7 +133,12 @@ class AiActionExecutor(private val app: AppContainer) {
                     )
                     val date = requireNotNull(schedule.date)
                     val computed = computePlan(
-                        date, listOf(request.args.optString("title").trim() to (schedule.minutes ?: app.settings.current().aiDefaultTaskMinutes)), false, false
+                        date, listOf(PlanInput(
+                            request.args.optString("title").trim(),
+                            schedule.minutes ?: app.settings.current().aiDefaultTaskMinutes,
+                            request.args.optInt("priority", 0).also { require(it in 0..3) },
+                            request.args.optString("notes").take(2000)
+                        )), false, false, extraOccupied, siblingTitles
                     )
                     request.copy(plan = computed.items, breakMinutes = computed.breakMinutes)
                 }
@@ -136,21 +174,54 @@ class AiActionExecutor(private val app: AppContainer) {
     }
 
     /** Executes a confirmed request, using its edited preview when one is attached. */
-    suspend fun executePrepared(request: AiActionRequest): Result<AiActionResult> = runCatching {
+    suspend fun executePrepared(request: AiActionRequest): Result<AiActionResult> =
+        executePrepared(request, emptyList(), emptySet())
+
+    private suspend fun executePrepared(
+        request: AiActionRequest,
+        extraOccupied: List<ManualPlanBlock>,
+        siblingTitles: Set<Pair<LocalDate, String>>
+    ): Result<AiActionResult> = runCatching {
         if (request.name == "compound_actions") return@runCatching executeCompound(request)
         require(ToolRegistry.get(request.name)?.valid(request.args) == true) { "INVALID_ACTION" }
         val effective = when {
             request.plan != null -> request
-            request.name == "create_tasks" || (request.name == "create_task" && plannableCreate(request)) -> prepare(request)
+            request.name == "create_tasks" || (request.name == "create_task" && plannableCreate(request)) ->
+                prepare(request, extraOccupied, siblingTitles)
             else -> request
         }
-        executeInternal(effective)
+        executeInternal(effective, extraOccupied, siblingTitles)
     }
 
     /** Duration edits go back through availability, commitments and protected hours. */
-    suspend fun replan(request: AiActionRequest, items: List<PlanItemPreview>): AiActionRequest {
+    suspend fun replan(request: AiActionRequest, items: List<PlanItemPreview>): AiActionRequest =
+        replan(request, items, emptyList(), emptySet())
+
+    private suspend fun replan(
+        request: AiActionRequest,
+        items: List<PlanItemPreview>,
+        extraOccupied: List<ManualPlanBlock>,
+        siblingTitles: Set<Pair<LocalDate, String>>
+    ): AiActionRequest {
         if (request.children.isNotEmpty()) {
-            val children = request.children.map { replan(it, items) }
+            val occupied = (extraOccupied + request.children.flatMap { fixedSiblingBlocks(it) }).toMutableList()
+            val titles = siblingTitles.toMutableSet()
+            request.children.forEach { child ->
+                fixedSiblingBlocks(child).forEach { titles += it.date to child.args.optString("title").trim().lowercase(Locale.ROOT) }
+            }
+            val children = request.children.map { child ->
+                replan(child, items, occupied, titles).also { done ->
+                    done.plan.orEmpty().filter { !it.duplicate }.forEach { item ->
+                        val date = item.date ?: return@forEach
+                        titles += date to item.title.trim().lowercase(Locale.ROOT)
+                        if (item.scheduled && item.startMinute != null && item.endMinute != null) {
+                            occupied += ManualPlanBlock(
+                                "sibling-${item.title}", date, item.startMinute, item.endMinute, item.title
+                            )
+                        }
+                    }
+                }
+            }
             return request.copy(children = children, plan = children.flatMap { it.plan.orEmpty() }.takeIf { it.isNotEmpty() })
         }
         if (request.plan == null) return request
@@ -166,7 +237,7 @@ class AiActionExecutor(private val app: AppContainer) {
             }
             "create_task" -> minutes[args.getString("title")]?.let { args.put("estimatedMinutes", it) }
         }
-        return prepare(request.copy(args = args, plan = null))
+        return prepare(request.copy(args = args, plan = null), extraOccupied, siblingTitles)
     }
 
     private suspend fun executeCompound(request: AiActionRequest): AiActionResult {
@@ -174,12 +245,18 @@ class AiActionExecutor(private val app: AppContainer) {
         val undone = mutableListOf<suspend () -> Unit>()
         val messages = mutableListOf<String>()
         try {
+            val fixed = request.children.flatMap { fixedSiblingBlocks(it) }
+            val fixedTitles = request.children.flatMap { child ->
+                fixedSiblingBlocks(child).map { it.date to child.args.optString("title").trim().lowercase(Locale.ROOT) }
+            }.toSet()
             request.children.forEach { child ->
                 val edited = if (request.plan != null && child.plan != null) {
                     val byTitle = request.plan.associateBy { it.title.trim().lowercase(Locale.ROOT) }
                     child.copy(plan = child.plan.map { byTitle[it.title.trim().lowercase(Locale.ROOT)] ?: it })
                 } else child
-                val result = executePrepared(edited).getOrThrow()
+                // Earlier siblings are already in the database; fixed-time ones may not be yet,
+                // so their slots are passed along for validation instead of being rediscovered.
+                val result = executePrepared(edited, fixed, fixedTitles).getOrThrow()
                 messages += result.message
                 result.undo?.let { undone += it }
             }
@@ -192,9 +269,13 @@ class AiActionExecutor(private val app: AppContainer) {
         }
     }
 
-    private suspend fun executeInternal(request: AiActionRequest): AiActionResult {
+    private suspend fun executeInternal(
+        request: AiActionRequest,
+        extraOccupied: List<ManualPlanBlock> = emptyList(),
+        siblingTitles: Set<Pair<LocalDate, String>> = emptySet()
+    ): AiActionResult {
         if (request.name == "create_tasks" || (request.name == "create_task" && request.plan != null)) {
-            return commitPlan(request)
+            return commitPlan(request, extraOccupied, siblingTitles)
         }
         suspend fun task() = app.tasks.get(request.args.getLong("taskId"))
             ?.takeIf { it.deletedAt == null } ?: error("TASK_NOT_FOUND")
@@ -279,7 +360,7 @@ class AiActionExecutor(private val app: AppContainer) {
             "find_available_slots" -> {
                 val date = AiDateParser.parse(request.args.getString("date"))
                 val duration = request.args.getInt("durationMinutes").also { require(it in 5..1440) }
-                val slots = computePlan(date, listOf("horivya-slot-probe" to duration),
+                val slots = computePlan(date, listOf(PlanInput("horivya-slot-probe", duration)),
                     request.args.optBoolean("afternoon"), false).items.filter { it.scheduled }
                 AiActionResult(org.json.JSONArray(slots.map {
                     org.json.JSONObject().put("date", date.toString())
@@ -478,19 +559,54 @@ class AiActionExecutor(private val app: AppContainer) {
         request.args.optString("startTime").isBlank() && request.args.optString("endTime").isBlank() &&
             request.args.optString("dueDate").isNotBlank()
 
-    private fun parseBatchItems(args: org.json.JSONObject, defaultMinutes: Int): List<Pair<String, Int>> {
+    private data class PlanInput(val title: String, val minutes: Int, val priority: Int = 0, val notes: String = "")
+
+    private fun parseBatchItems(args: org.json.JSONObject, defaultMinutes: Int): List<PlanInput> {
         val tasks = args.getJSONArray("tasks")
         return (0 until tasks.length()).map { i ->
             val item = tasks.getJSONObject(i)
-            item.optString("title").trim() to item.optInt("estimatedMinutes", defaultMinutes)
+            PlanInput(
+                title = item.optString("title").trim(),
+                minutes = item.optInt("estimatedMinutes", defaultMinutes),
+                priority = item.optInt("priority", 0).also { require(it in 0..3) },
+                notes = item.optString("notes").take(2000)
+            )
         }
+    }
+
+    /**
+     * Slots a sibling action claims at a fixed clock time (a timed create_task or move_task), so
+     * plannable siblings are scheduled around them instead of on top of them.
+     */
+    private fun fixedSiblingBlocks(child: AiActionRequest): List<ManualPlanBlock> {
+        if (child.name == "compound_actions") return child.children.flatMap { fixedSiblingBlocks(it) }
+        if (child.name != "create_task" && child.name != "move_task") return emptyList()
+        val schedule = runCatching {
+            AiDateParser.schedule(
+                child.args.optString("dueDate").ifBlank { null },
+                child.args.optString("startTime").ifBlank { null },
+                child.args.optString("endTime").ifBlank { null },
+                if (child.args.isNull("estimatedMinutes")) null else child.args.getInt("estimatedMinutes")
+            )
+        }.getOrNull() ?: return emptyList()
+        val date = schedule.date ?: return emptyList()
+        val start = schedule.start ?: return emptyList()
+        val startMinute = start.hour * 60 + start.minute
+        val minutes = (schedule.minutes ?: DEFAULT_MINUTES).coerceIn(1, 1440)
+        return listOf(ManualPlanBlock(
+            "sibling-fixed-${child.args.optString("title")}", date,
+            startMinute, (startMinute + minutes).coerceAtMost(1440),
+            child.args.optString("title").ifBlank { "Horivya" }
+        ))
     }
 
     private data class ComputedPlan(val items: List<PlanItemPreview>, val breakMinutes: Int)
 
     /** Runs the offline planner over real availability. Writes nothing; duplicates are flagged, never planned. */
     private suspend fun computePlan(
-        date: LocalDate, raw: List<Pair<String, Int>>, afternoon: Boolean, morning: Boolean
+        date: LocalDate, raw: List<PlanInput>, afternoon: Boolean, morning: Boolean,
+        extraOccupied: List<ManualPlanBlock> = emptyList(),
+        siblingTitles: Set<Pair<LocalDate, String>> = emptySet()
     ): ComputedPlan {
         val base = app.planningRequest(date, PlanningHorizon.DAY)
         val aiSettings = app.settings.current()
@@ -513,7 +629,16 @@ class AiActionExecutor(private val app: AppContainer) {
                     (end + preferences.minimumBreakMinutes).coerceAtMost(1440), task.title))
             }
         }
-        val baseWithProtected = base.copy(tasks = base.tasks - fixed.toSet(), manualBlocks = base.manualBlocks + protected + fixedBlocks)
+        val siblingBlocks = extraOccupied.filter { it.date == date }.map { block ->
+            block.copy(
+                startMinute = (block.startMinute - preferences.minimumBreakMinutes).coerceAtLeast(0),
+                endMinute = (block.endMinute + preferences.minimumBreakMinutes).coerceAtMost(1440)
+            )
+        }
+        val baseWithProtected = base.copy(
+            tasks = base.tasks - fixed.toSet(),
+            manualBlocks = base.manualBlocks + protected + fixedBlocks + siblingBlocks
+        )
         if (afternoon) preferences = preferences.copy(
             preferredStartMinute = maxOf(preferences.preferredStartMinute, RequestedSchedule.AFTERNOON_START_MINUTE)
         )
@@ -521,17 +646,23 @@ class AiActionExecutor(private val app: AppContainer) {
         val existing = baseWithProtected.tasks.filter { it.dueDate == date }
             .map { it.title.trim().lowercase(Locale.ROOT) }.toSet()
         val seen = mutableSetOf<String>()
-        val decorated = raw.map { (title, minutes) ->
-            val item = PlanItemPreview(title.trim(), minutes.coerceIn(5, 1440))
+        val decorated = raw.map { input ->
+            val item = PlanItemPreview(
+                input.title.trim(), input.minutes.coerceIn(5, 1440),
+                priority = input.priority, notes = input.notes
+            )
             val key = item.title.lowercase(Locale.ROOT)
-            item.copy(date = date, duplicate = key in existing || !seen.add(key))
+            item.copy(
+                date = date,
+                duplicate = key in existing || (date to key) in siblingTitles || !seen.add(key)
+            )
         }
         val fresh = decorated.filter { !it.duplicate }
         // Negative placeholder ids keep the user's order: the planner tries earlier items first.
         val pseudo = fresh.mapIndexed { i, item ->
             PlanningTask(
                 id = (i - fresh.size).toLong(), title = item.title, durationMinutes = item.minutes,
-                dueDate = date, dueTime = null, priority = 0, splittable = false
+                dueDate = date, dueTime = null, priority = item.priority, splittable = false
             )
         }
         val result = OfflinePlanner.plan(baseWithProtected.copy(tasks = baseWithProtected.tasks + pseudo, preferences = preferences))
@@ -555,7 +686,11 @@ class AiActionExecutor(private val app: AppContainer) {
     }
 
     /** Creates every confirmed preview item once. Returns "TASKS_CREATED:n:skipped:unscheduled" plus one line per task. */
-    private suspend fun commitPlan(request: AiActionRequest): AiActionResult {
+    private suspend fun commitPlan(
+        request: AiActionRequest,
+        extraOccupied: List<ManualPlanBlock> = emptyList(),
+        siblingTitles: Set<Pair<LocalDate, String>> = emptySet()
+    ): AiActionResult {
         val targetDate = if (request.name == "create_tasks") {
             AiDateParser.parse(request.args.getString("date"))
         } else {
@@ -563,14 +698,18 @@ class AiActionExecutor(private val app: AppContainer) {
         }
         val items = request.plan ?: computePlan(
             targetDate, parseBatchItems(request.args, app.settings.current().aiDefaultTaskMinutes),
-            request.args.optBoolean("afternoon"), request.args.optBoolean("morning")
+            request.args.optBoolean("afternoon"), request.args.optBoolean("morning"),
+            extraOccupied, siblingTitles
         ).items
-        require(items.isNotEmpty() && items.all { it.title.isNotBlank() && it.minutes in 1..1440 }) { "INVALID_ACTION" }
+        require(items.isNotEmpty() && items.all {
+            it.title.isNotBlank() && it.minutes in 1..1440 && it.priority in 0..3
+        }) { "INVALID_ACTION" }
         if (request.plan != null) {
-            val current = replan(request, items).plan.orEmpty()
+            val current = replan(request, items, extraOccupied, siblingTitles).plan.orEmpty()
             require(items.filter { it.scheduled && !it.duplicate }.all { item ->
                 current.any { fresh -> fresh.title == item.title && (fresh.duplicate ||
-                    fresh.scheduled && fresh.date == item.date && fresh.startMinute == item.startMinute && fresh.minutes == item.minutes) }
+                    fresh.scheduled && fresh.date == item.date && fresh.startMinute == item.startMinute &&
+                    fresh.minutes == item.minutes && fresh.priority == item.priority && fresh.notes == item.notes) }
             }) { "PLAN_CHANGED" }
         }
         var previousEnd = -1
@@ -600,8 +739,8 @@ class AiActionExecutor(private val app: AppContainer) {
             if (startTime == null) unscheduled++
             val id = app.tasks.create(
                 TaskDraft(
-                    title = item.title, dueDate = itemDate, dueTime = startTime,
-                    estimatedMinutes = item.minutes.coerceIn(1, 1440)
+                    title = item.title, notes = item.notes, dueDate = itemDate, dueTime = startTime,
+                    priority = item.priority, estimatedMinutes = item.minutes.coerceIn(1, 1440)
                 )
             )
             val saved = requireNotNull(app.tasks.get(id))
