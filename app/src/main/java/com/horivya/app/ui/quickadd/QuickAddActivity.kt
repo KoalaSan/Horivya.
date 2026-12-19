@@ -23,7 +23,7 @@ class QuickAddActivity : ComponentActivity() {
         val settingsFlow = (application as HorivyaApp).container.settings.settings
         setContent {
             val s by settingsFlow.collectAsState(initial = Settings())
-            HorivyaTheme(s.themeMode, s.dynamicColor, s.amoledBlack, s.accent) {
+            HorivyaTheme(s.themeMode, s.dynamicColor, s.amoledBlack, s.accent, s.customHue, s.customSaturation, s.contrast, s.textSize, s.densityMode) {
                 QuickAddSheet(defaults = defaults, onDismiss = { finish() })
             }
         }
