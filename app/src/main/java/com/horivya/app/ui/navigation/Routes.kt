@@ -52,7 +52,8 @@ object SmartViewKey {
 interface AppNavigator {
     fun back()
     fun openTask(taskId: Long)
-    fun openAi()
+    /** Opens Horivya AI, optionally with the draft prefilled and/or voice input ready. */
+    fun openAi(prefill: String? = null, voice: Boolean = false)
     fun openTaskList(view: String, listId: Long = 0)
     fun openSearch()
     fun openCalendar()

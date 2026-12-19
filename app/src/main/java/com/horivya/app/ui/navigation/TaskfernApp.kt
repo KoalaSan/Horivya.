@@ -4,11 +4,14 @@ import android.net.Uri
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
@@ -42,6 +45,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.widthIn
@@ -105,10 +110,11 @@ private val topLevels = listOf(
 private class NavControllerNavigator(
     private val nav: NavHostController,
     private val onQuickAdd: (QuickAddDefaults) -> Unit,
+    private val onOpenAi: (String?, Boolean) -> Unit = { _, _ -> },
 ) : AppNavigator {
     override fun back() { if (!nav.popBackStack()) Unit }
     override fun openTask(taskId: Long) = nav.navigate(Route.TaskEditor(taskId)) { launchSingleTop = true }
-    override fun openAi() = switchTab(Route.Ai)
+    override fun openAi(prefill: String?, voice: Boolean) { onOpenAi(prefill, voice); switchTab(Route.Ai) }
     override fun openTaskList(view: String, listId: Long) = nav.navigate(Route.TaskList(view, listId)) { launchSingleTop = true }
     override fun openSearch() = nav.navigate(Route.Search) { launchSingleTop = true }
     override fun openCalendar() = switchTab(Route.Calendar)
@@ -166,7 +172,15 @@ fun HorivyaAppRoot(pendingDeepLink: Uri?, onDeepLinkHandled: () -> Unit) {
     val nav = rememberNavController()
     val snackbar = remember { SnackbarHostState() }
     var quickAdd by rememberSaveable(stateSaver = QuickAddDefaults.Saver) { mutableStateOf<QuickAddDefaults?>(null) }
-    val navigator = remember(nav) { NavControllerNavigator(nav) { quickAdd = it } }
+    // A request handed to Horivya AI from another screen (e.g. "Organízamelo" on Today):
+    // kept here, not in the route, so tab state restoration can never swallow it.
+    var aiPrefill by rememberSaveable { mutableStateOf<String?>(null) }
+    var aiVoice by rememberSaveable { mutableStateOf(false) }
+    val navigator = remember(nav) {
+        NavControllerNavigator(nav, onQuickAdd = { quickAdd = it }, onOpenAi = { prefill, voice ->
+            aiPrefill = prefill; aiVoice = voice
+        })
+    }
 
     LaunchedEffect(pendingDeepLink) {
         if (pendingDeepLink != null) {
@@ -187,12 +201,37 @@ fun HorivyaAppRoot(pendingDeepLink: Uri?, onDeepLinkHandled: () -> Unit) {
                     item(
                         selected = selected,
                         onClick = { navigator.switchTab(item.route) },
-                        icon = { Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null) },
+                        icon = {
+                            if (item.routeClass == Route.Ai::class) {
+                                // Horivya AI is the centre of the app: a raised, filled medallion
+                                // instead of a plain tab icon, like the prototype.
+                                Box(
+                                    Modifier.size(56.dp).clip(CircleShape)
+                                        .background(
+                                            if (selected) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.primaryContainer,
+                                        ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        if (selected) item.selectedIcon else item.icon,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(28.dp),
+                                        tint = if (selected) MaterialTheme.colorScheme.onPrimary
+                                        else MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                }
+                            } else {
+                                Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null)
+                            }
+                        },
                         // One line even at the largest font sizes: never break a label mid-word.
                         label = {
                             Text(
                                 stringResource(item.label),
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = if (item.routeClass == Route.Ai::class) FontWeight.Bold else FontWeight.SemiBold,
+                                ),
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -229,7 +268,7 @@ fun HorivyaAppRoot(pendingDeepLink: Uri?, onDeepLinkHandled: () -> Unit) {
                 // On wide screens content is centred at a comfortable reading width instead of stretching edge to edge.
                 Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding), contentAlignment = Alignment.TopCenter) {
                     Box(Modifier.widthIn(max = 840.dp).fillMaxSize()) {
-                        HorivyaNavHost(nav, navigator)
+                        HorivyaNavHost(nav, navigator, aiPrefill, aiVoice) { aiPrefill = null; aiVoice = false }
                     }
                 }
             }
@@ -243,7 +282,13 @@ fun HorivyaAppRoot(pendingDeepLink: Uri?, onDeepLinkHandled: () -> Unit) {
 }
 
 @Composable
-private fun HorivyaNavHost(nav: NavHostController, navigator: AppNavigator) {
+private fun HorivyaNavHost(
+    nav: NavHostController,
+    navigator: AppNavigator,
+    aiPrefill: String?,
+    aiVoice: Boolean,
+    onAiRequestConsumed: () -> Unit,
+) {
     NavHost(
         navController = nav,
         startDestination = Route.Today,
@@ -253,7 +298,7 @@ private fun HorivyaNavHost(nav: NavHostController, navigator: AppNavigator) {
         popExitTransition = { fadeOut(tween(120)) },
     ) {
         composable<Route.Today> { TodayScreen(navigator) }
-        composable<Route.Ai> { AiScreen(navigator::openFocus, navigator::openAiSettings) }
+        composable<Route.Ai> { AiScreen(navigator::openFocus, navigator::openAiSettings, aiPrefill, aiVoice, onAiRequestConsumed) }
         composable<Route.More> { MoreScreen(navigator) }
         composable<Route.TasksHome> { TasksHomeScreen(navigator) }
         composable<Route.TaskList> { val r = it.toRoute<Route.TaskList>(); TaskListScreen(navigator, r.view, r.listId) }
