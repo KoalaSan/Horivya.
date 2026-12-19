@@ -1,6 +1,8 @@
 package com.horivya.app.ui.onboarding
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -156,7 +158,7 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
                                 },
                                 onModels = {
                                     if (apiKey.isNotBlank()) {
-                                        secure.save(apiKey)
+                                        secure.save(apiKey.trim())
                                         apiKey = ""
                                         hasGeminiKey = true
                                     }
@@ -175,7 +177,7 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
                                 },
                                 onTest = {
                                     if (apiKey.isNotBlank()) {
-                                        secure.save(apiKey)
+                                        secure.save(apiKey.trim())
                                         apiKey = ""
                                         hasGeminiKey = true
                                     }
@@ -293,7 +295,7 @@ private fun ScheduleStep(app: HorivyaApp, onCreated: () -> Unit) {
         }
     }
     HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-    GoogleCalendarSettings(app.container.googleCalendar)
+    GoogleCalendarSettings(app.container.googleCalendar, app.container::syncGoogleCalendarNow)
     Button(onClick = onCreated, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.onboarding_continue))
     }
@@ -310,7 +312,8 @@ private fun ScheduleStep(app: HorivyaApp, onCreated: () -> Unit) {
         onDispose { if (!alreadySecure) window?.clearFlags(flag) }
     }
     var reveal by remember { mutableStateOf(false) }
-     Text(stringResource(R.string.onboarding_gemini_title), style = MaterialTheme.typography.headlineSmall); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.onboarding_gemini_text)); TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey"))) }) { Text(stringResource(R.string.onboarding_gemini_link)) }; OutlinedTextField(apiKey, onKey, label = { Text(stringResource(R.string.onboarding_api_key)) }, trailingIcon = {
+    var geminiKeyLinkError by remember { mutableStateOf(false) }
+     Text(stringResource(R.string.onboarding_gemini_title), style = MaterialTheme.typography.headlineSmall); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.onboarding_gemini_text)); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.gemini_key_steps_intro), color = MaterialTheme.colorScheme.onSurfaceVariant); Text(stringResource(R.string.gemini_key_step_sign_in), color = MaterialTheme.colorScheme.onSurfaceVariant); Text(stringResource(R.string.gemini_key_step_create), color = MaterialTheme.colorScheme.onSurfaceVariant); Text(stringResource(R.string.gemini_key_step_copy), color = MaterialTheme.colorScheme.onSurfaceVariant); Text(stringResource(R.string.gemini_key_step_paste), color = MaterialTheme.colorScheme.onSurfaceVariant); Spacer(Modifier.height(8.dp)); Button(onClick = { geminiKeyLinkError = !openGeminiKeyPage(context) }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.gemini_key_get_free)) }; if (geminiKeyLinkError) Text(stringResource(R.string.gemini_key_open_failed), color = MaterialTheme.colorScheme.error); Spacer(Modifier.height(8.dp)); OutlinedTextField(apiKey, onKey, label = { Text(stringResource(R.string.onboarding_api_key)) }, trailingIcon = {
         TextButton(onClick = { reveal = !reveal }) { Text(stringResource(if (reveal) R.string.ai_hide_key else R.string.ai_show_key)) }
     }, visualTransformation = if (reveal) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true); Button(onClick = onSaveKey, enabled = apiKey.isNotBlank() && !busy, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.onboarding_save_securely)) }; if (hasGeminiKey) TextButton(onClick = onRemoveKey, enabled = !busy) { Text(stringResource(R.string.ai_remove_key)) }
     Text(stringResource(R.string.ai_byok_info))
@@ -319,3 +322,13 @@ private fun ScheduleStep(app: HorivyaApp, onCreated: () -> Unit) {
 @Composable private fun PermissionsStep(onRequest: () -> Unit, onContinue: () -> Unit) { Text(stringResource(R.string.onboarding_permissions_title), style = MaterialTheme.typography.headlineSmall); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.onboarding_permissions_text)); Spacer(Modifier.height(12.dp)); Button(onClick = onRequest, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.onboarding_allow_notifications)) }; OutlinedButton(onClick = onContinue, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.onboarding_continue)) } }
 
 @Composable private fun SummaryStep(name: String, goals: String, model: String, onFinish: () -> Unit) { Text(stringResource(R.string.onboarding_summary_title, if (name.isBlank()) "" else ", $name"), style = MaterialTheme.typography.headlineSmall); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.onboarding_summary_text)); Spacer(Modifier.height(12.dp)); Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Text(stringResource(R.string.onboarding_weekly_availability), style = MaterialTheme.typography.titleMedium); Text(stringResource(R.string.onboarding_energy_preferences)); Text(stringResource(if (goals.isBlank()) R.string.onboarding_no_goals else R.string.onboarding_goals_saved)); Text(stringResource(if (model.isBlank()) R.string.onboarding_gemini_unconfigured else R.string.onboarding_gemini_model, model)) } }; Spacer(Modifier.height(16.dp)); Button(onClick = onFinish, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.onboarding_finish)) } }
+
+/** Opens Google AI Studio so the user can create a free Gemini API key. Returns false when no app can handle the link. */
+private fun openGeminiKeyPage(context: Context): Boolean = try {
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")))
+    true
+} catch (e: ActivityNotFoundException) {
+    false
+} catch (e: SecurityException) {
+    false
+}
