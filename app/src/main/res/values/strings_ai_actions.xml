@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_quick_title">With Horivya AI</string>
+    <string name="ai_action_prioritise">Prioritise my tasks</string>
+    <string name="ai_action_prioritise_prompt">Review my pending tasks and propose priorities and an order to tackle them, explaining why.</string>
+    <string name="ai_action_duplicates">Clean up duplicates</string>
+    <string name="ai_action_duplicates_prompt">Look for duplicate or very similar tasks and propose which ones to merge or remove.</string>
+    <string name="ai_action_fill_gaps">Fill the gaps</string>
+    <string name="ai_action_fill_gaps_prompt">Look at my calendar and propose how to use the free gaps this week with my pending tasks, with no overlaps and with breaks.</string>
+    <string name="ai_action_organise_week">Organise my week</string>
+    <string name="ai_action_organise_week_prompt">Organise my week: review overdue and pending tasks, routines and shopping, and propose a plan per day with no overlaps, with breaks and free time.</string>
+    <string name="ai_action_aisles">Group by aisle</string>
+    <string name="ai_action_aisles_prompt">Group my shopping list items by supermarket aisle so I can shop faster.</string>
+    <string name="ai_action_missing">Suggest what is missing</string>
+    <string name="ai_action_missing_prompt">Review my shopping lists and suggest items I might be missing based on what I usually buy.</string>
+    <string name="ai_action_routines">Adjust my routines</string>
+    <string name="ai_action_routines_prompt">Review my routines and their times and propose adjustments so they fit my day better.</string>
+    <string name="ai_action_new_routine">Create a routine</string>
+    <string name="ai_action_new_routine_prompt">Help me create a new routine: ask me what for, then propose the steps and times.</string>
+    <string name="ai_action_focus">Prepare a focus session</string>
+    <string name="ai_action_focus_prompt">Prepare a focus session for me: pick my most important pending task and propose how long to focus and what to do first.</string>
+    <string name="ai_action_overdue">Spread out overdue tasks</string>
+    <string name="ai_action_overdue_prompt">Spread my overdue tasks over the next few days so none of them pile up, with no overlaps.</string>
+    <string name="insights_achievements">Achievements</string>
+    <string name="achievement_first_points">First points earned</string>
+    <string name="achievement_week_goal">Weekly goal reached</string>
+    <string name="achievement_focus_bonus">Focus bonus earned</string>
+    <string name="achievement_record_day">Best day: %1$d points</string>
+    <string name="achievement_locked">Not yet</string>
+    <string name="ai_example_capture_chip">Tomorrow: study, shopping and gym</string>
+    <string name="ai_example_capture_prompt">Tomorrow I will study maths, add milk and eggs to the shopping list, and at 18:00 gym.</string>
+    <string name="ai_example_shopping_chip">Add to shopping</string>
+    <string name="ai_example_shopping_prompt">Add milk, eggs and bread to the shopping list.</string>
+    <string name="more_ai_slogan">AI leads; the rest supports</string>
+    <string name="achievement_total_25">25 points in total</string>
+    <string name="achievement_record_5">5 points in a single day</string>
+</resources>

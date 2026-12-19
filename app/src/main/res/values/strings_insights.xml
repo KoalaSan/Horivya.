@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="insights_title">Insights</string>
+    <string name="insights_title">Progress</string>
     <string name="insights_intro">A quiet look back at your week. Counted on this phone only.</string>
     <string name="insights_done_today">Done today</string>
     <string name="insights_open">Open</string>

@@ -4,7 +4,7 @@
     <string name="greeting_afternoon">Good afternoon</string>
     <string name="greeting_evening">Good evening</string>
     <string name="greeting_night">Hello, night owl</string>
-    <string name="today_summary_clear">You\'re all clear</string>
+    <string name="today_summary_clear">All clear for today</string>
     <plurals name="today_summary_left">
         <item quantity="one">%d task left</item>
         <item quantity="other">%d tasks left</item>
@@ -19,7 +19,7 @@
     </plurals>
     <string name="today_move_to_today">Move to today</string>
     <string name="today_empty_title">Nothing planned for today</string>
-    <string name="today_empty_message">Enjoy the calm, or add a task with the button below.</string>
+    <string name="today_empty_message">Enjoy the calm, or ask Horivya AI to plan something for you.</string>
     <string name="today_all_done_title">All done for today</string>
     <string name="today_all_done_message">Nice work. Everything due today is finished.</string>
     <string name="today_nothing_else">Nothing else due today.</string>
@@ -35,4 +35,18 @@
         <item quantity="one">%1$d step to keep your %2$d-day streak</item>
         <item quantity="other">%1$d steps to keep your %2$d-day streak</item>
     </plurals>
+    <string name="today_next_up">Next up: %1$s</string>
+    <string name="today_urgent_overdue">Most urgent: %1$s</string>
+    <string name="today_ai_title">Ask Horivya AI for anything</string>
+    <string name="today_ai_subtitle">Tasks, shopping, routines or your whole day, in one sentence.</string>
+    <string name="today_ai_organize">Organise it for me</string>
+    <string name="today_ai_organize_prompt">Organise my day: review my overdue and pending tasks, routines and shopping, and propose a plan with no overlaps, with breaks and some free time.</string>
+    <string name="today_ai_ask">Ask the AI</string>
+    <string name="today_ai_voice">Ask by voice</string>
+    <string name="today_suggestion_title">A suggestion for you</string>
+    <string name="today_suggestion_overdue">“%1$s” is still overdue. Want me to reschedule it or split it into smaller steps?</string>
+    <string name="today_suggestion_prompt">“%1$s” is overdue. Propose rescheduling it or splitting it into smaller steps, whichever fits my day best.</string>
+    <string name="today_suggestion_action">Sort it out with AI</string>
+    <string name="gamification_week_goal_progress">%1$d of %2$d this week</string>
+    <string name="gamification_plus_one">+%1$d point</string>
 </resources>
