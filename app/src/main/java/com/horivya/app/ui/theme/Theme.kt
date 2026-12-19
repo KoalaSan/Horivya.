@@ -90,14 +90,14 @@ private fun lightScheme(seed: Color): ColorScheme = lightColorScheme(
     surface = tone(seed, 0.975f, 0.20f),
     onSurface = Color(0xFF191C1A),
     surfaceVariant = tone(seed, 0.90f, 0.15f),
-    onSurfaceVariant = Color(0xFF414943),
+    onSurfaceVariant = Color(0xFF3D453F),
     surfaceContainerLowest = Color.White,
     surfaceContainerLow = tone(seed, 0.955f, 0.18f),
     surfaceContainer = tone(seed, 0.94f, 0.18f),
     surfaceContainerHigh = tone(seed, 0.925f, 0.16f),
     surfaceContainerHighest = tone(seed, 0.905f, 0.15f),
     outline = Color(0xFF717973),
-    outlineVariant = Color(0xFFC1C9C2),
+    outlineVariant = Color(0xFFB7C0B8),
     error = Color(0xFFB3261E),
     errorContainer = Color(0xFFF9DEDC),
 )
@@ -121,7 +121,7 @@ private fun darkScheme(seed: Color, amoled: Boolean): ColorScheme {
         surface = tone(seed, 0.065f, 0.15f),
         onSurface = Color(0xFFE1E3DF),
         surfaceVariant = tone(seed, 0.20f, 0.10f),
-        onSurfaceVariant = Color(0xFFC1C9C2),
+        onSurfaceVariant = Color(0xFFC9D1CA),
         surfaceContainerLowest = tone(seed, 0.045f, 0.15f),
         surfaceContainerLow = tone(seed, 0.09f, 0.14f),
         surfaceContainer = tone(seed, 0.11f, 0.13f),
@@ -154,16 +154,22 @@ val HorivyaTypography = Typography().let { t ->
         headlineSmall = t.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
         titleLarge = t.titleLarge.copy(fontWeight = FontWeight.SemiBold),
         titleMedium = t.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+        titleSmall = t.titleSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.1.sp),
+        bodyLarge = t.bodyLarge.copy(lineHeight = 24.sp),
+        bodyMedium = t.bodyMedium.copy(lineHeight = 21.sp),
+        bodySmall = t.bodySmall.copy(lineHeight = 17.sp),
         labelLarge = t.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+        labelMedium = t.labelMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp),
+        labelSmall = t.labelSmall.copy(fontWeight = FontWeight.Medium),
     )
 }
 
 val HorivyaShapes = Shapes(
     extraSmall = RoundedCornerShape(6.dp),
     small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(30.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp),
 )
 
 /** Small text used for metadata (due labels, counts). */
