@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unfinished_badge">Sin terminar</string>
+    <string name="unfinished_postpone_action">Sin terminar: pasar a mañana</string>
+    <string name="unfinished_move_today">Pasar a hoy</string>
+    <string name="unfinished_snack_postponed">«%1$s» sigue mañana (%2$s), marcada como sin terminar</string>
+    <string name="unfinished_snack_today">«%1$s» pasa a hoy (%2$s)</string>
+    <string name="unfinished_focus_question">¿Terminaste «%1$s»?</string>
+    <string name="unfinished_focus_done">Sí, completar</string>
+    <string name="unfinished_focus_tomorrow">No, seguir mañana</string>
+    <string name="unfinished_focus_not_now">Ahora no</string>
+    <string name="unfinished_focus_paused_action">No la terminé: seguir mañana</string>
+    <string name="unfinished_focus_snack">«%1$s» sigue mañana, marcada como sin terminar</string>
+</resources>

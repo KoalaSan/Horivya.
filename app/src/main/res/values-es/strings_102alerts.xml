@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alerts102_snooze_minutes">Posponer %1$d min</string>
+    <string name="alerts102_unfinished_tomorrow">Sin terminar: mañana</string>
+    <string name="alerts102_unfinished">Sin terminar</string>
+    <string name="alerts102_unfinished_prefix">Sin terminar · </string>
+    <plurals name="alerts102_unfinished_count">
+        <item quantity="one">%d sin terminar</item>
+        <item quantity="other">%d sin terminar</item>
+    </plurals>
+    <string name="alerts102_routine_done">Hecha hoy</string>
+    <plurals name="alerts102_group_title">
+        <item quantity="one">%d recordatorio</item>
+        <item quantity="other">%d recordatorios</item>
+    </plurals>
+    <string name="alerts102_group_text">Toca para abrir Horivya</string>
+    <string name="alerts102_test_title">Alerta de prueba de Horivya</string>
+    <string name="alerts102_test_text">Si ves y oyes esto, las notificaciones funcionan en este móvil.</string>
+    <string name="alerts102_evening_title">Resumen de la noche · %1$d vencidas · %2$d sin terminar · %3$d mañana</string>
+    <string name="alerts102_evening_overdue_line">Vencida: %1$s</string>
+    <string name="alerts102_evening_unfinished_line">Sin terminar: %1$s</string>
+    <string name="alerts102_evening_tomorrow_line">Mañana: %1$s</string>
+    <string name="alerts102_snooze_title">Botón posponer</string>
+    <string name="alerts102_snooze_summary">Cuánto espera «Posponer» en las alertas de tareas y rutinas</string>
+    <string name="alerts102_repeat_title">Repetir si no la atiendes</string>
+    <string name="alerts102_repeat_summary">Vuelve a avisar hasta 3 veces mientras la notificación siga ahí. Si la descartas, deja de repetir.</string>
+    <string name="alerts102_repeat_off">Nunca</string>
+    <string name="alerts102_minutes_short">%1$d min</string>
+    <string name="alerts102_quiet_title">Horas tranquilas</string>
+    <string name="alerts102_quiet_summary">Las alertas llegan igual, en silencio y sin saltar en pantalla. El No molestar de Android siempre manda; el Pomodoro conserva su sonido.</string>
+    <string name="alerts102_quiet_start">Silencio desde</string>
+    <string name="alerts102_quiet_end">Silencio hasta</string>
+    <string name="alerts102_evening_title_setting">Resumen de la noche</string>
+    <string name="alerts102_evening_summary">Un vistazo tranquilo a vencidas, sin terminar y mañana</string>
+    <string name="alerts102_evening_time">Hora del resumen de la noche</string>
+    <string name="alerts102_diagnostic_title">Comprobación de alertas</string>
+    <string name="alerts102_diagnostic_next">Próxima alarma: %1$s</string>
+    <string name="alerts102_diagnostic_none">Ahora mismo no hay ninguna alarma programada</string>
+    <string name="alerts102_diagnostic_channels">Canales: %1$s</string>
+    <string name="alerts102_channel_on">activo</string>
+    <string name="alerts102_channel_off">apagado</string>
+    <string name="alerts102_channel_silent">silencioso</string>
+    <string name="alerts102_test_button">Enviar alerta de prueba</string>
+    <string name="alerts102_test_sent">Alerta de prueba enviada. Mira tus notificaciones.</string>
+    <string name="alerts102_test_blocked">Las notificaciones de Horivya están apagadas, así que la prueba no puede llegar.</string>
+    <string name="alerts102_channel_settings">Sonido y vibración por canal</string>
+    <string name="alerts102_channel_settings_summary">Android controla el sonido, la vibración y la importancia de cada canal</string>
+    <string name="alerts102_battery_brand">En móviles %1$s permite también el inicio automático / segundo plano de Horivya y bloquéala en apps recientes si los recordatorios siguen llegando tarde.</string>
+    <string name="alerts102_kw">posponer repetir horas tranquilas resumen noche prueba alerta diagnostico canales sonido vibracion</string>
+</resources>

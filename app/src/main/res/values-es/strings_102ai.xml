@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai102_example_report_chip">Reporte de mi semana</string>
+    <string name="ai102_example_report_prompt">Hazme un reporte de mi semana y dime cómo organizarme mejor.</string>
+    <string name="ai102_example_unfinished_chip">¿Qué tengo sin terminar?</string>
+    <string name="ai102_example_unfinished_prompt">¿Qué tengo sin terminar o vencido? Propón cuándo hacerlo sin solapes.</string>
+</resources>

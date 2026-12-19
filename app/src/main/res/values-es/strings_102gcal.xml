@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gcal_accounts">Cuenta: %1$s</string>
+    <string name="gcal_status_summary">Leyendo %1$d de %2$d calendarios · Las tareas se publican en: %3$s</string>
+    <string name="gcal_status_no_target">ningún calendario editable</string>
+    <string name="gcal_open_calendar">Abrir Google Calendar</string>
+    <string name="gcal_new_event">Evento nuevo</string>
+    <string name="gcal_what_syncs_title">Qué publica Horivya</string>
+    <string name="gcal_what_syncs_info">Las tareas abiertas con fecha (con su hora, o todo el día si no tienen). No se publican las tareas sin fecha, los planes de semana/mes/año ni las completadas. Los eventos que publica Horivya nunca salen dos veces ni bloquean la planificación dos veces.</string>
+    <string name="gcal_lists_info">Listas que se publican. Desmarca una lista para que sus tareas no vayan a Google Calendar; los eventos ya publicados de esa lista se quitan en la siguiente sincronización.</string>
+    <string name="gcal_last_sync_failed">La última sincronización no terminó. Revisa los permisos de arriba y sincroniza otra vez.</string>
+    <string name="gcal_events_count">%1$d eventos</string>
+    <string name="gcal_event_recurring">Se repite</string>
+    <string name="gcal_event_multi_day">Varios días</string>
+    <string name="gcal_event_open">Abrir en Google Calendar</string>
+    <string name="gcal_event_edit">Editar en Google Calendar</string>
+    <string name="gcal_event_delete">Borrar evento</string>
+    <string name="gcal_event_delete_title">¿Borrar este evento?</string>
+    <string name="gcal_event_delete_info">«%1$s» se borrará de Google Calendar. No se puede deshacer desde Horivya.</string>
+    <string name="gcal_event_close">Cerrar</string>
+</resources>

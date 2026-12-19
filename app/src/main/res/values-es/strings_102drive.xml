@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_drive_section">Carpeta de Google Drive</string>
+    <string name="backup_drive_summary">Elige tu carpeta de Google Drive una vez y Horivya guardará ahí también tus copias automáticas y manuales, para que sobrevivan si pierdes este móvil. Las sube la app de Drive; Horivya nunca inicia sesión en Google. Tu clave de Gemini nunca va en la copia.</string>
+    <string name="backup_drive_pick">Elegir carpeta de Drive</string>
+    <string name="backup_drive_change">Cambiar carpeta</string>
+    <string name="backup_drive_remove">Quitar carpeta</string>
+    <string name="backup_drive_folder">Carpeta: %1$s</string>
+    <string name="backup_drive_last">Última copia en Drive: %1$s (%2$s)</string>
+    <string name="backup_drive_never">Aún no hay copia guardada en Drive. Crea una ahora o activa las copias automáticas.</string>
+    <string name="backup_drive_permission_lost">Horivya ya no tiene permiso para esa carpeta. Elígela otra vez para seguir guardando copias ahí.</string>
+    <string name="backup_drive_error">La última copia en Drive falló: %1$s</string>
+    <string name="backup_drive_saved">También guardada en tu carpeta de Drive.</string>
+    <string name="backup_drive_failed">Guardada en este móvil, pero la copia en Drive falló: %1$s</string>
+    <string name="backup_drive_files">Copias en tu carpeta de Drive</string>
+    <string name="backup_drive_restore">Restaurar</string>
+</resources>

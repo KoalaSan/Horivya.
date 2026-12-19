@@ -90,7 +90,7 @@
     <string name="channel_routines_desc">Un empujón cuando está programado el inicio de una rutina</string>
     <string name="channel_agenda">Agenda diaria</string>
     <string name="channel_agenda_desc">Un resumen tranquilo del día cada mañana (desactivado de forma predeterminada)</string>
-    <string name="channel_focus">Temporizador de enfoque</string>
+    <string name="channel_focus">Pomodoro</string>
     <string name="channel_focus_desc">Te indica cuándo finaliza una sesión de concentración.</string>
     <string name="channel_updates">Actualizaciones de la app</string>
     <string name="channel_updates_desc">Te avisa cuando hay una versión nueva de Horivya</string>
@@ -307,7 +307,7 @@
     <string name="repeat_every_year">Cada año</string>
     <string name="repeat_weekly_on">Semanalmente el %1$s</string>
     <string name="repeat_monthly_on">Mensualmente el día %1$d</string>
-    <string name="repeat_custom">Costumbre</string>
+    <string name="repeat_custom">Personalizado</string>
     <string name="repeat_every">Cada</string>
     <string name="repeat_on">On</string>
     <string name="repeat_on_days">%1$s on %2$s</string>
@@ -368,10 +368,10 @@
         <item quantity="other">años</item>
     </plurals>
     <string name="editor_plan_later">Más tarde…</string>
-    <string name="focus_title">Temporizador de enfoque</string>
-    <string name="focus_on_task">Centrándose en "%1$s"</string>
+    <string name="focus_title">Pomodoro</string>
+    <string name="focus_on_task">Concentrado en "%1$s"</string>
     <string name="focus_status_ready">Listo</string>
-    <string name="focus_status_running">Enfoque</string>
+    <string name="focus_status_running">Concentrado</string>
     <string name="focus_status_paused">En pausa</string>
     <plurals name="focus_minutes_left">
         <item quantity="one">%d minuto restante</item>
@@ -381,7 +381,7 @@
         <item quantity="one">%d min</item>
         <item quantity="other">%d min</item>
     </plurals>
-    <string name="focus_custom">Costumbre</string>
+    <string name="focus_custom">Personalizado</string>
     <plurals name="focus_custom_value">
         <item quantity="one">Personalizado · %d min</item>
         <item quantity="other">Personalizado · %d min</item>
@@ -389,9 +389,9 @@
     <string name="focus_custom_title">Duración de la sesión</string>
     <string name="focus_custom_label">Minutos</string>
     <string name="focus_custom_error">Escribe de 1 a 180 minutos</string>
-    <string name="focus_start">Comenzar</string>
-    <string name="focus_pause">Pausa</string>
-    <string name="focus_resume">Reanudar</string>
+    <string name="focus_start">Empezar</string>
+    <string name="focus_pause">Pausar</string>
+    <string name="focus_resume">Seguir</string>
     <string name="focus_stop">Detener</string>
     <string name="focus_no_notifications">Las notificaciones están desactivadas, por lo que el final de una sesión solo se mostrará aquí en la aplicación.</string>
     <string name="focus_complete_task">tarea completa</string>
@@ -473,8 +473,8 @@
     <string name="routines_weekdays">Días laborables</string>
     <string name="routines_weekends">Fines de semana</string>
     <string name="routines_edit">Editar rutina</string>
-    <string name="routines_pause">Pausa</string>
-    <string name="routines_resume">Reanudar</string>
+    <string name="routines_pause">Pausar</string>
+    <string name="routines_resume">Seguir</string>
     <string name="routines_paused_notice">En pausa. Permanece fuera de Hoy y no envía recordatorios hasta que lo reanude.</string>
     <string name="routines_not_today_notice">No programado para hoy. Los pasos que marcas siguen contando.</string>
     <string name="routines_reset_today">Reiniciar hoy</string>
@@ -700,12 +700,12 @@
         <item quantity="one">Mostrar subtarea %d</item>
         <item quantity="other">Mostrar subtareas %d</item>
     </plurals>
-    <string name="tasks_my_lists">mis listas</string>
+    <string name="tasks_my_lists">Mis listas</string>
     <string name="tasks_new_list">Nueva lista</string>
     <string name="tasks_edit_list">Editar lista</string>
     <string name="tasks_delete_list">Eliminar lista</string>
     <string name="tasks_list_name">Nombre de la lista</string>
-    <string name="tasks_lists_empty">Agrupe las tareas en listas como Trabajo, Hogar o Diligencias.</string>
+    <string name="tasks_lists_empty">Agrupa tus tareas en listas como Trabajo, Hogar o Diligencias.</string>
     <string name="tasks_tags">Etiquetas</string>
     <string name="tasks_templates">Plantillas</string>
     <string name="tasks_favorite">Favorito</string>
