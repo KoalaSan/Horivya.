@@ -9,6 +9,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.horivya.app.R
 import com.horivya.app.HorivyaApp
+import com.horivya.app.domain.UnfinishedTask
 import com.horivya.app.ui.common.Formatters
 import kotlinx.coroutines.flow.first
 import java.time.Duration
@@ -26,6 +27,7 @@ import java.util.concurrent.TimeUnit
 object DailyWork {
     private const val ROLLOVER = "day_rollover"
     private const val AGENDA = "daily_agenda"
+    private const val EVENING = "evening_summary"
 
     fun scheduleRollover(context: Context) {
         val now = LocalDateTime.now()
@@ -51,6 +53,21 @@ object DailyWork {
             .build()
         wm.enqueueUniqueWork(AGENDA, ExistingWorkPolicy.REPLACE, request)
     }
+
+    fun scheduleEvening(context: Context, enabled: Boolean, minuteOfDay: Int) {
+        val wm = WorkManager.getInstance(context)
+        if (!enabled) {
+            wm.cancelUniqueWork(EVENING)
+            return
+        }
+        val now = LocalDateTime.now()
+        var next = LogicalDay.today().atTime(LocalTime.of(minuteOfDay / 60, minuteOfDay % 60))
+        if (!next.isAfter(now)) next = next.plusDays(1)
+        val request = OneTimeWorkRequestBuilder<EveningSummaryWorker>()
+            .setInitialDelay(Duration.between(now, next).toMillis(), TimeUnit.MILLISECONDS)
+            .build()
+        wm.enqueueUniqueWork(EVENING, ExistingWorkPolicy.REPLACE, request)
+    }
 }
 
 class DayRolloverWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -73,15 +90,54 @@ class DailyAgendaWorker(context: Context, params: WorkerParameters) : CoroutineW
             val ctx = applicationContext
             if (rows.isNotEmpty()) {
                 val overdue = rows.count { it.task.dueDate!!.isBefore(today) }
+                val unfinished = rows.count { UnfinishedTask.isUnfinished(it.task) }
                 val title = ctx.resources.getQuantityString(R.plurals.agenda_title, rows.size, rows.size) +
-                    if (overdue > 0) " · " + ctx.resources.getQuantityString(R.plurals.agenda_overdue, overdue, overdue) else ""
+                    (if (overdue > 0) " · " + ctx.resources.getQuantityString(R.plurals.agenda_overdue, overdue, overdue) else "") +
+                    (if (unfinished > 0) " · " + ctx.resources.getQuantityString(R.plurals.alerts102_unfinished_count, unfinished, unfinished) else "")
                 val lines = rows.map { r ->
                     val time = r.task.dueTime?.let { Formatters.time(ctx, it) + "  " } ?: ""
-                    time + r.task.title
+                    val mark = if (UnfinishedTask.isUnfinished(r.task)) ctx.getString(R.string.alerts102_unfinished_prefix) else ""
+                    mark + time + r.task.title
                 }
                 Notifications.showAgenda(ctx, title, lines)
             }
             DailyWork.scheduleAgenda(ctx, true, settings.dailyAgendaMinutes)
+        }
+        return Result.success()
+    }
+}
+
+/** Evening summary: what is overdue/unfinished and what tomorrow brings. Quiet channel, no network constraint. */
+class EveningSummaryWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val c = (applicationContext as HorivyaApp).container
+        val settings = c.settings.current()
+        if (settings.eveningSummaryEnabled) {
+            val today = LogicalDay.today()
+            val tomorrow = today.plusDays(1)
+            val rows = c.tasks.observeDueOnOrBefore(tomorrow).first()
+            val ctx = applicationContext
+            val overdue = rows.filter { it.task.dueDate!!.isBefore(today) }
+            val unfinished = rows.filter { UnfinishedTask.isUnfinished(it.task) }
+            val tomorrowRows = rows.filter { it.task.dueDate == tomorrow }
+            val lines = buildList {
+                overdue.take(3).forEach { add(ctx.getString(R.string.alerts102_evening_overdue_line, it.task.title)) }
+                unfinished.filter { it !in overdue }.take(3).forEach {
+                    add(ctx.getString(R.string.alerts102_evening_unfinished_line, it.task.title))
+                }
+                tomorrowRows.take(4).forEach { r ->
+                    val time = r.task.dueTime?.let { Formatters.time(ctx, it) + "  " } ?: ""
+                    add(ctx.getString(R.string.alerts102_evening_tomorrow_line, time + r.task.title))
+                }
+            }
+            if (lines.isNotEmpty()) {
+                val title = ctx.getString(
+                    R.string.alerts102_evening_title,
+                    overdue.size, unfinished.size, tomorrowRows.size,
+                )
+                Notifications.showEveningSummary(ctx, title, lines)
+            }
+            DailyWork.scheduleEvening(ctx, true, settings.eveningSummaryMinutes)
         }
         return Result.success()
     }

@@ -16,6 +16,7 @@ import com.horivya.app.MainActivity
 import com.horivya.app.R
 import com.horivya.app.data.db.RoutineEntity
 import com.horivya.app.data.db.TaskEntity
+import com.horivya.app.domain.UnfinishedTask
 import com.horivya.app.ui.common.Formatters
 
 /** Notification channels and builders. Every notification is plain and local; nothing leaves the device. */
@@ -31,6 +32,9 @@ object Notifications {
     const val FOCUS_NOTIFICATION_ID = 2
     const val UPDATE_NOTIFICATION_ID = 3
     const val BACKUP_NOTIFICATION_ID = 4
+    const val GROUP_SUMMARY_ID = 6
+    const val TEST_NOTIFICATION_ID = 7
+    private const val GROUP_TASKS = "horivya_tasks"
 
     // Ids for task and routine notifications are derived from their database ids in separate ranges.
     fun taskNotificationId(taskId: Long): Int = (1_000_000 + (taskId % 900_000_000)).toInt()
@@ -86,43 +90,66 @@ object Notifications {
         return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
-    fun showTaskReminder(context: Context, task: TaskEntity) {
+    private fun routineActionIntent(context: Context, action: String, routineId: Long): PendingIntent {
+        val intent = Intent(context, NotificationActionReceiver::class.java)
+            .setAction(action)
+            .setData("horivya://routine/$routineId/$action".toUri())
+            .putExtra(NotificationActionReceiver.EXTRA_ROUTINE_ID, routineId)
+        return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
+    /** Quiet hours: the alert is still visible, but silent and without heads-up. System Do Not Disturb always wins. */
+    private fun applyQuiet(context: Context, builder: NotificationCompat.Builder): NotificationCompat.Builder =
+        if (NotificationPrefs.isQuietNow(context)) builder.setSilent(true).setPriority(NotificationCompat.PRIORITY_LOW) else builder
+
+    fun showTaskReminder(context: Context, task: TaskEntity, alertAgain: Boolean = false) {
         if (!canPost(context)) return
         val id = taskNotificationId(task.id)
         val due = task.dueDate?.let { Formatters.dueLabel(context, it, task.dueTime) }
-        val text = listOfNotNull(due, task.notes.lineSequence().firstOrNull()?.takeIf { it.isNotBlank() }).joinToString(" · ")
+        val unfinished = if (UnfinishedTask.isUnfinished(task)) context.getString(R.string.alerts102_unfinished) else null
+        val text = listOfNotNull(unfinished, due, task.notes.lineSequence().firstOrNull()?.takeIf { it.isNotBlank() }).joinToString(" · ")
+        val snooze = NotificationPrefs.snoozeMinutes(context)
         val builder = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
             .setSmallIcon(R.drawable.ic_stat_horivya)
             .setContentTitle(task.title)
             .setContentText(text.ifEmpty { context.getString(R.string.notification_reminder_fallback) })
-            .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(due, task.notes.takeIf { it.isNotBlank() }).joinToString("\n")))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(unfinished, due, task.notes.takeIf { it.isNotBlank() }).joinToString("\n")))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setGroup(GROUP_TASKS)
             .setContentIntent(openIntent(context, "horivya://task/${task.id}", id))
+            .setDeleteIntent(actionIntent(context, NotificationActionReceiver.ACTION_DISMISS, task.id, task.dueDate?.toEpochDay()))
             .setAutoCancel(true)
-            .setOnlyAlertOnce(true)
+            .setOnlyAlertOnce(!alertAgain)
             .addAction(R.drawable.ic_check, context.getString(R.string.action_complete),
                 actionIntent(context, NotificationActionReceiver.ACTION_COMPLETE, task.id, task.dueDate?.toEpochDay()))
-            .addAction(R.drawable.ic_snooze, context.getString(R.string.action_snooze_15),
+            .addAction(R.drawable.ic_snooze, context.getString(R.string.alerts102_snooze_minutes, snooze),
                 actionIntent(context, NotificationActionReceiver.ACTION_SNOOZE, task.id, task.dueDate?.toEpochDay()))
-        if (task.recurrence == null) {
-            builder.addAction(R.drawable.ic_event, context.getString(R.string.action_tomorrow),
+            .addAction(R.drawable.ic_event, context.getString(R.string.alerts102_unfinished_tomorrow),
                 actionIntent(context, NotificationActionReceiver.ACTION_TOMORROW, task.id, task.dueDate?.toEpochDay()))
-        }
-        post(context, id, builder)
+        post(context, id, applyQuiet(context, builder))
+        refreshGroupSummary(context)
     }
 
     fun showRoutineReminder(context: Context, routine: RoutineEntity, stepCount: Int) {
         if (!canPost(context)) return
         val id = routineNotificationId(routine.id)
+        val snooze = NotificationPrefs.snoozeMinutes(context)
         val builder = NotificationCompat.Builder(context, CHANNEL_ROUTINES)
             .setSmallIcon(R.drawable.ic_stat_horivya)
             .setContentTitle("${routine.emoji} ${routine.name}")
             .setContentText(context.resources.getQuantityString(R.plurals.routine_steps_count, stepCount, stepCount))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setGroup(GROUP_TASKS)
             .setContentIntent(openIntent(context, "horivya://routine/${routine.id}", id))
             .setAutoCancel(true)
-        post(context, id, builder)
+            .setOnlyAlertOnce(true)
+            .addAction(R.drawable.ic_check, context.getString(R.string.alerts102_routine_done),
+                routineActionIntent(context, NotificationActionReceiver.ACTION_ROUTINE_DONE, routine.id))
+            .addAction(R.drawable.ic_snooze, context.getString(R.string.alerts102_snooze_minutes, snooze),
+                routineActionIntent(context, NotificationActionReceiver.ACTION_ROUTINE_SNOOZE, routine.id))
+        post(context, id, applyQuiet(context, builder))
+        refreshGroupSummary(context)
     }
 
     fun showAgenda(context: Context, title: String, lines: List<String>) {
@@ -137,7 +164,7 @@ object Notifications {
             .setStyle(style)
             .setContentIntent(openIntent(context, "horivya://today", AGENDA_NOTIFICATION_ID))
             .setAutoCancel(true)
-        post(context, AGENDA_NOTIFICATION_ID, builder)
+        post(context, AGENDA_NOTIFICATION_ID, applyQuiet(context, builder))
     }
 
     fun showFocusDone(context: Context, title: String, text: String) {
@@ -166,7 +193,7 @@ object Notifications {
             .setContentIntent(openIntent(context, "horivya://today", UPDATE_NOTIFICATION_ID))
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
-        post(context, UPDATE_NOTIFICATION_ID, builder)
+        post(context, UPDATE_NOTIFICATION_ID, applyQuiet(context, builder))
     }
 
     /** Gentle nudge when no backup has been made for a long time; tapping opens the backup screen. */
@@ -186,12 +213,85 @@ object Notifications {
             .setContentIntent(openIntent(context, "horivya://backup", BACKUP_NOTIFICATION_ID))
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
-        post(context, BACKUP_NOTIFICATION_ID, builder)
+        post(context, BACKUP_NOTIFICATION_ID, applyQuiet(context, builder))
+    }
+
+    /** Evening look-back/look-ahead: overdue, unfinished and tomorrow in one quiet summary. */
+    fun showEveningSummary(context: Context, title: String, lines: List<String>) {
+        if (!canPost(context) || lines.isEmpty()) return
+        val style = NotificationCompat.InboxStyle()
+        lines.take(6).forEach { style.addLine(it) }
+        if (lines.size > 6) style.setSummaryText(context.getString(R.string.agenda_more, lines.size - 6))
+        val builder = NotificationCompat.Builder(context, CHANNEL_AGENDA)
+            .setSmallIcon(R.drawable.ic_stat_horivya)
+            .setContentTitle(title)
+            .setContentText(lines.first())
+            .setStyle(style)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setContentIntent(openIntent(context, "horivya://today", AGENDA_NOTIFICATION_ID + 10))
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+        post(context, AGENDA_NOTIFICATION_ID + 10, applyQuiet(context, builder))
+    }
+
+    /** Settings diagnostic: proves permission, channel and sound/vibration exactly as Android will deliver them. */
+    fun showTest(context: Context): Boolean {
+        if (!canPost(context)) return false
+        val builder = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
+            .setSmallIcon(R.drawable.ic_stat_horivya)
+            .setContentTitle(context.getString(R.string.alerts102_test_title))
+            .setContentText(context.getString(R.string.alerts102_test_text))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(openIntent(context, "horivya://today", TEST_NOTIFICATION_ID))
+            .setAutoCancel(true)
+        post(context, TEST_NOTIFICATION_ID, builder)
+        return true
+    }
+
+    fun isActive(context: Context, notificationId: Int): Boolean = runCatching {
+        context.getSystemService(NotificationManager::class.java).activeNotifications.any { it.id == notificationId }
+    }.getOrDefault(false)
+
+    /** Channel importance as the user left it in Android settings (null before Android 8 / if deleted). */
+    fun channelImportance(context: Context, channelId: String): Int? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null
+        return context.getSystemService(NotificationManager::class.java).getNotificationChannel(channelId)?.importance
+    }
+
+    fun cancelRoutine(context: Context, routineId: Long) {
+        NotificationManagerCompat.from(context).cancel(routineNotificationId(routineId))
+        refreshGroupSummary(context)
+    }
+
+    private fun refreshGroupSummary(context: Context) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        val children = runCatching {
+            nm.activeNotifications.count { it.notification.group == GROUP_TASKS && it.id != GROUP_SUMMARY_ID }
+        }.getOrDefault(0)
+        if (children < 2) {
+            NotificationManagerCompat.from(context).cancel(GROUP_SUMMARY_ID)
+            return
+        }
+        val builder = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
+            .setSmallIcon(R.drawable.ic_stat_horivya)
+            .setContentTitle(context.resources.getQuantityString(R.plurals.alerts102_group_title, children, children))
+            .setContentText(context.getString(R.string.alerts102_group_text))
+            .setGroup(GROUP_TASKS)
+            .setGroupSummary(true)
+            .setSilent(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(openIntent(context, "horivya://today", GROUP_SUMMARY_ID))
+            .setAutoCancel(true)
+        post(context, GROUP_SUMMARY_ID, builder)
     }
 
     fun cancelUpdate(context: Context) = NotificationManagerCompat.from(context).cancel(UPDATE_NOTIFICATION_ID)
 
-    fun cancelTask(context: Context, taskId: Long) = NotificationManagerCompat.from(context).cancel(taskNotificationId(taskId))
+    fun cancelTask(context: Context, taskId: Long) {
+        NotificationManagerCompat.from(context).cancel(taskNotificationId(taskId))
+        refreshGroupSummary(context)
+    }
 
     private fun post(context: Context, id: Int, builder: NotificationCompat.Builder) {
         try {

@@ -64,6 +64,7 @@ class ReminderScheduler(
             val pending = task.nextReminderAt
             if (catchUp && pending != null && pending <= now.toEpochMilli() && now.toEpochMilli() - pending < MISSED_WINDOW_MS) {
                 Notifications.showTaskReminder(context, task)
+                scheduleTaskRepeat(task.id, 0)
             }
             armTask(task.id, defaultTime)
         }
@@ -80,6 +81,7 @@ class ReminderScheduler(
         val paused = task?.recurrence?.paused == true
         if (task == null || task.isCompleted || task.deletedAt != null || task.archived || paused) {
             cancel(intent)
+            cancelTaskRepeat(id)
             if (task != null && task.nextReminderAt != null) tasks.setNextReminderAt(id, null)
             if (task == null || task.isCompleted || task.deletedAt != null) Notifications.cancelTask(context, id)
             return
@@ -121,6 +123,31 @@ class ReminderScheduler(
         }
     }
 
+    /** Optional re-alert if the task notification is still sitting unattended. One alarm per task, replaced not duplicated. */
+    fun scheduleTaskRepeat(taskId: Long, alreadyRepeated: Int) {
+        val minutes = NotificationPrefs.repeatMinutes(context)
+        if (minutes <= 0 || alreadyRepeated >= com.horivya.app.domain.NotificationPolicy.MAX_REPEATS) return
+        set(clock.millis() + minutes * 60_000L, taskRepeatIntent(taskId, alreadyRepeated))
+    }
+
+    fun cancelTaskRepeat(taskId: Long) {
+        // PendingIntent identity ignores extras, so any count cancels the armed repeat.
+        cancel(taskRepeatIntent(taskId, 0))
+    }
+
+    /** One-off routine snooze; the regular weekday alarm is left untouched. */
+    fun scheduleRoutineSnooze(routineId: Long) {
+        val minutes = NotificationPrefs.snoozeMinutes(context)
+        set(clock.millis() + minutes * 60_000L, routineSnoozeIntent(routineId))
+    }
+
+    /** Earliest armed task/routine reminder, for the Settings diagnostic. */
+    suspend fun nextAlarmAt(): Long? {
+        val taskAt = tasks.tasksNeedingAlarms().mapNotNull { it.nextReminderAt }.minOrNull()
+        val routineAt = routines.getRoutines().mapNotNull { it.nextReminderAt }.minOrNull()
+        return listOfNotNull(taskAt, routineAt).minOrNull()
+    }
+
     fun scheduleFocusEnd(atMillis: Long) = set(atMillis, focusIntent())
     fun cancelFocusEnd() = cancel(focusIntent())
 
@@ -146,6 +173,17 @@ class ReminderScheduler(
     private fun routineIntent(routineId: Long) = broadcast(ReminderReceiver.ACTION_ROUTINE, "horivya://alarm/routine/$routineId") {
         putExtra(ReminderReceiver.EXTRA_ID, routineId)
     }
+
+    private fun taskRepeatIntent(taskId: Long, alreadyRepeated: Int) =
+        broadcast(ReminderReceiver.ACTION_TASK_REPEAT, "horivya://alarm/task/$taskId/repeat") {
+            putExtra(ReminderReceiver.EXTRA_ID, taskId)
+            putExtra(ReminderReceiver.EXTRA_REPEAT_COUNT, alreadyRepeated)
+        }
+
+    private fun routineSnoozeIntent(routineId: Long) =
+        broadcast(ReminderReceiver.ACTION_ROUTINE_SNOOZE, "horivya://alarm/routine/$routineId/snooze") {
+            putExtra(ReminderReceiver.EXTRA_ID, routineId)
+        }
 
     private fun focusIntent() = broadcast(ReminderReceiver.ACTION_FOCUS, "horivya://alarm/focus") {}
 
