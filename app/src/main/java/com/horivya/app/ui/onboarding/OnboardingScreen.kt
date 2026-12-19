@@ -279,7 +279,7 @@ private fun BasicsStep(
     Spacer(Modifier.height(16.dp))
     Text(stringResource(R.string.onboarding_colour))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Accent.entries.forEach { value ->
+        Accent.entries.filter { it != Accent.CUSTOM }.forEach { value ->
             FilterChip(accent == value, { onAccent(value) }, label = { Text(stringResource(accentResource(value))) })
         }
     }
@@ -291,6 +291,9 @@ private fun accentResource(accent: Accent): Int = when (accent) {
     Accent.OCEAN -> R.string.settings_accent_ocean
     Accent.DUSK -> R.string.settings_accent_dusk
     Accent.CLAY -> R.string.settings_accent_clay
+    Accent.TOMI_ROSE -> R.string.theme102_accent_tomi
+    Accent.LAVENDER -> R.string.theme102_accent_lavender
+    Accent.CUSTOM -> R.string.theme102_accent_custom
 }
 
 @Composable private fun GoalsStep(goals: String, onGoals: (String) -> Unit) { Text(stringResource(R.string.onboarding_goals_title), style = MaterialTheme.typography.headlineSmall); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.onboarding_goals_text)); Spacer(Modifier.height(12.dp)); OutlinedTextField(goals, onGoals, label = { Text(stringResource(R.string.onboarding_goals_label)) }, placeholder = { Text(stringResource(R.string.onboarding_goals_hint)) }, modifier = Modifier.fillMaxWidth().height(150.dp)) }
