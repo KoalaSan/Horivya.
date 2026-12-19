@@ -2,30 +2,98 @@ package com.horivya.app.calendar
 
 import android.Manifest
 import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Calendars
+import android.provider.CalendarContract.Events
 import android.provider.CalendarContract.Instances
 import androidx.core.content.ContextCompat
+import com.horivya.app.data.db.TaskEntity
 import com.horivya.app.domain.ManualPlanBlock
 import com.horivya.app.domain.PlannedBlock
-import com.horivya.app.data.db.TaskEntity
-import android.content.ContentValues
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-/** Reads only intervals from calendars already synced through Android. */
+/** One Google calendar already synced to this device through Android's CalendarProvider. */
+data class GoogleCalendarInfo(
+    val id: Long,
+    val name: String,
+    val accountName: String,
+    /** ARGB as reported by the provider, or null when it reports none. */
+    val colorArgb: Int?,
+    val isPrimary: Boolean,
+    val visible: Boolean,
+    /** True when Android syncs this calendar back to Google; false keeps published events on the phone only. */
+    val syncsToGoogle: Boolean,
+    /** Access level allows creating/editing events (contributor or above). */
+    val writable: Boolean,
+    val selectedForRead: Boolean,
+    val isWriteTarget: Boolean,
+)
+
+/**
+ * One day-slice of a Google Calendar event, ready to render next to tasks. Multi-day events produce one item per
+ * local day they touch, with [startMinute]/[endMinute] clipped to that day (null when [allDay]).
+ */
+data class GoogleEventItem(
+    val eventId: Long,
+    val calendarId: Long,
+    val calendarName: String,
+    val title: String,
+    val location: String?,
+    val date: LocalDate,
+    val allDay: Boolean,
+    val startMinute: Int?,
+    val endMinute: Int?,
+    val colorArgb: Int?,
+    /** Marked "free" in Google Calendar: shown, but never blocks planning. */
+    val isFree: Boolean,
+) {
+    val key: String get() = "gcal-$eventId-$date"
+}
+
+/**
+ * Google Calendar compatibility through the device CalendarProvider only: no OAuth, no Google account sign-in inside
+ * Horivya, no server. Android already syncs the user's Google calendars; with the user's calendar permissions this
+ * class reads their events (display + planning busy blocks) and publishes dated Horivya tasks into one chosen
+ * writable Google calendar.
+ *
+ * Published events carry a `[Horivya task:<id>]` marker in the description. That marker is the identity used to
+ * update/delete them idempotently (never duplicated, extras cleaned up) and to keep them out of [events] and
+ * [busyBlocks], so a task and its own exported event never show or block twice.
+ *
+ * Every read is non-throwing: disconnected, permission revoked or no Google account simply yields empty results,
+ * so planning and the UI keep working. Writes report a [CalendarSyncResult] error code instead of throwing.
+ */
 class GoogleCalendarLink(private val context: Context) {
     private val preferences = context.getSharedPreferences("calendar_link", Context.MODE_PRIVATE)
+    private val syncMutex = Mutex()
+
     var enabled: Boolean
         get() = preferences.getBoolean("google_enabled", false)
         set(value) { preferences.edit().putBoolean("google_enabled", value).apply() }
+
+    /** Publish task changes to Google Calendar as they happen (see AppContainer's task-change hook). */
+    var autoSync: Boolean
+        get() = preferences.getBoolean("google_auto_sync", true)
+        set(value) { preferences.edit().putBoolean("google_auto_sync", value).apply() }
+
+    /** Delete a task's event when the task is completed, archived or deleted; off keeps it as a record. */
+    var removeWhenDone: Boolean
+        get() = preferences.getBoolean("google_remove_when_done", true)
+        set(value) { preferences.edit().putBoolean("google_remove_when_done", value).apply() }
+
+    /** Epoch millis of the last sync that ran, 0 when never. */
+    val lastSyncAt: Long get() = preferences.getLong("google_last_sync_at", 0L)
 
     fun hasPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
@@ -33,48 +101,138 @@ class GoogleCalendarLink(private val context: Context) {
     fun hasWritePermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
 
-    private fun googleCalendarIds(): Set<Long> {
-        check(hasPermission())
-        val cursor = checkNotNull(context.contentResolver.query(
-            Calendars.CONTENT_URI, arrayOf(Calendars._ID),
-            "${Calendars.ACCOUNT_TYPE} = ? AND ${Calendars.VISIBLE} = 1", arrayOf("com.google"), null,
-        ))
-        return cursor.use { buildSet { while (it.moveToNext()) add(it.getLong(0)) } }
+    // ---- Calendar discovery and selection ---------------------------------------------------------------
+
+    private data class RawCalendar(
+        val id: Long, val name: String, val accountName: String, val colorArgb: Int?,
+        val isPrimary: Boolean, val visible: Boolean, val syncsToGoogle: Boolean, val writable: Boolean,
+    )
+
+    private fun rawGoogleCalendars(): List<RawCalendar> {
+        if (!hasPermission()) return emptyList()
+        val fields = arrayOf(
+            Calendars._ID, Calendars.CALENDAR_DISPLAY_NAME, Calendars.ACCOUNT_NAME, Calendars.CALENDAR_COLOR,
+            Calendars.IS_PRIMARY, Calendars.VISIBLE, Calendars.SYNC_EVENTS, Calendars.CALENDAR_ACCESS_LEVEL,
+        )
+        val cursor = context.contentResolver.query(
+            Calendars.CONTENT_URI, fields, "${Calendars.ACCOUNT_TYPE} = ?", arrayOf(GOOGLE_ACCOUNT_TYPE),
+            "${Calendars.IS_PRIMARY} DESC, ${Calendars.CALENDAR_DISPLAY_NAME}",
+        ) ?: return emptyList()
+        return cursor.use {
+            buildList {
+                while (it.moveToNext()) {
+                    add(
+                        RawCalendar(
+                            id = it.getLong(0),
+                            name = it.getString(1).orEmpty(),
+                            accountName = it.getString(2).orEmpty(),
+                            colorArgb = if (it.isNull(3)) null else it.getInt(3),
+                            isPrimary = it.getInt(4) != 0,
+                            visible = it.getInt(5) != 0,
+                            syncsToGoogle = it.getInt(6) != 0,
+                            writable = it.getInt(7) >= Calendars.CAL_ACCESS_CONTRIBUTOR,
+                        ),
+                    )
+                }
+            }
+        }
     }
 
-    private fun writableGoogleCalendarId(): Long? {
-        if (!hasPermission() || !hasWritePermission()) return null
-        val cursor = context.contentResolver.query(
-            Calendars.CONTENT_URI,
-            arrayOf(Calendars._ID),
-            "${Calendars.ACCOUNT_TYPE} = ? AND ${Calendars.VISIBLE} = 1 AND ${Calendars.CALENDAR_ACCESS_LEVEL} >= ?",
-            arrayOf("com.google", Calendars.CAL_ACCESS_EDITOR.toString()),
-            "${Calendars.IS_PRIMARY} DESC, ${Calendars._ID}",
-        ) ?: return null
-        return cursor.use { if (it.moveToFirst()) it.getLong(0) else null }
+    /**
+     * Calendars selected for reading. Until the user changes the selection this is every visible Google calendar
+     * (the pre-1.0 behaviour); an explicit selection is stored as a set of ids so hidden calendars can be opted in.
+     */
+    private fun readSelection(all: List<RawCalendar>): Set<Long> {
+        val stored = preferences.getStringSet("google_read_ids", null)
+            ?: return all.filter { it.visible }.map { it.id }.toSet()
+        val known = all.map { it.id }.toSet()
+        return stored.mapNotNull { it.toLongOrNull() }.filter { it in known }.toSet()
+    }
+
+    suspend fun setReadSelected(calendarId: Long, selected: Boolean) = withContext(Dispatchers.IO) {
+        val all = rawGoogleCalendars()
+        val current = readSelection(all).toMutableSet()
+        if (selected) current += calendarId else current -= calendarId
+        preferences.edit().putStringSet("google_read_ids", current.map { it.toString() }.toSet()).apply()
+    }
+
+    /** The calendar tasks are published to: the user's choice when still writable, else primary/first writable. */
+    private fun writeTarget(all: List<RawCalendar>): RawCalendar? {
+        val writable = all.filter { it.writable }
+        val chosenId = preferences.getLong("google_write_id", -1L)
+        return writable.firstOrNull { it.id == chosenId }
+            ?: writable.firstOrNull { it.isPrimary && it.syncsToGoogle }
+            ?: writable.firstOrNull { it.syncsToGoogle }
+            ?: writable.firstOrNull()
+    }
+
+    fun setWriteTarget(calendarId: Long) {
+        preferences.edit().putLong("google_write_id", calendarId).apply()
+    }
+
+    /** All Google calendars on the device with the current selection applied; empty without read permission. */
+    suspend fun calendars(): List<GoogleCalendarInfo> = withContext(Dispatchers.IO) {
+        runCatching {
+            val all = rawGoogleCalendars()
+            val read = readSelection(all)
+            val targetId = writeTarget(all)?.id
+            all.map {
+                GoogleCalendarInfo(
+                    id = it.id, name = it.name, accountName = it.accountName, colorArgb = it.colorArgb,
+                    isPrimary = it.isPrimary, visible = it.visible, syncsToGoogle = it.syncsToGoogle,
+                    writable = it.writable, selectedForRead = it.id in read, isWriteTarget = it.id == targetId,
+                )
+            }
+        }.getOrDefault(emptyList())
     }
 
     suspend fun isAvailable(): Boolean = withContext(Dispatchers.IO) {
-        runCatching { googleCalendarIds().isNotEmpty() }.getOrDefault(false)
+        runCatching { hasPermission() && rawGoogleCalendars().isNotEmpty() }.getOrDefault(false)
     }
 
-    suspend fun busyBlocks(start: LocalDate, endExclusive: LocalDate): List<ManualPlanBlock> = withContext(Dispatchers.IO) {
-        if (!enabled) return@withContext emptyList()
-        val ids = googleCalendarIds()
-        check(ids.isNotEmpty())
+    // ---- Reading events ---------------------------------------------------------------------------------
+
+    private data class DaySlice(
+        val eventId: Long, val calendarId: Long, val title: String, val location: String?,
+        val date: LocalDate, val allDay: Boolean, val fromMinute: Int, val toMinute: Int, val isFree: Boolean,
+    )
+
+    /** Event ids Horivya itself published (marker in the description); excluded from reads to avoid duplicates. */
+    private fun horivyaEventIds(): Set<Long> {
+        val cursor = context.contentResolver.query(
+            Events.CONTENT_URI, arrayOf(Events._ID),
+            "${Events.DESCRIPTION} LIKE ?", arrayOf("%$MARKER_PREFIX%"), null,
+        ) ?: return emptySet()
+        return cursor.use { buildSet { while (it.moveToNext()) add(it.getLong(0)) } }
+    }
+
+    /**
+     * Instances of the read-selected Google calendars between [start] and [endExclusive], sliced per local day.
+     * Cancelled events and invitations the user declined are dropped; Horivya's own published events are dropped.
+     * All-day instances are encoded at UTC midnight, so the query window is padded a day on both sides and each
+     * instance is clipped in its own zone (UTC for all-day, device zone otherwise).
+     */
+    private fun daySlices(start: LocalDate, endExclusive: LocalDate): List<DaySlice> {
+        if (!enabled || !hasPermission() || !endExclusive.isAfter(start)) return emptyList()
+        val selected = readSelection(rawGoogleCalendars())
+        if (selected.isEmpty()) return emptyList()
+        val own = horivyaEventIds()
         val zone = ZoneId.systemDefault()
-        // All-day dates are encoded at UTC midnight. Query one extra day on either side before local clipping.
         val uri = Instances.CONTENT_URI.buildUpon().apply {
             ContentUris.appendId(this, start.minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli())
             ContentUris.appendId(this, endExclusive.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli())
         }.build()
-        val fields = arrayOf(Instances.EVENT_ID, Instances.CALENDAR_ID, Instances.BEGIN, Instances.END, Instances.ALL_DAY,
-            Instances.AVAILABILITY, Instances.STATUS, Instances.SELF_ATTENDEE_STATUS)
-        val cursor = checkNotNull(context.contentResolver.query(uri, fields, null, null, null))
-        cursor.use {
+        val fields = arrayOf(
+            Instances.EVENT_ID, Instances.CALENDAR_ID, Instances.BEGIN, Instances.END, Instances.ALL_DAY,
+            Instances.AVAILABILITY, Instances.STATUS, Instances.SELF_ATTENDEE_STATUS,
+            Instances.TITLE, Instances.EVENT_LOCATION,
+        )
+        val cursor = context.contentResolver.query(uri, fields, null, null, null) ?: return emptyList()
+        return cursor.use {
             buildList {
                 while (it.moveToNext()) {
-                    if (it.getLong(1) !in ids || it.getInt(5) == Instances.AVAILABILITY_FREE ||
+                    val eventId = it.getLong(0)
+                    if (it.getLong(1) !in selected || eventId in own ||
                         it.getInt(6) == Instances.STATUS_CANCELED ||
                         it.getInt(7) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED
                     ) continue
@@ -93,8 +251,13 @@ class GoogleCalendarLink(private val context: Context) {
                             (end.atZone(zone).toLocalTime().toNanoOfDay() + 59_999_999_999L).div(60_000_000_000L).toInt()
                         // A repeated clock hour on the DST transition can end before it starts in wall-clock time.
                         // Reserve the entire day if the model cannot safely represent that interval.
-                        add(ManualPlanBlock("google:${it.getLong(0)}:$begin:$date", date,
-                            if (to > from) from else 0, if (to > from) to else 1440, "Google Calendar"))
+                        add(
+                            DaySlice(
+                                eventId, it.getLong(1), it.getString(8).orEmpty(), it.getString(9)?.ifBlank { null },
+                                date, allDay, if (to > from) from else 0, if (to > from) to else 1440,
+                                it.getInt(5) == Instances.AVAILABILITY_FREE,
+                            ),
+                        )
                         date = date.plusDays(1)
                     }
                 }
@@ -102,52 +265,165 @@ class GoogleCalendarLink(private val context: Context) {
         }
     }
 
-    /** Publishes dated Horivya tasks to a writable Google calendar and updates existing Horivya events. */
-    suspend fun syncTasks(tasks: List<TaskEntity>): CalendarSyncResult = withContext(Dispatchers.IO) {
-        if (!enabled) return@withContext CalendarSyncResult(0, 0, "DISABLED")
-        if (!hasPermission() || !hasWritePermission()) return@withContext CalendarSyncResult(0, 0, "PERMISSION")
-        val calendarId = writableGoogleCalendarId() ?: return@withContext CalendarSyncResult(0, 0, "NO_WRITABLE_CALENDAR")
+    /** Google events to display for [start] until [endExclusive], all-day first, then by start time. */
+    suspend fun events(start: LocalDate, endExclusive: LocalDate): List<GoogleEventItem> = withContext(Dispatchers.IO) {
+        runCatching {
+            val byId = rawGoogleCalendars().associateBy { it.id }
+            daySlices(start, endExclusive).map { slice ->
+                val calendar = byId[slice.calendarId]
+                GoogleEventItem(
+                    eventId = slice.eventId, calendarId = slice.calendarId,
+                    calendarName = calendar?.name.orEmpty(), title = slice.title, location = slice.location,
+                    date = slice.date, allDay = slice.allDay,
+                    startMinute = if (slice.allDay) null else slice.fromMinute,
+                    endMinute = if (slice.allDay) null else slice.toMinute,
+                    colorArgb = calendar?.colorArgb, isFree = slice.isFree,
+                )
+            }.sortedWith(compareBy({ it.date }, { !it.allDay }, { it.startMinute ?: 0 }, { it.title.lowercase() }))
+        }.getOrDefault(emptyList())
+    }
+
+    /**
+     * Busy intervals for the planner/AI. Titles deliberately stay generic ("Google Calendar"): event titles are
+     * shown in the UI but never sent to the planning model or the AI. Free events do not block.
+     */
+    suspend fun busyBlocks(start: LocalDate, endExclusive: LocalDate): List<ManualPlanBlock> = withContext(Dispatchers.IO) {
+        runCatching {
+            daySlices(start, endExclusive).filter { !it.isFree }.map {
+                ManualPlanBlock("google:${it.eventId}:${it.date}", it.date, it.fromMinute, it.toMinute, "Google Calendar")
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    // ---- Publishing tasks -------------------------------------------------------------------------------
+
+    private fun marker(taskId: Long) = "$MARKER_PREFIX$taskId]"
+
+    /** Every event Horivya published for [taskId], in any Google calendar: (eventId, calendarId). */
+    private fun markerEvents(taskId: Long): List<Pair<Long, Long>> {
+        val cursor = context.contentResolver.query(
+            Events.CONTENT_URI, arrayOf(Events._ID, Events.CALENDAR_ID),
+            "${Events.DESCRIPTION} LIKE ?", arrayOf("%${marker(taskId)}%"), null,
+        ) ?: return emptyList()
+        return cursor.use { buildList { while (it.moveToNext()) add(it.getLong(0) to it.getLong(1)) } }
+    }
+
+    private fun deleteEvent(eventId: Long): Boolean =
+        context.contentResolver.delete(ContentUris.withAppendedId(Events.CONTENT_URI, eventId), null, null) > 0
+
+    private fun shouldPublish(task: TaskEntity): Boolean =
+        !task.isCompleted && !task.archived && task.deletedAt == null && task.dueDate != null && !task.isPlan
+
+    private fun eventValues(task: TaskEntity, calendarId: Long): ContentValues {
+        val date = checkNotNull(task.dueDate)
+        return ContentValues().apply {
+            put(Events.CALENDAR_ID, calendarId)
+            put(Events.TITLE, task.title)
+            put(Events.DESCRIPTION, listOf(task.notes.trim(), marker(task.id)).filter { it.isNotEmpty() }.joinToString("\n\n"))
+            put(Events.AVAILABILITY, Events.AVAILABILITY_BUSY)
+            put(Events.STATUS, Events.STATUS_CONFIRMED)
+            val start = task.dueTime?.let { date.atTime(it).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() }
+            if (start == null) {
+                // All-day events must be encoded at UTC midnight with a UTC timezone, whatever the device zone is.
+                put(Events.ALL_DAY, 1)
+                put(Events.EVENT_TIMEZONE, "UTC")
+                put(Events.DTSTART, date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+                put(Events.DTEND, date.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+            } else {
+                put(Events.ALL_DAY, 0)
+                put(Events.EVENT_TIMEZONE, ZoneId.systemDefault().id)
+                put(Events.DTSTART, start)
+                put(Events.DTEND, start + (task.estimatedMinutes ?: 60).coerceIn(1, 1440) * 60_000L)
+            }
+        }
+    }
+
+    /**
+     * Reconciles the given tasks with Google Calendar, idempotently:
+     * dated open tasks are created/updated in the write-target calendar (duplicates and copies left in a previous
+     * target calendar are deleted); tasks that lost their date or were deleted lose their event; completed/archived
+     * tasks lose theirs too unless [removeWhenDone] is off. With [pruneOrphans], marker events whose task no
+     * longer exists at all (hard-deleted) are removed as well — pass the full task list in that case.
+     */
+    suspend fun syncTasks(tasks: List<TaskEntity>, pruneOrphans: Boolean = false): CalendarSyncResult =
+        syncMutex.withLock { withContext(Dispatchers.IO) { reconcile(tasks, pruneOrphans) } }
+
+    /** Like [syncTasks] for a change set: ids missing from [current] were hard-deleted, so their events go too. */
+    suspend fun syncChangedTasks(changedIds: Collection<Long>, current: List<TaskEntity>): CalendarSyncResult =
+        syncMutex.withLock {
+            withContext(Dispatchers.IO) {
+                val result = reconcile(current, pruneOrphans = false)
+                if (result.error != null) return@withContext result
+                val present = current.map { it.id }.toSet()
+                var removed = result.removed
+                changedIds.filter { it !in present }.forEach { id ->
+                    markerEvents(id).forEach { (eventId, _) -> if (deleteEvent(eventId)) removed++ }
+                }
+                result.copy(removed = removed)
+            }
+        }
+
+    private fun reconcile(tasks: List<TaskEntity>, pruneOrphans: Boolean): CalendarSyncResult {
+        if (!enabled) return CalendarSyncResult(0, 0, 0, "DISABLED")
+        if (!hasPermission() || !hasWritePermission()) return CalendarSyncResult(0, 0, 0, "PERMISSION")
+        val target = writeTarget(rawGoogleCalendars())
         var exported = 0
+        var removed = 0
         var skipped = 0
-        tasks.filter { !it.isCompleted && it.deletedAt == null && it.dueDate != null }.forEach { task ->
-            val date = task.dueDate ?: return@forEach
-            val marker = "[Horivya task:${task.id}]"
-            val existing = context.contentResolver.query(
-                CalendarContract.Events.CONTENT_URI,
-                arrayOf(CalendarContract.Events._ID),
-                "${CalendarContract.Events.CALENDAR_ID} = ? AND ${CalendarContract.Events.DESCRIPTION} LIKE ?",
-                arrayOf(calendarId.toString(), "%$marker%"),
-                null,
-            )?.use { if (it.moveToFirst()) it.getLong(0) else null }
-            val values = ContentValues().apply {
-                put(CalendarContract.Events.CALENDAR_ID, calendarId)
-                put(CalendarContract.Events.TITLE, task.title)
-                put(CalendarContract.Events.DESCRIPTION, "$marker\nHorivya")
-                put(CalendarContract.Events.EVENT_TIMEZONE, ZoneId.systemDefault().id)
-                put(CalendarContract.Events.AVAILABILITY, CalendarContract.Events.AVAILABILITY_BUSY)
-                put(CalendarContract.Events.STATUS, CalendarContract.Events.STATUS_CONFIRMED)
-                val start = task.dueTime?.let { date.atTime(it).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() }
-                if (start == null) {
-                    put(CalendarContract.Events.ALL_DAY, 1)
-                    put(CalendarContract.Events.DTSTART, date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
-                    put(CalendarContract.Events.DTEND, date.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
-                } else {
-                    val end = start + (task.estimatedMinutes ?: 60).coerceIn(1, 1440) * 60_000L
-                    put(CalendarContract.Events.ALL_DAY, 0)
-                    put(CalendarContract.Events.DTSTART, start)
-                    put(CalendarContract.Events.DTEND, end)
+        var needsTarget = false
+        tasks.forEach { task ->
+            val existing = markerEvents(task.id)
+            when {
+                shouldPublish(task) -> {
+                    if (target == null) {
+                        needsTarget = true
+                        skipped++
+                    } else {
+                        // Keep at most one copy, in the target calendar; delete duplicates/previous-target copies.
+                        val keep = existing.firstOrNull { it.second == target.id }
+                        existing.filter { it != keep }.forEach { if (deleteEvent(it.first)) removed++ }
+                        val values = eventValues(task, target.id)
+                        val changed = if (keep == null) {
+                            context.contentResolver.insert(Events.CONTENT_URI, values) != null
+                        } else {
+                            context.contentResolver.update(
+                                ContentUris.withAppendedId(Events.CONTENT_URI, keep.first), values, null, null,
+                            ) > 0
+                        }
+                        if (changed) exported++ else skipped++
+                    }
+                }
+                task.deletedAt != null || task.dueDate == null || task.isPlan || removeWhenDone ->
+                    existing.forEach { if (deleteEvent(it.first)) removed++ }
+                // Completed/archived with removeWhenDone off: keep the event as a record, untouched.
+                else -> Unit
+            }
+        }
+        if (pruneOrphans) {
+            val known = tasks.map { it.id }.toSet()
+            val cursor = context.contentResolver.query(
+                Events.CONTENT_URI, arrayOf(Events._ID, Events.DESCRIPTION),
+                "${Events.DESCRIPTION} LIKE ?", arrayOf("%$MARKER_PREFIX%"), null,
+            )
+            cursor?.use {
+                val pattern = Regex(Regex.escape(MARKER_PREFIX) + "(\\d+)]")
+                while (it.moveToNext()) {
+                    val taskId = it.getString(1)?.let { text -> pattern.find(text)?.groupValues?.get(1)?.toLongOrNull() }
+                    if (taskId != null && taskId !in known && deleteEvent(it.getLong(0))) removed++
                 }
             }
-            val uri = existing?.let { ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, it) }
-            val changed = if (uri == null) context.contentResolver.insert(CalendarContract.Events.CONTENT_URI, values) != null
-            else context.contentResolver.update(uri, values, null, null) > 0
-            if (changed) exported++ else skipped++
         }
-        CalendarSyncResult(exported, skipped, null)
+        preferences.edit().putLong("google_last_sync_at", System.currentTimeMillis()).apply()
+        return CalendarSyncResult(exported, removed, skipped, if (needsTarget) "NO_WRITABLE_CALENDAR" else null)
+    }
+
+    private companion object {
+        const val GOOGLE_ACCOUNT_TYPE = "com.google"
+        const val MARKER_PREFIX = "[Horivya task:"
     }
 }
 
-data class CalendarSyncResult(val exported: Int, val skipped: Int, val error: String?)
+data class CalendarSyncResult(val exported: Int, val removed: Int = 0, val skipped: Int, val error: String?)
 
 fun openCalendarDraft(context: Context, block: PlannedBlock): Boolean {
     val day = block.date.atStartOfDay()
@@ -155,8 +431,8 @@ fun openCalendarDraft(context: Context, block: PlannedBlock): Boolean {
     val start = day.plusMinutes(block.startMinute.toLong()).atZone(zone).toInstant()
     val end = day.plusMinutes(block.endMinute.toLong()).atZone(zone).toInstant()
     if (!end.isAfter(start)) return false
-    val draft = Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
-        .putExtra(CalendarContract.Events.TITLE, block.title)
+    val draft = Intent(Intent.ACTION_INSERT, Events.CONTENT_URI)
+        .putExtra(Events.TITLE, block.title)
         .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, start.toEpochMilli())
         .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end.toEpochMilli())
     return runCatching { context.startActivity(Intent(draft).setPackage("com.google.android.calendar")) }
