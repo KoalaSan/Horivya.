@@ -63,9 +63,13 @@ com.horivya.app
   timeouts, 256 KB response cap, no cookies or identifiers). `ReleaseParser` and `UpdatePolicy` are pure and
   unit-tested: tags `vMAJOR.MINOR.CODE` are compared by versionCode, drafts, pre-releases and unknown tags are never
   offered, and the APK asset is preferred over the release page. `UpdateController` (in `AppContainer`) runs the
-  automatic check at most once per 24 hours and only when the user agreed (`updateCheck` in DataStore; release builds
-  ask once on first start), remembers a skipped version, and holds the release shown by `ui/update/UpdatePrompts`,
-  which the root UI hosts. Download opens the APK URL in the browser; the app never downloads or installs anything.
+  automatic check on every app open (once per process) plus a background check every few hours, only when the user
+  agreed (`updateCheck` in DataStore; release builds ask once on first start), remembers a skipped version, and
+  holds the release shown by `ui/update/UpdatePrompts`, which the root UI hosts. `ui/update/UpdateInstaller`
+  downloads the APK into the private cache (atomically, verified as a Horivya package, reused on retry) and hands
+  it to Android's installer via `FileProvider`; the manifest declares `REQUEST_INSTALL_PACKAGES` and the dialog
+  checks `canRequestPackageInstalls()`, explains the allowance, deep-links to the per-app unknown-sources screen and
+  retries on return. Download/installer failures stay in the dialog with a retry.
   Forks point the check at their own repository with `-Phorivya.updateRepo=owner/name`.
 
 ## Background work
