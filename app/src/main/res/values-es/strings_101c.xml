@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widgets 1.0.1: Horivya IA y Puntos/Progreso. Los textos de botón reutilizan today_ai_* donde ya existen. -->
+
+    <!-- Widget IA -->
+    <string name="widget_ai_label">Horivya IA</string>
+    <string name="widget_ai_picker_description">Pide algo a Horivya IA, organiza tu día o dicta por voz, sin salir de tu pantalla de inicio</string>
+    <string name="widget_ai_ask_description">Pedir a la IA: abre el chat de la IA para que escribas tu petición</string>
+    <string name="widget_ai_organize_description">Organízamelo: abre Horivya IA con la petición lista para que la revises y la envíes</string>
+    <string name="widget_ai_voice_description">Pedir por voz: abre Horivya IA con el micrófono listo</string>
+
+    <!-- Widget Puntos / Progreso -->
+    <string name="widget_points_label">Puntos y progreso</string>
+    <string name="widget_points_picker_description">Tus puntos de hoy, tu objetivo semanal, tu racha y tu total. Toca para abrir Progreso</string>
+    <string name="widget_points_title">Puntos</string>
+    <plurals name="widget_points_today">
+        <item quantity="one">punto hoy</item>
+        <item quantity="other">puntos hoy</item>
+    </plurals>
+    <string name="widget_points_week_goal">Objetivo semanal</string>
+    <string name="widget_points_goal_done">¡Objetivo semanal conseguido! ¡Bien hecho!</string>
+    <plurals name="widget_points_streak">
+        <item quantity="one">Racha de %d día</item>
+        <item quantity="other">Racha de %d días</item>
+    </plurals>
+    <string name="widget_points_no_streak">Aún sin racha</string>
+    <plurals name="widget_points_total">
+        <item quantity="one">%d punto en total</item>
+        <item quantity="other">%d puntos en total</item>
+    </plurals>
+    <string name="widget_points_empty">Completa tu primera tarea y suma tu primer punto.</string>
+    <string name="widget_points_open_description">Abrir Progreso. %1$s. %2$s. %3$s.</string>
+
+    <!-- Vistas previas del selector (contenido de ejemplo estático) -->
+    <string name="widget_preview_points_today">3 puntos hoy</string>
+    <string name="widget_preview_points_meta">Objetivo semanal · 5 de 8 esta semana</string>
+    <string name="widget_preview_points_footer">🔥 Racha de 4 días · 42 puntos en total</string>
+</resources>

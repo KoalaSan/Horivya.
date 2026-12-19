@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mascota tomate 1.0.1 (Tomi): su nombre y la descripción para lector de pantalla
+         de cada estado, para que el estado nunca dependa solo del dibujo. -->
+    <string name="tomato_mascot_name">Tomi</string>
+    <string name="tomato_mascot_idle">%1$s, el tomate de Horivya, espera tranquilo</string>
+    <string name="tomato_mascot_focusing">%1$s, el tomate de Horivya, se concentra contigo</string>
+    <string name="tomato_mascot_break">%1$s, el tomate de Horivya, descansa con los ojos cerrados</string>
+    <string name="tomato_mascot_completed">%1$s, el tomate de Horivya, celebra: sesión completada</string>
+    <string name="tomato_mascot_paused">%1$s, el tomate de Horivya, duerme mientras el temporizador está en pausa</string>
+</resources>

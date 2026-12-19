@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="f101_phase_work">Concentración</string>
+    <string name="f101_phase_short_break">Descanso corto</string>
+    <string name="f101_phase_long_break">Descanso largo</string>
+    <string name="f101_cycle">Ciclo %1$d de %2$d</string>
+    <string name="f101_status_break">Descansa</string>
+    <string name="f101_status_pending">Cuando quieras</string>
+    <string name="f101_start_break">Empezar descanso</string>
+    <string name="f101_start_next_focus">Empezar siguiente foco</string>
+    <string name="f101_skip">Saltar</string>
+    <string name="f101_finish">Terminar</string>
+    <string name="f101_pending_break">Tu descanso de %1$d min está listo.</string>
+    <string name="f101_pending_work">Tu siguiente sesión de %1$d min está lista.</string>
+    <string name="f101_link_task">Vincular una tarea (opcional)</string>
+    <string name="f101_change_task">Cambiar tarea</string>
+    <string name="f101_choose_task">Elige una tarea pendiente</string>
+    <string name="f101_no_task">Sin tarea, solo concentrarme</string>
+    <string name="f101_no_pending_tasks">Ahora mismo no tienes tareas pendientes.</string>
+    <string name="f101_config_title">Ciclos y avisos</string>
+    <string name="f101_short_break_label">Descanso corto</string>
+    <string name="f101_long_break_label">Descanso largo</string>
+    <string name="f101_cycles_label">Ciclos antes del descanso largo</string>
+    <string name="f101_auto_advance">Avanzar automáticamente</string>
+    <string name="f101_auto_advance_desc">Los descansos y la siguiente sesión empiezan solos.</string>
+    <string name="f101_alert_sound">Sonido al terminar cada fase</string>
+    <string name="f101_alert_vibration">Vibrar al terminar cada fase</string>
+    <string name="f101_keep_screen">Mantener la pantalla encendida aquí</string>
+    <string name="f101_decrease">Reducir</string>
+    <string name="f101_increase">Aumentar</string>
+    <string name="f101_points_hint">Completa una sesión de al menos 10 minutos sin terminar antes de tiempo y ganas 1 punto extra.</string>
+    <string name="f101_points_earned">Has ganado 1 punto extra por esta sesión.</string>
+    <string name="f101_notif_work">Concentrándote</string>
+    <string name="f101_notif_break">En descanso</string>
+    <string name="f101_notif_paused">Foco en pausa</string>
+    <string name="f101_break_done_title">Descanso terminado</string>
+    <string name="f101_break_done_text">Toca tu siguiente sesión de %1$d min.</string>
+    <string name="f101_insights_title">Concentración</string>
+    <string name="f101_insights_today">Hoy</string>
+    <string name="f101_insights_week">Esta semana</string>
+    <string name="f101_insights_total">Total</string>
+    <string name="f101_insights_empty">Tus sesiones de foco terminadas se sumarán aquí.</string>
+    <plurals name="f101_sessions">
+        <item quantity="one">%d sesión</item>
+        <item quantity="other">%d sesiones</item>
+    </plurals>
+    <plurals name="f101_minutes">
+        <item quantity="one">%d min</item>
+        <item quantity="other">%d min</item>
+    </plurals>
+</resources>

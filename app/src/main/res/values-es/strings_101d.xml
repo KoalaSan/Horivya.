@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Animaciones 1.0.1: el interruptor de animaciones (Apariencia) y las etiquetas de
+         estado del orbe de la IA. La etiqueta se anuncia en vez de depender solo del pulso. -->
+
+    <string name="settings_animations">Animaciones</string>
+    <string name="settings_animations_summary">Transiciones y entradas sutiles en toda la app. El ajuste del sistema «eliminar animaciones» siempre tiene prioridad.</string>
+
+    <string name="ai_orb_thinking">Horivya IA está pensando</string>
+    <string name="ai_orb_listening">Horivya IA está escuchando</string>
+    <string name="ai_orb_idle">Horivya IA</string>
+</resources>

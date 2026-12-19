@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="perm101_section">Permisos</string>
+    <string name="perm101_section_summary">Estos son los únicos permisos que usa Horivya. Puedes conceder o quitar cada uno cuando quieras; ninguno es obligatorio para usar la app.</string>
+    <string name="perm101_kw">permisos privacidad permitir acceso micrófono calendario notificaciones alarmas instalar actualizaciones</string>
+    <string name="perm101_onboarding_title">Permisos: tú decides</string>
+    <string name="perm101_onboarding_intro">Horivya funciona sin ninguno de estos. Concede solo los que quieras: podrás cambiar de opinión después en Ajustes, en la sección Permisos.</string>
+    <string name="perm101_notifications_title">Notificaciones</string>
+    <string name="perm101_notifications_desc">Para que tus recordatorios, empujones de rutina y avisos de Foco te lleguen de verdad. Sin este permiso todo sigue funcionando dentro de la app, pero no salta ningún aviso.</string>
+    <string name="perm101_exact_title">Alarmas exactas</string>
+    <string name="perm101_exact_desc">Para que tus recordatorios suenen en el minuto exacto que pongas. Sin este permiso, Android puede entregarlos unos minutos tarde para ahorrar batería.</string>
+    <string name="perm101_calendar_title">Calendario</string>
+    <string name="perm101_calendar_desc">Para que Horivya pueda leer el calendario de tu móvil y evitar choques y, si se lo pides, escribir ahí tus tareas. Nunca toca tus eventos sin que se lo pidas.</string>
+    <string name="perm101_mic_title">Micrófono</string>
+    <string name="perm101_mic_desc">Solo para que puedas dictar tareas y hablar con la IA por voz. Horivya nunca escucha en segundo plano: el micrófono se abre únicamente mientras dictas.</string>
+    <string name="perm101_install_title">Instalar actualizaciones</string>
+    <string name="perm101_install_desc">Para que Horivya pueda entregar una actualización descargada al instalador de Android cuando toques Instalar. Android te pedirá confirmación en cada actualización igualmente.</string>
+    <string name="perm101_granted">✓ Concedido</string>
+    <string name="perm101_pending">Pendiente</string>
+    <string name="perm101_partial">Concedido en parte</string>
+    <string name="perm101_grant">Conceder</string>
+    <string name="perm101_not_now">Ahora no</string>
+    <string name="perm101_later">Lo dejas para luego</string>
+    <string name="perm101_open_settings">Abrir ajustes del sistema</string>
+    <string name="perm101_denied_hint">Android ya no te lo preguntará aquí, así que concédelo desde los ajustes del sistema si cambias de opinión.</string>
+    <string name="perm101_denied">Permiso no concedido. Puedes concederlo luego en Ajustes, en la sección Permisos.</string>
+    <string name="perm101_skip_all">Saltar todo y continuar</string>
+    <string name="perm101_all_granted">Todo listo: lo has concedido todo.</string>
+</resources>
