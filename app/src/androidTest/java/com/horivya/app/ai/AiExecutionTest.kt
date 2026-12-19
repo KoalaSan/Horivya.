@@ -269,4 +269,50 @@ class AiExecutionTest {
             app.tasks.deleteForever(listOf(id))
         }
     }
+
+    /** Compound siblings see each other: planned blocks avoid the fixed sibling and each other,
+     *  and priority/notes survive the planner into the saved tasks. */
+    @Test fun compoundSiblingsDoNotOverlapAndKeepPriorityAndNotes() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<HorivyaApp>().container
+        val executor = AiActionExecutor(app)
+        val date = LocalDate.now().plusDays(4)
+        val children = listOf(
+            AiActionRequest("create_tasks", JSONObject().put("date", date.toString()).put("afternoon", true)
+                .put("tasks", JSONArray().put(JSONObject().put("title", "Sibling audit maths")
+                    .put("estimatedMinutes", 60).put("priority", 3).put("notes", "Tema 4")))),
+            AiActionRequest("create_task", JSONObject().put("title", "Sibling audit fixed")
+                .put("dueDate", date.toString()).put("startTime", "15:00").put("endTime", "17:00")),
+            AiActionRequest("create_tasks", JSONObject().put("date", date.toString()).put("afternoon", true)
+                .put("tasks", JSONArray().put(JSONObject().put("title", "Sibling audit english")
+                    .put("estimatedMinutes", 60).put("priority", 2).put("notes", "Vocabulario"))))
+        )
+        val prepared = executor.prepare(AiActionRequest("compound_actions", JSONObject(), children = children))
+        val planned = requireNotNull(prepared.plan).filter { it.scheduled && !it.duplicate }
+        planned.forEach { item ->
+            assertTrue(item.endMinute!! <= 15 * 60 || item.startMinute!! >= 17 * 60)
+        }
+        val sorted = planned.sortedBy { it.startMinute }
+        for (i in 1 until sorted.size) assertTrue(sorted[i - 1].endMinute!! <= sorted[i].startMinute!!)
+        assertEquals(3, planned.first { it.title == "Sibling audit maths" }.priority)
+        val createdIds = mutableListOf<Long>()
+        try {
+            executor.executePrepared(prepared).getOrThrow()
+            val rows = app.tasks.search("Sibling audit").first()
+            createdIds += rows.map { it.task.id }
+            assertEquals(3, rows.size)
+            val maths = rows.single { it.task.title == "Sibling audit maths" }.task
+            assertEquals(3, maths.priority)
+            assertEquals("Tema 4", maths.notes)
+            val english = rows.single { it.task.title == "Sibling audit english" }.task
+            assertEquals(2, english.priority)
+            assertEquals("Vocabulario", english.notes)
+            val timed = rows.mapNotNull { row -> row.task.dueTime?.let { it.hour * 60 + it.minute to (row.task.estimatedMinutes ?: 0) } }
+                .sortedBy { it.first }
+            for (i in 1 until timed.size) {
+                assertTrue(timed[i - 1].first + timed[i - 1].second <= timed[i].first)
+            }
+        } finally {
+            app.tasks.deleteForever(createdIds)
+        }
+    }
 }
