@@ -214,10 +214,10 @@ fun CalendarScreen(nav: AppNavigator) {
         ) {
             item(key = "mode") {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp)) {
-                    SegmentedButton(selected = mode == CalendarMode.MONTH, onClick = { vm.mode.value = CalendarMode.MONTH }, shape = SegmentedButtonDefaults.itemShape(0, 2)) {
+                    SegmentedButton(selected = mode == CalendarMode.MONTH, onClick = { vm.mode.value = CalendarMode.MONTH }, shape = SegmentedButtonDefaults.itemShape(0, 2), colors = SegmentedButtonDefaults.colors(activeContainerColor = MaterialTheme.colorScheme.primaryContainer, activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer, inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                         Text(stringResource(R.string.calendar_month))
                     }
-                    SegmentedButton(selected = mode == CalendarMode.WEEK, onClick = { vm.mode.value = CalendarMode.WEEK }, shape = SegmentedButtonDefaults.itemShape(1, 2)) {
+                    SegmentedButton(selected = mode == CalendarMode.WEEK, onClick = { vm.mode.value = CalendarMode.WEEK }, shape = SegmentedButtonDefaults.itemShape(1, 2), colors = SegmentedButtonDefaults.colors(activeContainerColor = MaterialTheme.colorScheme.primaryContainer, activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer, inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                         Text(stringResource(R.string.calendar_week))
                     }
                 }
@@ -277,6 +277,8 @@ fun CalendarScreen(nav: AppNavigator) {
                     onLongClick = { rescheduling = row },
                     onSwipeComplete = { vm.toggle(row) },
                     onSwipeDelete = { vm.delete(listOf(row.task.id)) },
+                        onPostponeUnfinished = { vm.postponeUnfinished(row) },
+                        onMoveToToday = { vm.moveToToday(row) },
                     streak = streaks[row.task.id]?.current ?: 0,
                     subtasks = vm,
                 )
