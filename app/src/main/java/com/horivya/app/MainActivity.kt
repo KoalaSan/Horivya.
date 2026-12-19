@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by settingsFlow.collectAsState(initial = null)
             val s = settings ?: return@setContent // first frame waits for preferences: no theme flash
-            HorivyaTheme(s.themeMode, s.dynamicColor, s.amoledBlack, s.accent) {
+            HorivyaTheme(s.themeMode, s.dynamicColor, s.amoledBlack, s.accent, s.customHue, s.customSaturation, s.contrast, s.textSize, s.densityMode) {
                 if (s.onboardingDone) {
                     HorivyaAppRoot(pendingDeepLink = pendingLink, onDeepLinkHandled = { pendingLink = null })
                 } else {
