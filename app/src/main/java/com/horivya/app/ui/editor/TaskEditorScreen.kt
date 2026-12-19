@@ -4,6 +4,7 @@ import com.horivya.app.domain.LogicalDay
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.border
@@ -147,6 +148,14 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
                 is EditorEvent.Skipped -> scope.showUndo(
                     host, resources.getString(R.string.snack_skipped, e.nextDue?.let { Formatters.relativeDay(context, it) } ?: "—"), undoLabel,
                 ) { vm.undoCompletion(e.undo) }
+                is EditorEvent.Postponed -> scope.showUndo(
+                    host,
+                    resources.getString(
+                        R.string.unfinished_snack_postponed, draft.title,
+                        Formatters.relativeDay(context, e.undo.newDue),
+                    ),
+                    undoLabel,
+                ) { vm.undoPostpone(e.undo) }
                 EditorEvent.Deleted -> {
                     // Snackbar outlives this screen because the host belongs to the root scaffold.
                     val app = context.applicationContext as HorivyaApp
@@ -196,6 +205,13 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
                                 leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) },
                                 onClick = { moreMenu = false; vm.duplicate() },
                             )
+                            if (!completed && !inTrash) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.unfinished_postpone_action)) },
+                                    leadingIcon = { Icon(Icons.Outlined.EventRepeat, null) },
+                                    onClick = { moreMenu = false; vm.postponeUnfinished() },
+                                )
+                            }
                             DropdownMenuItem(
                                 text = { Text(stringResource(if (archived) R.string.action_unarchive else R.string.action_archive)) },
                                 leadingIcon = { Icon(if (archived) Icons.Outlined.Unarchive else Icons.Outlined.Archive, null) },

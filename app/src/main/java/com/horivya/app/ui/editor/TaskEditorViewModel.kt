@@ -11,6 +11,8 @@ import com.horivya.app.data.db.TaskListEntity
 import com.horivya.app.data.prefs.Settings
 import com.horivya.app.data.prefs.SettingsRepository
 import com.horivya.app.data.repo.CompletionUndo
+import com.horivya.app.data.repo.PostponeUndo
+import com.horivya.app.domain.UnfinishedTask
 import com.horivya.app.data.repo.TaskDraft
 import com.horivya.app.data.repo.TaskRepository
 import com.horivya.app.domain.Streak
@@ -56,6 +58,7 @@ data class EditorDraft(
 sealed interface EditorEvent {
     data class Completed(val undo: CompletionUndo, val nextDue: LocalDate?) : EditorEvent
     data class Skipped(val undo: CompletionUndo, val nextDue: LocalDate?) : EditorEvent
+    data class Postponed(val undo: PostponeUndo) : EditorEvent
     data object Deleted : EditorEvent
     data class Duplicated(val id: Long) : EditorEvent
     data object Missing : EditorEvent
@@ -102,7 +105,7 @@ class TaskEditorViewModel(
             val t = details.task
             val d = EditorDraft(
                 title = t.title, notes = t.notes, listId = t.listId, priority = t.priority, dueDate = t.dueDate,
-                dueTime = t.dueTime, estimatedMinutes = t.estimatedMinutes, tags = t.tagList, pinned = t.pinned, recurrence = t.recurrence,
+                dueTime = t.dueTime, estimatedMinutes = t.estimatedMinutes, tags = UnfinishedTask.visibleTags(t), pinned = t.pinned, recurrence = t.recurrence,
                 reminders = details.reminders.map { it.offsetMinutes }.sorted(),
                 dueScope = t.dueScope,
             )
@@ -176,6 +179,25 @@ class TaskEditorViewModel(
         viewModelScope.launch {
             tasks.undoCompletion(undo)
             _draft.update { it.copy(dueDate = undo.before.dueDate) }
+            saved = _draft.value
+        }
+    }
+
+    /** "Sin terminar: pasar a mañana" from the detail menu; the draft follows the new date. */
+    fun postponeUnfinished() {
+        viewModelScope.launch {
+            persist()
+            val undo = tasks.postponeUnfinished(taskId) ?: return@launch
+            _draft.update { it.copy(dueDate = undo.newDue, dueScope = DueScope.DAY) }
+            saved = _draft.value
+            _events.emit(EditorEvent.Postponed(undo))
+        }
+    }
+
+    fun undoPostpone(undo: PostponeUndo) {
+        viewModelScope.launch {
+            tasks.undoPostpone(undo)
+            _draft.update { it.copy(dueDate = undo.before.dueDate, dueScope = undo.before.dueScope) }
             saved = _draft.value
         }
     }
