@@ -2,7 +2,6 @@ package com.horivya.app.ui.common
 
 import com.horivya.app.domain.LogicalDay
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -10,6 +9,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +57,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -135,15 +136,26 @@ fun TaskCheckbox(
     modifier: Modifier = Modifier,
 ) {
     val ring = priorityColor(priority) ?: MaterialTheme.colorScheme.outline
-    val fill by animateColorAsState(if (checked) MaterialTheme.colorScheme.primary else Color.Transparent, label = "fill")
-    val scale by animateFloatAsState(if (checked) 1f else 0.6f, label = "check")
+    val animations = rememberAnimationsEnabled()
+    val fill by animateColorAsState(
+        if (checked) MaterialTheme.colorScheme.primary else Color.Transparent,
+        animationSpec = motionTween(animations, Motion.FastMillis), label = "fill",
+    )
+    val scale by animateFloatAsState(
+        if (checked) 1f else 0.6f,
+        animationSpec = motionTween(animations, Motion.FastMillis), label = "check",
+    )
+    val interaction = remember { MutableInteractionSource() }
     val haptic = LocalHapticFeedback.current
     val stateText = stringResource(if (checked) R.string.state_done else R.string.state_not_done)
     Box(
         modifier = modifier
             .size(48.dp)
+            .pressScale(interaction, pressedScale = 0.92f)
             .clip(CircleShape)
             .combinedClickable(
+                interactionSource = interaction,
+                indication = ripple(),
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.ToggleOn)
                     onToggle()
@@ -218,11 +230,16 @@ fun TaskItem(
         (!t.isPlan && t.dueDate == today && t.dueTime != null && t.dueTime.isBefore(LocalTime.now())))
     val paused = t.recurrence?.paused == true
     var subtasksOpen by rememberSaveable(t.id) { mutableStateOf(false) }
+    val rowInteraction = remember { MutableInteractionSource() }
+    val rowColor by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+        animationSpec = motionTween(rememberAnimationsEnabled(), Motion.FastMillis), label = "rowColor",
+    )
     val canExpand = subtasks != null && row.subtaskTotal > 0 && !selectionMode
 
     val content: @Composable () -> Unit = {
         Surface(
-            color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+            color = rowColor,
             shape = MaterialTheme.shapes.medium,
             border = BorderStroke(
                 if (selected) 1.5.dp else 1.dp,
@@ -231,8 +248,13 @@ fun TaskItem(
             ),
             modifier = Modifier
                 .fillMaxWidth()
+                .pressScale(rowInteraction, pressedScale = 0.99f)
                 .clip(MaterialTheme.shapes.medium)
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+                .combinedClickable(
+                    interactionSource = rowInteraction,
+                    indication = ripple(),
+                    onClick = onClick, onLongClick = onLongClick,
+                ),
         ) {
             Column {
                 Row(
@@ -301,7 +323,7 @@ fun TaskItem(
                     }
                 }
                 if (subtasks != null) {
-                    AnimatedVisibility(canExpand && subtasksOpen) { InlineSubtasks(t.id, subtasks) }
+                    AnimatedExpand(canExpand && subtasksOpen) { InlineSubtasks(t.id, subtasks) }
                 }
             }
         }
@@ -368,6 +390,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, count: Int? = nu
             Spacer(Modifier.width(8.dp))
             Box(
                 Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .motionContentSize()
                     .padding(horizontal = 8.dp, vertical = 2.dp),
             ) {
                 Text(count.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -388,7 +411,7 @@ fun EmptyState(
     action: (@Composable () -> Unit)? = null,
 ) {
     Column(
-        modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 40.dp),
+        modifier.fillMaxWidth().staggeredEntrance(0).padding(horizontal = 32.dp, vertical = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
@@ -430,8 +453,11 @@ fun ConfirmDialog(
         title = { Text(title) },
         text = { Text(message) },
         confirmButton = {
+            val confirmInteraction = remember { MutableInteractionSource() }
             Button(
                 onClick = { onConfirm(); onDismiss() },
+                interactionSource = confirmInteraction,
+                modifier = Modifier.pressScale(confirmInteraction),
                 colors = if (destructive) {
                     ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
@@ -440,7 +466,14 @@ fun ConfirmDialog(
                 } else ButtonDefaults.buttonColors(),
             ) { Text(confirmLabel) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = {
+            val dismissInteraction = remember { MutableInteractionSource() }
+            TextButton(
+                onClick = onDismiss,
+                interactionSource = dismissInteraction,
+                modifier = Modifier.pressScale(dismissInteraction),
+            ) { Text(stringResource(R.string.action_cancel)) }
+        },
     )
 }
 
@@ -532,8 +565,11 @@ fun AiQuickActions(actions: List<Pair<Int, Int>>, onAsk: (String) -> Unit, modif
             items(actions.size) { index ->
                 val (label, prompt) = actions[index]
                 val promptText = stringResource(prompt)
+                val chipInteraction = remember { MutableInteractionSource() }
                 AssistChip(
                     onClick = { onAsk(promptText) },
+                    interactionSource = chipInteraction,
+                    modifier = Modifier.staggeredEntrance(index).pressScale(chipInteraction),
                     label = { Text(stringResource(label)) },
                     colors = AssistChipDefaults.assistChipColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
