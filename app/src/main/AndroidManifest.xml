@@ -11,6 +11,8 @@
          declaration that allowance cannot be granted to Horivya at all and in-app updates are blocked. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Optional vibration when a focus phase ends; only used if the user enables it in Foco. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
@@ -93,6 +95,7 @@
 
         <receiver android:name=".reminders.ReminderReceiver" android:exported="false" />
         <receiver android:name=".reminders.NotificationActionReceiver" android:exported="false" />
+        <receiver android:name=".focus.FocusActionReceiver" android:exported="false" />
         <receiver android:name=".reminders.SystemEventsReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -158,6 +161,28 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_info_routine" />
+        </receiver>
+        <receiver
+            android:name=".widget.AiWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_ai_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_ai" />
+        </receiver>
+        <receiver
+            android:name=".widget.PointsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_points_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_points" />
         </receiver>
         <!-- Configuration screens; each accepts only widget ids of its own provider. -->
         <activity
