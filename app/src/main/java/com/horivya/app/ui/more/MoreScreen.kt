@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.horivya.app.R
+import com.horivya.app.ui.common.AiQuickActions
 import com.horivya.app.ui.navigation.AppNavigator
 
 private data class MoreEntry(val title: Int, val summary: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector, val open: (AppNavigator) -> Unit)
@@ -69,13 +70,14 @@ fun MoreScreen(nav: AppNavigator) {
         ) {
             item {
                 Card(
-                    Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    onClick = { nav.openAi() },
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                 ) {
                     Column(Modifier.padding(20.dp)) {
                         Text(
-                            stringResource(R.string.more_title),
+                            stringResource(R.string.more_ai_slogan),
                             style = MaterialTheme.typography.headlineSmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
@@ -88,6 +90,17 @@ fun MoreScreen(nav: AppNavigator) {
                     }
                 }
             }
+            item {
+                AiQuickActions(
+                    actions = listOf(
+                        R.string.ai_action_organise_week to R.string.ai_action_organise_week_prompt,
+                        R.string.ai_action_prioritise to R.string.ai_action_prioritise_prompt,
+                        R.string.ai_action_focus to R.string.ai_action_focus_prompt,
+                    ),
+                    onAsk = { nav.openAi(it) },
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
             items(entries) { entry ->
                 Card(
                     Modifier.fillMaxWidth().clickable { entry.open(nav) },
@@ -99,12 +112,12 @@ fun MoreScreen(nav: AppNavigator) {
                         leadingContent = {
                             Box(
                                 Modifier.size(44.dp).clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                                    .background(MaterialTheme.colorScheme.primaryContainer),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
                                     entry.icon, contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(22.dp),
                                 )
                             }
