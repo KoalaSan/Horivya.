@@ -164,6 +164,7 @@ fun handleDeepLink(uri: Uri, navigator: AppNavigator, switchTab: (Route) -> Unit
         "routine" -> { switchTab(Route.Routines); if (id != null) navigator.openRoutine(id) }
         "focus" -> navigator.openFocus(0)
         "quickadd" -> navigator.quickAdd()
+        "backup" -> navigator.openBackup()
     }
 }
 
