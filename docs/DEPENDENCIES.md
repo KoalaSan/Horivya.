@@ -22,3 +22,14 @@
 - `./gradlew :app:testDebugUnitTest` no inicia: JVM falla con `Failed to mark memory page as executable` (PaX/grsecurity).
 - No se generó APK ni se ejecutaron pruebas localmente; no existe `origin` configurado.
 - CI preparado para `ubuntu-latest`, Temurin 21, Android SDK API 37/build-tools 37.0.0 y Gradle wrapper; la cuenta GitHub conectada es `KoalaSan`.
+
+## Google Drive backup (1.0.2)
+
+- `com.google.android.gms:play-services-auth:22.0.0` — the only official way to use
+  AuthorizationClient for the optional direct Google Drive backup (scope
+  `drive.appdata`, hidden `appDataFolder`). Proprietary Google library, added
+  consciously at the user's request; no Firebase, no ads/analytics. Drive itself
+  is plain REST v3 over `HttpURLConnection` + `org.json` (already in Android), so
+  no Drive SDK and no other new dependency. Without Play services the feature
+  degrades with a clear message and the rest of Horivya is unaffected. No access
+  or refresh token is stored.
