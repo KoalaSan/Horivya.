@@ -162,6 +162,12 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
 
     /** A newer version opens the update popup (hosted by the root UI); other results are for a short message. */
     suspend fun checkForUpdateNow(): UpdateResult = c.updates.checkNow()
+
+    /** Turning consent on from Settings also checks straight away, so one gesture does both. */
+    suspend fun enableUpdateCheckAndCheckNow(): UpdateResult {
+        c.settings.setUpdateCheck(true)
+        return c.updates.checkNow()
+    }
 }
 
 /** What Android currently allows; re-read every time the screen resumes. */
@@ -218,9 +224,11 @@ fun SettingsScreen(nav: AppNavigator) {
     }
     var dialog by rememberSaveable { mutableStateOf<SettingsDialog?>(null) }
     val checkingForUpdate by vm.checkingForUpdate.collectAsStateWithLifecycle()
-    fun checkForUpdate() {
+    fun checkForUpdate(enableFirst: Boolean = false) {
+        if (checkingForUpdate) return
         scope.launch {
-            val message = when (vm.checkForUpdateNow()) {
+            val result = if (enableFirst) vm.enableUpdateCheckAndCheckNow() else vm.checkForUpdateNow()
+            val message = when (result) {
                 is UpdateResult.Available -> null
                 UpdateResult.UpToDate -> R.string.update_up_to_date
                 UpdateResult.NoReleaseYet -> R.string.update_no_release
@@ -517,12 +525,15 @@ fun SettingsScreen(nav: AppNavigator) {
                         summary = stringResource(R.string.settings_update_auto_summary),
                         icon = Icons.Outlined.Update,
                         checked = s.updateCheck == true,
-                        onCheckedChange = vm::setUpdateCheck,
+                        onCheckedChange = { enabled ->
+                            if (enabled) checkForUpdate(enableFirst = true) else vm.setUpdateCheck(false)
+                        },
                     )
                     SettingsItem(
                         title = stringResource(R.string.settings_update_check_now),
                         summary = when {
                             checkingForUpdate -> stringResource(R.string.settings_update_checking)
+                            s.updateCheck != true -> stringResource(R.string.settings_update_check_now_enable)
                             s.lastUpdateCheckAt <= 0L -> stringResource(R.string.settings_update_never_checked)
                             else -> stringResource(
                                 R.string.settings_update_last_checked,
@@ -535,7 +546,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         },
                         icon = Icons.Outlined.Refresh,
                         enabled = !checkingForUpdate,
-                        onClick = ::checkForUpdate,
+                        onClick = { checkForUpdate(enableFirst = s.updateCheck != true) },
                     )
                     SettingsItem(
                         title = stringResource(R.string.settings_update_installed),
