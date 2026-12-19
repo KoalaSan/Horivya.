@@ -17,6 +17,7 @@ import com.horivya.app.focus.FocusController
 import com.horivya.app.reminders.DailyWork
 import com.horivya.app.reminders.ReminderScheduler
 import com.horivya.app.update.UpdateChecker
+import com.horivya.app.update.UpdateCheckWork
 import com.horivya.app.update.UpdateController
 import com.horivya.app.widget.WidgetUpdater
 import kotlinx.coroutines.CoroutineScope
@@ -112,5 +113,6 @@ class AppContainer(context: Context) {
         val s = settings.current()
         DailyWork.scheduleRollover(appContext)
         DailyWork.scheduleAgenda(appContext, s.dailyAgendaEnabled, s.dailyAgendaMinutes)
+        UpdateCheckWork.schedule(appContext)
     }
 }
