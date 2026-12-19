@@ -231,6 +231,12 @@ fun InsightsScreen(nav: AppNavigator) {
                 )
             }
             item {
+                androidx.compose.material3.FilledTonalButton(
+                    onClick = nav::openReports,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                ) { Text(stringResource(R.string.rep102_title)) }
+            }
+            item {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     StatTile(stringResource(R.string.insights_done_today), s.completedToday.toString(), Modifier.weight(1f))
                     StatTile(stringResource(R.string.insights_open), s.open.toString(), Modifier.weight(1f))

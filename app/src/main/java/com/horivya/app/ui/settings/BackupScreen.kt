@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.res.Resources
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.FileDownload
@@ -67,6 +69,8 @@ import com.horivya.app.backup.BackupError
 import com.horivya.app.backup.BackupFile
 import com.horivya.app.backup.BackupReadResult
 import com.horivya.app.backup.BackupService
+import com.horivya.app.backup.DriveBackup
+import com.horivya.app.backup.GoogleDriveBackup
 import com.horivya.app.backup.IcsExporter
 import com.horivya.app.backup.counts
 import com.horivya.app.ui.common.LocalSnackbarHost
@@ -94,7 +98,7 @@ sealed interface BackupUiState {
     data class WriteFailed(val detail: String) : BackupUiState
     data class ImportFailed(val detail: String) : BackupUiState
     data class Exported(val counts: BackupCounts) : BackupUiState
-    data class Created(val name: String) : BackupUiState
+    data class Created(val name: String, val driveWritten: Boolean = false, val driveError: String? = null) : BackupUiState
     data class Merged(val added: BackupCounts, val skipped: BackupCounts, val safetyName: String) : BackupUiState
     data class Replaced(val counts: BackupCounts, val safetyName: String) : BackupUiState
     data object Undone : BackupUiState
@@ -118,6 +122,10 @@ class BackupViewModel(
         val local: List<BackupService.LocalBackup> = emptyList(),
         val autoFrequency: String = "OFF",
         val retention: Int = 5,
+        val drive: DriveBackup.State = DriveBackup.State(),
+        val driveFiles: List<DriveBackup.DriveFile> = emptyList(),
+        val google: GoogleDriveBackup.State = GoogleDriveBackup.State(),
+        val googleFiles: List<GoogleDriveBackup.RemoteFile> = emptyList(),
     )
 
     private val _info = MutableStateFlow(Info())
@@ -135,6 +143,13 @@ class BackupViewModel(
                 local = service.localBackups(),
                 autoFrequency = s.backupAutoFrequency,
                 retention = s.backupRetention,
+                drive = runCatching { service.driveState() }.getOrDefault(DriveBackup.State()),
+                driveFiles = runCatching { service.driveBackups() }.getOrDefault(emptyList()),
+                google = runCatching { service.googleDriveState() }.getOrDefault(GoogleDriveBackup.State()),
+                googleFiles = runCatching {
+                    if (service.googleDriveState().connected) service.googleDriveBackups(interactive = false)
+                    else emptyList()
+                }.getOrDefault(emptyList()),
             )
         }
     }
@@ -164,7 +179,105 @@ class BackupViewModel(
 
     fun createNow() = run(BackupUiState.Work.CREATING) {
         val retention = container.settings.current().backupRetention
-        BackupUiState.Created(service.createLocalBackup(BackupService.LocalBackup.Kind.MANUAL, retention).name)
+        val created = service.createLocalBackup(BackupService.LocalBackup.Kind.MANUAL, retention)
+        BackupUiState.Created(created.name, created.driveWritten, created.driveError)
+    }
+
+    /** Remembers the picked Drive folder, then writes the first copy there right away. */
+    fun setDriveFolder(uri: Uri) = run(BackupUiState.Work.CREATING) {
+        service.setDriveFolder(uri)
+        val retention = container.settings.current().backupRetention
+        val created = service.createLocalBackup(BackupService.LocalBackup.Kind.MANUAL, retention)
+        BackupUiState.Created(created.name, created.driveWritten, created.driveError)
+    }
+
+    /** [onResolution] receives Google's picker intent; [onDone] gets null on success or an error kind name. */
+    fun googleConnect(
+        onResolution: (android.app.PendingIntent) -> Unit,
+        onDone: (String?) -> Unit,
+    ) {
+        container.appScope.launch {
+            try {
+                service.googleDriveBeginConnect()
+                runCatching { service.googleDriveBackupNow(interactive = false) }
+                refresh()
+                onDone(null)
+            } catch (e: GoogleDriveBackup.NeedsResolution) {
+                onResolution(e.pendingIntent)
+            } catch (e: GoogleDriveBackup.DriveException) {
+                refresh()
+                onDone(e.kind.name)
+            }
+        }
+    }
+
+    fun googleFinishConnect(data: Intent?, onDone: (String?) -> Unit) {
+        container.appScope.launch {
+            try {
+                service.googleDriveFinishConnect(data)
+                runCatching { service.googleDriveBackupNow(interactive = false) }
+                refresh()
+                onDone(null)
+            } catch (e: GoogleDriveBackup.DriveException) {
+                refresh()
+                onDone(e.kind.name)
+            }
+        }
+    }
+
+    fun googleBackupNow(onDone: (String?) -> Unit) = run(BackupUiState.Work.CREATING) {
+        try {
+            service.googleDriveBackupNow(interactive = true)
+            onDone(null)
+        } catch (e: GoogleDriveBackup.DriveException) {
+            onDone(e.kind.name)
+        }
+        BackupUiState.Idle
+    }
+
+    fun googleDisconnect() {
+        container.appScope.launch {
+            runCatching { service.googleDriveDisconnect() }
+            refresh()
+        }
+    }
+
+    fun googleDeleteAll(onDone: (String?) -> Unit) {
+        container.appScope.launch {
+            try {
+                service.googleDriveDeleteAll()
+                refresh()
+                onDone(null)
+            } catch (e: GoogleDriveBackup.DriveException) {
+                refresh()
+                onDone(e.kind.name)
+            }
+        }
+    }
+
+    fun googleDelete(fileId: String) {
+        container.appScope.launch {
+            runCatching { service.googleDriveDelete(fileId) }
+            refresh()
+        }
+    }
+
+    fun googleOpen(fileId: String) = run(BackupUiState.Work.READING) {
+        when (val result = service.readGoogleDrive(fileId)) {
+            is BackupReadResult.Failure -> BackupUiState.ReadFailed(result.error)
+            is BackupReadResult.Success -> BackupUiState.Preview(
+                file = result.file,
+                current = service.currentCounts(),
+                restoreSettings = result.file.settings != null,
+            )
+        }
+    }
+
+    fun clearDriveFolder() {
+        container.appScope.launch {
+            runCatching { service.clearDriveFolder() }
+            refresh()
+        }
     }
 
     fun openLocal(name: String) = run(BackupUiState.Work.READING) {
@@ -263,6 +376,19 @@ fun BackupScreen(nav: AppNavigator) {
     val scope = rememberCoroutineScope()
     var confirmReplace by rememberSaveable { mutableStateOf(false) }
     var confirmDeleteLocal by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmGoogleDisconnect by rememberSaveable { mutableStateOf(false) }
+    var confirmGoogleDeleteAll by rememberSaveable { mutableStateOf(false) }
+
+    fun googleErrorMessage(kind: String?): String = when (kind) {
+        null -> resources.getString(R.string.gdrive_uploaded)
+        "NO_PLAY_SERVICES" -> resources.getString(R.string.gdrive_err_no_play_services)
+        "DENIED" -> resources.getString(R.string.gdrive_err_denied)
+        "CANCELLED" -> resources.getString(R.string.gdrive_err_cancelled)
+        "NETWORK" -> resources.getString(R.string.gdrive_err_network)
+        "QUOTA" -> resources.getString(R.string.gdrive_err_quota)
+        "AUTH" -> resources.getString(R.string.gdrive_err_auth)
+        else -> resources.getString(R.string.gdrive_err_generic, kind)
+    }
 
     fun shareLocal(name: String) {
         val file = java.io.File(java.io.File(appContext.filesDir, "backups"), name)
@@ -292,6 +418,24 @@ fun BackupScreen(nav: AppNavigator) {
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.open(uri)
+    }
+    val driveFolderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) vm.setDriveFolder(uri)
+    }
+    val googleAuthLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult(),
+    ) { result ->
+        vm.googleFinishConnect(result.data) { kind ->
+            scope.showMessage(snackbar, googleErrorMessage(kind))
+        }
+    }
+    fun startGoogleConnect() {
+        vm.googleConnect(
+            onResolution = { pending ->
+                googleAuthLauncher.launch(IntentSenderRequest.Builder(pending.intentSender).build())
+            },
+            onDone = { kind -> scope.showMessage(snackbar, googleErrorMessage(kind)) },
+        )
     }
 
     val busy = state is BackupUiState.Working
@@ -360,6 +504,205 @@ fun BackupScreen(nav: AppNavigator) {
                             onClick = { vm.setRetention(n) },
                             label = { Text(n.toString()) },
                         )
+                    }
+                }
+            }
+
+            SettingsGroup(stringResource(R.string.gdrive_title)) {
+                ActionBlock(
+                    icon = Icons.Outlined.CloudUpload,
+                    title = stringResource(R.string.gdrive_title),
+                    text = stringResource(R.string.gdrive_summary),
+                ) {
+                    val google = info.google
+                    when {
+                        !google.playServicesAvailable -> Text(
+                            stringResource(R.string.gdrive_err_no_play_services),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        google.connected -> {
+                            Text(
+                                if (google.accountEmail.isNotEmpty()) {
+                                    stringResource(R.string.gdrive_connected_as, google.accountEmail)
+                                } else {
+                                    stringResource(R.string.gdrive_connected)
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            Text(
+                                when {
+                                    google.needsReconnect -> stringResource(R.string.gdrive_needs_reconnect)
+                                    google.lastBackupAt > 0 -> stringResource(
+                                        R.string.gdrive_last,
+                                        formatInstant(google.lastBackupAt),
+                                        formatSize(google.lastBackupSize),
+                                    )
+                                    else -> stringResource(R.string.gdrive_never)
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (google.needsReconnect) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                            if (!google.needsReconnect && google.lastError.isNotEmpty()) {
+                                Text(
+                                    stringResource(R.string.gdrive_error, google.lastError),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        when {
+                            !info.google.connected -> Button(
+                                onClick = { startGoogleConnect() },
+                                enabled = !busy && info.google.playServicesAvailable,
+                            ) { Text(stringResource(R.string.gdrive_connect)) }
+                            info.google.needsReconnect -> Button(
+                                onClick = { startGoogleConnect() },
+                                enabled = !busy,
+                            ) { Text(stringResource(R.string.gdrive_reconnect)) }
+                            else -> Button(
+                                onClick = {
+                                    vm.googleBackupNow { kind ->
+                                        scope.showMessage(snackbar, googleErrorMessage(kind))
+                                    }
+                                },
+                                enabled = !busy,
+                            ) { Text(stringResource(R.string.gdrive_backup_now)) }
+                        }
+                        if (info.google.connected) {
+                            TextButton(onClick = { confirmGoogleDisconnect = true }, enabled = !busy) {
+                                Text(stringResource(R.string.gdrive_disconnect), color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                    if (info.google.connected) {
+                        TextButton(onClick = { confirmGoogleDeleteAll = true }, enabled = !busy) {
+                            Text(stringResource(R.string.gdrive_delete_all), color = MaterialTheme.colorScheme.error)
+                        }
+                        Text(
+                            stringResource(R.string.gdrive_hidden_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                }
+                if (info.google.connected && info.googleFiles.isNotEmpty()) {
+                    SettingsDivider()
+                    Text(
+                        stringResource(R.string.gdrive_files),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                    info.googleFiles.forEach { file ->
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(formatInstant(file.modifiedAt), style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    "${file.name} · ${formatSize(file.sizeBytes)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            OutlinedButton(onClick = { vm.googleOpen(file.id) }, enabled = !busy) {
+                                Text(stringResource(R.string.gdrive_restore))
+                            }
+                            TextButton(onClick = { vm.googleDelete(file.id) }, enabled = !busy) {
+                                Text(stringResource(R.string.gdrive_delete_one), color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                }
+            }
+
+            SettingsGroup(stringResource(R.string.backup_drive_section)) {
+                ActionBlock(
+                    icon = Icons.Outlined.CloudUpload,
+                    title = stringResource(R.string.backup_drive_section),
+                    text = stringResource(R.string.backup_drive_summary),
+                ) {
+                    val drive = info.drive
+                    if (drive.configured) {
+                        Text(
+                            stringResource(R.string.backup_drive_folder, drive.folderName.ifEmpty { drive.treeUri }),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(
+                            when {
+                                drive.permissionLost -> stringResource(R.string.backup_drive_permission_lost)
+                                drive.lastBackupAt > 0 -> stringResource(
+                                    R.string.backup_drive_last,
+                                    formatInstant(drive.lastBackupAt),
+                                    formatSize(drive.lastBackupSize),
+                                )
+                                else -> stringResource(R.string.backup_drive_never)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (drive.permissionLost) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                        if (!drive.permissionLost && drive.lastError.isNotEmpty()) {
+                            Text(
+                                stringResource(R.string.backup_drive_error, drive.lastError),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Button(onClick = { driveFolderLauncher.launch(null) }, enabled = !busy) {
+                            Text(
+                                stringResource(
+                                    if (info.drive.configured) R.string.backup_drive_change
+                                    else R.string.backup_drive_pick,
+                                ),
+                            )
+                        }
+                        if (info.drive.configured) {
+                            TextButton(onClick = vm::clearDriveFolder, enabled = !busy) {
+                                Text(stringResource(R.string.backup_drive_remove), color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                }
+                if (info.drive.configured && !info.drive.permissionLost && info.driveFiles.isNotEmpty()) {
+                    SettingsDivider()
+                    Text(
+                        stringResource(R.string.backup_drive_files),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                    info.driveFiles.forEach { file ->
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(formatInstant(file.modifiedAt), style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    "${file.name} · ${formatSize(file.sizeBytes)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            OutlinedButton(onClick = { vm.open(Uri.parse(file.uri)) }, enabled = !busy) {
+                                Text(stringResource(R.string.backup_drive_restore))
+                            }
+                        }
                     }
                 }
             }
@@ -456,6 +799,42 @@ fun BackupScreen(nav: AppNavigator) {
         )
     }
 
+    if (confirmGoogleDisconnect) {
+        AlertDialog(
+            onDismissRequest = { confirmGoogleDisconnect = false },
+            shape = MaterialTheme.shapes.extraLarge,
+            title = { Text(stringResource(R.string.gdrive_disconnect_title)) },
+            text = { Text(stringResource(R.string.gdrive_disconnect_message)) },
+            confirmButton = {
+                TextButton(onClick = { confirmGoogleDisconnect = false; vm.googleDisconnect() }) {
+                    Text(stringResource(R.string.gdrive_disconnect), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmGoogleDisconnect = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+    if (confirmGoogleDeleteAll) {
+        AlertDialog(
+            onDismissRequest = { confirmGoogleDeleteAll = false },
+            shape = MaterialTheme.shapes.extraLarge,
+            icon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            title = { Text(stringResource(R.string.gdrive_delete_title)) },
+            text = { Text(stringResource(R.string.gdrive_delete_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmGoogleDeleteAll = false
+                    vm.googleDeleteAll { kind ->
+                        scope.showMessage(
+                            snackbar,
+                            if (kind == null) resources.getString(R.string.gdrive_deleted)
+                            else googleErrorMessage(kind),
+                        )
+                    }
+                }) { Text(stringResource(R.string.gdrive_delete_all), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmGoogleDeleteAll = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
     confirmDeleteLocal?.let { name ->
         val local = info.local.firstOrNull { it.name == name }
         AlertDialog(
@@ -760,6 +1139,20 @@ private fun StatusCard(
 
                 is BackupUiState.Created -> {
                     Header(Icons.Outlined.CheckCircle, stringResource(R.string.backup_created), onColor)
+                    if (state.driveWritten) {
+                        Text(
+                            stringResource(R.string.backup_drive_saved),
+                            style = MaterialTheme.typography.bodyMedium, color = onColor,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    } else if (state.driveError != null) {
+                        Text(
+                            stringResource(R.string.backup_drive_failed, state.driveError),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
                     Row(
                         Modifier.fillMaxWidth().padding(top = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),

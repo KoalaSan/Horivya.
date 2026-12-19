@@ -17,6 +17,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -90,7 +92,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
@@ -104,6 +110,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -126,6 +133,9 @@ import com.horivya.app.BuildConfig
 import com.horivya.app.R
 import com.horivya.app.ai.GeminiSecureStore
 import com.horivya.app.data.prefs.Accent
+import com.horivya.app.data.prefs.ContrastLevel
+import com.horivya.app.data.prefs.DensityMode
+import com.horivya.app.data.prefs.TextSize
 import com.horivya.app.data.prefs.SettingsRepository
 import com.horivya.app.data.prefs.ThemeMode
 import com.horivya.app.reminders.Notifications
@@ -137,7 +147,8 @@ import com.horivya.app.ui.common.horivyaViewModel
 import com.horivya.app.ui.common.showMessage
 import com.horivya.app.ui.navigation.AppNavigator
 import com.horivya.app.ui.navigation.SmartViewKey
-import com.horivya.app.ui.theme.seed
+import com.horivya.app.ui.theme.customSeed
+import com.horivya.app.ui.theme.seedFor
 import com.horivya.app.ui.update.UpdateInstaller
 import com.horivya.app.update.UpdateResult
 import com.horivya.app.widget.WidgetPinning
@@ -159,7 +170,11 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     fun setAmoledBlack(value: Boolean) = write { setAmoledBlack(value) }
     fun setDynamicColor(value: Boolean) = write { setDynamicColor(value) }
     fun setAnimationsEnabled(value: Boolean) = write { setAnimationsEnabled(value) }
-    fun setAccent(accent: Accent) = write { setAccent(accent) }
+    fun setAccent(accent: Accent) = write { setAccent(accent); c.widgets.refreshAll() }
+    fun setCustomSeed(hue: Int, saturation: Int) = write { setCustomSeed(hue, saturation); c.widgets.refreshAll() }
+    fun setContrast(value: ContrastLevel) = write { setContrast(value); c.widgets.refreshAll() }
+    fun setTextSize(value: TextSize) = write { setTextSize(value) }
+    fun setDensityMode(value: DensityMode) = write { setDensityMode(value) }
     fun setPreferredLanguage(value: String) = write { setPreferredLanguage(value); c.widgets.refreshAll() }
     fun setUserName(name: String) = write { setUserName(name) }
     fun setPersonalGoals(goals: String) = write { setPersonalGoals(goals) }
@@ -189,7 +204,22 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
         c.scheduleDailyWork()
     }
 
+    fun setNotificationSnoozeMinutes(value: Int) = write { setNotificationSnoozeMinutes(value) }
+    fun setNotificationRepeatMinutes(value: Int) = write { setNotificationRepeatMinutes(value) }
+    fun setQuietHoursEnabled(value: Boolean) = write { setQuietHoursEnabled(value) }
+    fun setQuietStartMinutes(value: Int) = write { setQuietStartMinutes(value) }
+    fun setQuietEndMinutes(value: Int) = write { setQuietEndMinutes(value) }
+    fun setEveningSummaryEnabled(value: Boolean) = write {
+        setEveningSummaryEnabled(value)
+        c.scheduleDailyWork()
+    }
+    fun setEveningSummaryMinutes(value: Int) = write {
+        setEveningSummaryMinutes(value)
+        c.scheduleDailyWork()
+    }
+
     fun canScheduleExact(): Boolean = c.reminders.canScheduleExact()
+    suspend fun nextAlarmAt(): Long? = c.reminders.nextAlarmAt()
 
     /** Real Google Calendar link state, read fresh each time the screen resumes. */
     fun googleCalendarEnabled(): Boolean = c.googleCalendar.enabled
@@ -277,7 +307,7 @@ private fun relativeTime(millis: Long): String = DateUtils.getRelativeTimeSpanSt
     DateUtils.MINUTE_IN_MILLIS,
 ).toString()
 
-private enum class SettingsDialog { NAME, GOALS, REMINDER_TIME, AGENDA_TIME, CURRENCY, FOCUS, DAY_START }
+private enum class SettingsDialog { NAME, GOALS, REMINDER_TIME, AGENDA_TIME, CURRENCY, FOCUS, DAY_START, SNOOZE, REPEAT, QUIET_START, QUIET_END, EVENING_TIME }
 
 @Composable
 fun SettingsScreen(nav: AppNavigator) {
@@ -290,10 +320,12 @@ fun SettingsScreen(nav: AppNavigator) {
     val scope = rememberCoroutineScope()
 
     var access by remember { mutableStateOf(readAccess(context, activity, vm.canScheduleExact())) }
+    var nextAlarmAt by remember { mutableStateOf<Long?>(null) }
     var connections by remember { mutableStateOf(readConnections(context, vm)) }
     LifecycleResumeEffect(Unit) {
         access = readAccess(context, activity, vm.canScheduleExact())
         connections = readConnections(context, vm)
+        scope.launch { nextAlarmAt = runCatching { vm.nextAlarmAt() }.getOrNull() }
         onPauseOrDispose { }
     }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -369,6 +401,11 @@ fun SettingsScreen(nav: AppNavigator) {
         reg("accent", secAppearance, stringResource(R.string.settings_accent), stringResource(R.string.settings_accent_summary))
         reg("language", secAppearance, stringResource(R.string.settings_language), stringResource(R.string.settings_language_summary))
         reg("animations", secAppearance, stringResource(R.string.settings_animations), stringResource(R.string.settings_animations_summary))
+        reg("preview", secAppearance, stringResource(R.string.theme102_preview), stringResource(R.string.theme102_kw))
+        reg("custom_color", secAppearance, stringResource(R.string.theme102_custom_title), stringResource(R.string.theme102_kw))
+        reg("contrast", secAppearance, stringResource(R.string.theme102_contrast), stringResource(R.string.theme102_kw))
+        reg("text_size", secAppearance, stringResource(R.string.theme102_text_size), stringResource(R.string.theme102_kw))
+        reg("density", secAppearance, stringResource(R.string.theme102_density), stringResource(R.string.theme102_kw))
         reg("ai_key", secAi, stringResource(R.string.settings101_ai_key_on), stringResource(R.string.settings101_ai_key_off))
         reg("ai_free_key", secAi, stringResource(R.string.gemini_key_get_free))
         reg("ai_manage", secAi, stringResource(R.string.ai_settings), stringResource(R.string.settings101_ai_manage_summary))
@@ -382,6 +419,16 @@ fun SettingsScreen(nav: AppNavigator) {
         reg("auto_reminder", secReminders, stringResource(R.string.settings_auto_reminder), stringResource(R.string.settings_auto_reminder_summary))
         reg("agenda", secReminders, stringResource(R.string.settings_agenda), stringResource(R.string.settings_agenda_summary))
         reg("agenda_time", secReminders, stringResource(R.string.settings_agenda_time))
+        val secAlerts = secReminders + " " + stringResource(R.string.alerts102_kw)
+        reg("alert_snooze", secAlerts, stringResource(R.string.alerts102_snooze_title), stringResource(R.string.alerts102_snooze_summary))
+        reg("alert_repeat", secAlerts, stringResource(R.string.alerts102_repeat_title), stringResource(R.string.alerts102_repeat_summary))
+        reg("alert_quiet", secAlerts, stringResource(R.string.alerts102_quiet_title), stringResource(R.string.alerts102_quiet_summary))
+        reg("alert_quiet_start", secAlerts, stringResource(R.string.alerts102_quiet_start))
+        reg("alert_quiet_end", secAlerts, stringResource(R.string.alerts102_quiet_end))
+        reg("alert_evening", secAlerts, stringResource(R.string.alerts102_evening_title_setting), stringResource(R.string.alerts102_evening_summary))
+        reg("alert_evening_time", secAlerts, stringResource(R.string.alerts102_evening_time))
+        reg("alert_diagnostic", secAlerts, stringResource(R.string.alerts102_diagnostic_title), stringResource(R.string.alerts102_test_button))
+        reg("alert_channels", secAlerts, stringResource(R.string.alerts102_channel_settings), stringResource(R.string.alerts102_channel_settings_summary))
         reg("week_start", secTasks, stringResource(R.string.settings_week_start))
         reg("day_start", secTasks, stringResource(R.string.settings_day_start))
         reg("show_completed", secTasks, stringResource(R.string.settings_show_completed_today), stringResource(R.string.settings_show_completed_today_summary))
@@ -562,8 +609,9 @@ fun SettingsScreen(nav: AppNavigator) {
             }
 
             // ---- Appearance ------------------------------------------------------------------------------------------
-            if (sectionShow("theme", "amoled", "dynamic", "accent", "language", "animations")) item {
+            if (sectionShow("preview", "theme", "amoled", "dynamic", "accent", "custom_color", "contrast", "text_size", "density", "language", "animations")) item {
                 SettingsGroup(stringResource(R.string.settings_section_appearance), icon = Icons.Outlined.Palette) {
+                    if (show("preview")) ThemePreview()
                     if (show("theme")) {
                         LabeledSegments(
                             label = stringResource(R.string.settings_theme),
@@ -614,7 +662,56 @@ fun SettingsScreen(nav: AppNavigator) {
                             icon = Icons.Outlined.Palette,
                             enabled = !dynamicOn,
                         )
-                        AccentPicker(selected = s.accent, enabled = !dynamicOn, onSelect = vm::setAccent)
+                        AccentPicker(
+                            selected = s.accent, enabled = !dynamicOn,
+                            customHue = s.customHue, customSaturation = s.customSaturation,
+                            onSelect = vm::setAccent,
+                        )
+                    }
+                    if (show("custom_color") && !dynamicOn && s.accent == Accent.CUSTOM) {
+                        CustomColorPicker(
+                            hue = s.customHue, saturation = s.customSaturation,
+                            onChange = vm::setCustomSeed,
+                        )
+                    }
+                    if (show("contrast")) {
+                        LabeledSegments(
+                            label = stringResource(R.string.theme102_contrast),
+                            icon = Icons.Outlined.Contrast,
+                            options = listOf(
+                                ContrastLevel.NORMAL to stringResource(R.string.theme102_contrast_normal),
+                                ContrastLevel.HIGH to stringResource(R.string.theme102_contrast_high),
+                            ),
+                            selected = s.contrast,
+                            onSelect = vm::setContrast,
+                        )
+                    }
+                    if (show("text_size")) {
+                        LabeledSegments(
+                            label = stringResource(R.string.theme102_text_size),
+                            icon = Icons.Outlined.Language,
+                            options = listOf(
+                                TextSize.SMALL to stringResource(R.string.theme102_text_small),
+                                TextSize.NORMAL to stringResource(R.string.theme102_text_normal),
+                                TextSize.LARGE to stringResource(R.string.theme102_text_large),
+                                TextSize.EXTRA_LARGE to stringResource(R.string.theme102_text_xl),
+                            ),
+                            selected = s.textSize,
+                            onSelect = vm::setTextSize,
+                        )
+                    }
+                    if (show("density")) {
+                        LabeledSegments(
+                            label = stringResource(R.string.theme102_density),
+                            icon = Icons.Outlined.Palette,
+                            options = listOf(
+                                DensityMode.COMPACT to stringResource(R.string.theme102_density_compact),
+                                DensityMode.NORMAL to stringResource(R.string.theme102_density_normal),
+                                DensityMode.COMFORTABLE to stringResource(R.string.theme102_density_comfortable),
+                            ),
+                            selected = s.densityMode,
+                            onSelect = vm::setDensityMode,
+                        )
                     }
                     if (show("animations")) {
                         SettingsSwitch(
@@ -724,7 +821,7 @@ fun SettingsScreen(nav: AppNavigator) {
             }
 
             // ---- Reminders & notifications ---------------------------------------------------------------------------
-            if (sectionShow("notifications", "exact_alarms", "battery", "default_reminder", "auto_reminder", "agenda", "agenda_time")) item {
+            if (sectionShow("notifications", "exact_alarms", "battery", "default_reminder", "auto_reminder", "agenda", "agenda_time", "alert_snooze", "alert_repeat", "alert_quiet", "alert_quiet_start", "alert_quiet_end", "alert_evening", "alert_evening_time", "alert_diagnostic", "alert_channels")) item {
                 SettingsGroup(stringResource(R.string.settings_section_reminders), icon = Icons.Outlined.NotificationsActive) {
                     if (show("notifications")) {
                         PermissionRow(
@@ -775,7 +872,8 @@ fun SettingsScreen(nav: AppNavigator) {
                             ok = access.batteryUnrestricted,
                             okText = stringResource(R.string.settings_status_unrestricted),
                             notOkText = stringResource(R.string.settings_status_optimised),
-                            explanation = stringResource(R.string.settings_battery_summary),
+                            explanation = stringResource(R.string.settings_battery_summary) + " " +
+                                stringResource(R.string.alerts102_battery_brand, Build.MANUFACTURER.replaceFirstChar { it.uppercase() }),
                             neutralWhenNotOk = true,
                             action = stringResource(R.string.settings_battery_open) to {
                                 if (!context.startSafely(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))) context.openAppDetails()
@@ -819,6 +917,122 @@ fun SettingsScreen(nav: AppNavigator) {
                             icon = Icons.Outlined.Today,
                             enabled = s.dailyAgendaEnabled,
                             onClick = { dialog = SettingsDialog.AGENDA_TIME },
+                            trailing = { Chevron() },
+                        )
+                    }
+                    if (show("alert_snooze")) {
+                        SettingsItem(
+                            title = stringResource(R.string.alerts102_snooze_title),
+                            summary = stringResource(R.string.alerts102_snooze_summary) + " · " +
+                                stringResource(R.string.alerts102_minutes_short, s.notificationSnoozeMinutes),
+                            icon = Icons.Outlined.Timer,
+                            onClick = { dialog = SettingsDialog.SNOOZE },
+                            trailing = { Chevron() },
+                        )
+                    }
+                    if (show("alert_repeat")) {
+                        SettingsItem(
+                            title = stringResource(R.string.alerts102_repeat_title),
+                            summary = stringResource(R.string.alerts102_repeat_summary) + " · " +
+                                if (s.notificationRepeatMinutes == 0) stringResource(R.string.alerts102_repeat_off)
+                                else stringResource(R.string.alerts102_minutes_short, s.notificationRepeatMinutes),
+                            icon = Icons.Outlined.Replay,
+                            onClick = { dialog = SettingsDialog.REPEAT },
+                            trailing = { Chevron() },
+                        )
+                    }
+                    if (show("alert_quiet")) {
+                        SettingsSwitch(
+                            title = stringResource(R.string.alerts102_quiet_title),
+                            summary = stringResource(R.string.alerts102_quiet_summary),
+                            icon = Icons.Outlined.Bedtime,
+                            checked = s.quietHoursEnabled,
+                            onCheckedChange = vm::setQuietHoursEnabled,
+                        )
+                    }
+                    if (show("alert_quiet_start")) {
+                        SettingsItem(
+                            title = stringResource(R.string.alerts102_quiet_start),
+                            summary = Formatters.minutesOfDay(context, s.quietStartMinutes),
+                            icon = Icons.Outlined.Bedtime,
+                            enabled = s.quietHoursEnabled,
+                            onClick = { dialog = SettingsDialog.QUIET_START },
+                            trailing = { Chevron() },
+                        )
+                    }
+                    if (show("alert_quiet_end")) {
+                        SettingsItem(
+                            title = stringResource(R.string.alerts102_quiet_end),
+                            summary = Formatters.minutesOfDay(context, s.quietEndMinutes),
+                            icon = Icons.Outlined.Bedtime,
+                            enabled = s.quietHoursEnabled,
+                            onClick = { dialog = SettingsDialog.QUIET_END },
+                            trailing = { Chevron() },
+                        )
+                    }
+                    if (show("alert_evening")) {
+                        SettingsSwitch(
+                            title = stringResource(R.string.alerts102_evening_title_setting),
+                            summary = stringResource(R.string.alerts102_evening_summary),
+                            icon = Icons.Outlined.ViewAgenda,
+                            checked = s.eveningSummaryEnabled,
+                            onCheckedChange = vm::setEveningSummaryEnabled,
+                        )
+                    }
+                    if (show("alert_evening_time")) {
+                        SettingsItem(
+                            title = stringResource(R.string.alerts102_evening_time),
+                            summary = Formatters.minutesOfDay(context, s.eveningSummaryMinutes),
+                            icon = Icons.Outlined.Today,
+                            enabled = s.eveningSummaryEnabled,
+                            onClick = { dialog = SettingsDialog.EVENING_TIME },
+                            trailing = { Chevron() },
+                        )
+                    }
+                    if (show("alert_diagnostic")) {
+                        val nextText = nextAlarmAt?.let {
+                            stringResource(
+                                R.string.alerts102_diagnostic_next,
+                                DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString(),
+                            )
+                        } ?: stringResource(R.string.alerts102_diagnostic_none)
+                        val channelText = listOf(
+                            Notifications.CHANNEL_REMINDERS to R.string.channel_reminders,
+                            Notifications.CHANNEL_ROUTINES to R.string.channel_routines,
+                            Notifications.CHANNEL_AGENDA to R.string.channel_agenda,
+                            Notifications.CHANNEL_FOCUS to R.string.channel_focus,
+                            Notifications.CHANNEL_UPDATES to R.string.channel_updates,
+                            Notifications.CHANNEL_BACKUPS to R.string.channel_backups,
+                        ).joinToString(" · ") { (id, label) ->
+                            val importance = Notifications.channelImportance(context, id)
+                            val state = when {
+                                importance == null -> stringResource(R.string.alerts102_channel_on)
+                                importance <= android.app.NotificationManager.IMPORTANCE_NONE -> stringResource(R.string.alerts102_channel_off)
+                                importance <= android.app.NotificationManager.IMPORTANCE_LOW -> stringResource(R.string.alerts102_channel_silent)
+                                else -> stringResource(R.string.alerts102_channel_on)
+                            }
+                            stringResource(label) + ": " + state
+                        }
+                        SettingsItem(
+                            title = stringResource(R.string.alerts102_diagnostic_title),
+                            summary = nextText + "\n" + stringResource(R.string.alerts102_diagnostic_channels, channelText),
+                            icon = Icons.Outlined.NotificationsActive,
+                            onClick = {
+                                val sent = Notifications.showTest(context)
+                                scope.showMessage(
+                                    snackbar,
+                                    resources.getString(if (sent) R.string.alerts102_test_sent else R.string.alerts102_test_blocked),
+                                )
+                            },
+                            trailing = { Text(stringResource(R.string.alerts102_test_button), style = MaterialTheme.typography.labelLarge) },
+                        )
+                    }
+                    if (show("alert_channels")) {
+                        SettingsItem(
+                            title = stringResource(R.string.alerts102_channel_settings),
+                            summary = stringResource(R.string.alerts102_channel_settings_summary),
+                            icon = Icons.Outlined.NotificationsActive,
+                            onClick = { context.openNotificationSettings() },
                             trailing = { Chevron() },
                         )
                     }
@@ -1260,6 +1474,40 @@ fun SettingsScreen(nav: AppNavigator) {
                     onDismiss = { dialog = null },
                 )
             }
+            SettingsDialog.SNOOZE -> ChoiceDialog(
+                title = stringResource(R.string.alerts102_snooze_title),
+                options = com.horivya.app.domain.NotificationPolicy.snoozeChoices.map {
+                    it to resources.getString(R.string.alerts102_minutes_short, it)
+                },
+                selected = s.notificationSnoozeMinutes,
+                onSelect = vm::setNotificationSnoozeMinutes,
+                onDismiss = { dialog = null },
+            )
+            SettingsDialog.REPEAT -> ChoiceDialog(
+                title = stringResource(R.string.alerts102_repeat_title),
+                options = com.horivya.app.domain.NotificationPolicy.repeatChoices.map {
+                    it to if (it == 0) resources.getString(R.string.alerts102_repeat_off)
+                    else resources.getString(R.string.alerts102_minutes_short, it)
+                },
+                selected = s.notificationRepeatMinutes,
+                onSelect = vm::setNotificationRepeatMinutes,
+                onDismiss = { dialog = null },
+            )
+            SettingsDialog.QUIET_START -> TimePickerDialog(
+                initial = LocalTime.of(s.quietStartMinutes / 60, s.quietStartMinutes % 60),
+                onPick = { vm.setQuietStartMinutes(it.hour * 60 + it.minute) },
+                onDismiss = { dialog = null },
+            )
+            SettingsDialog.QUIET_END -> TimePickerDialog(
+                initial = LocalTime.of(s.quietEndMinutes / 60, s.quietEndMinutes % 60),
+                onPick = { vm.setQuietEndMinutes(it.hour * 60 + it.minute) },
+                onDismiss = { dialog = null },
+            )
+            SettingsDialog.EVENING_TIME -> TimePickerDialog(
+                initial = LocalTime.of(s.eveningSummaryMinutes / 60, s.eveningSummaryMinutes % 60),
+                onPick = { vm.setEveningSummaryMinutes(it.hour * 60 + it.minute) },
+                onDismiss = { dialog = null },
+            )
             null -> {}
         }
     }
@@ -1377,33 +1625,202 @@ private fun PermissionRow(
 }
 
 @Composable
-private fun AccentPicker(selected: Accent, enabled: Boolean, onSelect: (Accent) -> Unit) {
+private fun AccentPicker(
+    selected: Accent,
+    enabled: Boolean,
+    customHue: Int,
+    customSaturation: Int,
+    onSelect: (Accent) -> Unit,
+) {
     val names = mapOf(
         Accent.FERN to R.string.settings_accent_fern,
         Accent.MOSS to R.string.settings_accent_moss,
         Accent.OCEAN to R.string.settings_accent_ocean,
         Accent.DUSK to R.string.settings_accent_dusk,
         Accent.CLAY to R.string.settings_accent_clay,
+        Accent.TOMI_ROSE to R.string.theme102_accent_tomi,
+        Accent.LAVENDER to R.string.theme102_accent_lavender,
+        Accent.CUSTOM to R.string.theme102_accent_custom,
     )
-    Row(
-        Modifier.fillMaxWidth().padding(start = 70.dp, end = 16.dp, bottom = 12.dp).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    FlowRow(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Accent.entries.forEach { accent ->
             val isSelected = accent == selected
             val label = stringResource(names.getValue(accent))
-            val ring = if (isSelected) MaterialTheme.colorScheme.onSurface else Color.Transparent
-            Box(
-                Modifier
-                    .size(48.dp)
-                    .border(2.dp, if (enabled) ring else Color.Transparent, CircleShape)
-                    .padding(4.dp)
-                    .background(accent.seed().copy(alpha = if (enabled) 1f else 0.35f), CircleShape)
+            val seed = seedFor(accent, customHue, customSaturation)
+            Column(
+                Modifier.width(72.dp)
                     .selectable(selected = isSelected, enabled = enabled, role = Role.RadioButton, onClick = { onSelect(accent) })
-                    .semantics { contentDescription = label },
-                contentAlignment = Alignment.Center,
+                    .semantics { contentDescription = label }
+                    .padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (isSelected) Icon(Icons.Outlined.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                Box(
+                    Modifier.size(52.dp)
+                        .border(3.dp, if (isSelected && enabled) MaterialTheme.colorScheme.onSurface else Color.Transparent, CircleShape)
+                        .padding(4.dp)
+                        .background(
+                            if (accent == Accent.CUSTOM) {
+                                Brush.sweepGradient(
+                                    listOf(
+                                        Color(0xFFE83A2E), Color(0xFFF2C063), Color(0xFF2F9E44),
+                                        Color(0xFF256A7C), Color(0xFF7A6BC2), Color(0xFFE83A2E),
+                                    ),
+                                )
+                            } else {
+                                Brush.radialGradient(listOf(seed.copy(alpha = if (enabled) 1f else 0.35f), seed))
+                            },
+                            CircleShape,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (isSelected) {
+                        Icon(Icons.Outlined.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                    }
+                }
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier.padding(top = 5.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CustomColorPicker(hue: Int, saturation: Int, onChange: (Int, Int) -> Unit) {
+    var localHue by remember(hue) { mutableStateOf(hue.toFloat()) }
+    var localSaturation by remember(saturation) { mutableStateOf(saturation.toFloat()) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(44.dp).background(customSeed(localHue.toInt(), localSaturation.toInt()), CircleShape)
+                    .border(2.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+            )
+            Column(Modifier.padding(start = 14.dp)) {
+                Text(stringResource(R.string.theme102_custom_title), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.theme102_custom_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Text(
+            stringResource(R.string.theme102_hue) + " · " + localHue.toInt() + "°",
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(top = 14.dp),
+        )
+        Box(
+            Modifier.fillMaxWidth().height(14.dp).clip(CircleShape).background(
+                Brush.horizontalGradient(
+                    listOf(
+                        Color(0xFFE83A2E), Color(0xFFF2C063), Color(0xFF2F9E44),
+                        Color(0xFF256A7C), Color(0xFF7A6BC2), Color(0xFFC94F63), Color(0xFFE83A2E),
+                    ),
+                ),
+            ),
+        )
+        Slider(
+            value = localHue,
+            onValueChange = { localHue = it },
+            onValueChangeFinished = { onChange(localHue.toInt(), localSaturation.toInt()) },
+            valueRange = 0f..360f,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        )
+        Text(
+            stringResource(R.string.theme102_saturation) + " · " + localSaturation.toInt() + "%",
+            style = MaterialTheme.typography.labelLarge,
+        )
+        Slider(
+            value = localSaturation,
+            onValueChange = { localSaturation = it },
+            onValueChangeFinished = { onChange(localHue.toInt(), localSaturation.toInt()) },
+            valueRange = 20f..100f,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        )
+    }
+}
+
+/** Mini Hoy + AI hero + buttons + bottom bar, repainted live by the current theme. */
+@Composable
+private fun ThemePreview() {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Text(
+            stringResource(R.string.theme102_preview),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.background,
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.theme102_preview_today), style = MaterialTheme.typography.headlineSmall)
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            Modifier.size(24.dp).border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                        )
+                        Text(
+                            stringResource(R.string.theme102_preview_task),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.padding(start = 12.dp),
+                        )
+                    }
+                }
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                        Text(
+                            stringResource(R.string.theme102_preview_ai),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                        Button(onClick = {}, modifier = Modifier.padding(top = 10.dp).heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.theme102_preview_organize))
+                        }
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    listOf(
+                        Icons.Outlined.Today, Icons.Outlined.TaskAlt,
+                        Icons.Outlined.AutoAwesome, Icons.Outlined.Palette,
+                    ).forEachIndexed { index, icon ->
+                        Box(
+                            Modifier.size(width = 56.dp, height = 36.dp)
+                                .background(
+                                    if (index == 0) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                                    CircleShape,
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                icon, contentDescription = null,
+                                tint = if (index == 0) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        }
+                    }
+                }
             }
         }
     }
