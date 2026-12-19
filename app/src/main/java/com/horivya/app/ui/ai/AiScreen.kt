@@ -415,6 +415,8 @@ fun AiScreen(
                             R.string.ai_example_capture_chip to R.string.ai_example_capture_prompt,
                             R.string.ai_example_shopping_chip to R.string.ai_example_shopping_prompt,
                             R.string.ai_example_chip to R.string.ai_example_prompt,
+                            R.string.ai102_example_report_chip to R.string.ai102_example_report_prompt,
+                            R.string.ai102_example_unfinished_chip to R.string.ai102_example_unfinished_prompt,
                         )
                         androidx.compose.foundation.layout.FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
