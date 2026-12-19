@@ -107,7 +107,11 @@ internal object ToolRegistry {
                 itemFields = mapOf("itemId" to "INTEGER", "category" to "STRING"), itemRequired = setOf("itemId", "category")),
             ToolSpec("add_shopping_item", "Add a product to a shopping list. Always set category to the supermarket aisle, exactly one of: Produce, Bakery, Dairy & eggs, Meat & fish, Pantry, Frozen, Drinks, Snacks, Household, Personal care, Baby & pet, Other.", mapOf("listId" to "INTEGER","name" to "STRING","quantity" to "STRING","category" to "STRING"), setOf("listId","name"), true)
         ),
-        "stats" to listOf(ToolSpec("statistics", "Count pending and overdue tasks."), ToolSpec("gamification_stats", "Read verified base and bonus points."))
+        "stats" to listOf(ToolSpec("statistics", "Count pending and overdue tasks."), ToolSpec("gamification_stats", "Read verified base and bonus points.")),
+        "overview" to listOf(
+            ToolSpec("get_life_overview", "Read a bounded snapshot of the user's whole Horivya life: open/overdue/unfinished/today/upcoming tasks (titles capped, no notes), routines, shopping remaining, focus/Pomodoro history summary, points/achievements/streak, goals/profile/availability and protected hours, Google Calendar events for the next 7 days (title/time/calendar only, no description, location or account) and sync status, and backup/Drive-folder status (dates and state only, never keys or tokens). Call this FIRST when organizing, reporting, or answering what is pending/unfinished, how the user is doing, or backup/sync questions."),
+            ToolSpec("get_report", "Read the real week or month life report (same aggregation as the Reportes screen): completed/pending/overdue/unfinished, completion percent, points and weekly goal, focus minutes/sessions, routines done/scheduled, shopping remaining, best day, streak, load per day, top lists, productive weekday, late completions and the improvement plan. period must be week or month.", mapOf("period" to "STRING"), setOf("period"))
+        )
     )
     private val byName = groups.values.flatten().associateBy { it.name }
     fun get(name: String) = byName[name]
@@ -122,6 +126,7 @@ internal object ToolRegistry {
             "planning" to listOf("plan", "organiz", "horario", "hueco","agenda","calendar","compromiso", "libre", "availab", "free time", "schedule", "trabaj", "work", "estudi", "study"),
             "routines" to listOf("rutin", "routin", "habit"),
             "stats" to listOf("punto", "racha", "estad", "progreso", "point", "streak", "stat", "progress"),
+            "overview" to listOf("reporte", "report", "resumen", "overview", "sin terminar", "unfinished", "copia", "backup", "drive", "sincroniz", "sync", "objetivo", "goal", "mi vida", "my life", "cómo voy", "como voy", "how am i", "logro", "achievement"),
             "tasks" to listOf("tarea", "task", "pendiente", "cumple", "birthday", "cita", "appoint", "priori", "duraci", "duration", "deber", "homework", "estudi", "study", "examen", "exam")
         )
         val selected = keywords.filterValues { words -> words.any { it in query } }.keys.toMutableSet()
@@ -135,12 +140,14 @@ internal object ToolRegistry {
         }
         // Organizing options are usually new work items: planning without tasks cannot create them.
         if ("planning" in selected) selected += "tasks"
+        // Organizing or reporting must see the whole picture, not one silo.
+        if ("planning" in selected || "stats" in selected) selected += "overview"
         val tools = (if (selected.isEmpty()) groups.getValue("tasks") else selected.flatMap(groups::getValue)).distinctBy { it.name }
         val changesExisting = listOf("cambia", "mueve", "elimina", "borra", "modifica", "completa", "reabre", "duplica", "horario", "trabaj", "libre", "disponib", "priori", "duraci", "pendiente", "mis tareas", "change", "move", "delete", "remove", "update", "complete", "reopen", "duplicate", "work", "free", "availability", "existing", "my tasks").any { it in query }
         if (intentAnalysis.kinds.size < 2 || changesExisting) return tools
         val creationTools = setOf("create_task", "create_tasks", "search_tasks", "get_task_details", "get_day", "get_availability",
             "find_available_slots", "list_shopping_lists", "list_items", "shopping_summary", "add_shopping_item", "add_shopping_items",
-            "create_routine", "list_routines", "prepare_focus", "focus_history", "statistics", "gamification_stats")
+            "create_routine", "list_routines", "prepare_focus", "focus_history", "statistics", "gamification_stats", "get_life_overview", "get_report")
         val explicitList = Regex("\\b(crea|create|nueva|new)\\b.{0,30}\\b(lista|list)\\b").containsMatchIn(query)
         return tools.filter { it.name in creationTools || explicitList && it.name == "create_shopping_list" }
     }

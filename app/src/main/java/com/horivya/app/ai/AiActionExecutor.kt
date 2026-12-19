@@ -391,6 +391,7 @@ class AiActionExecutor(private val app: AppContainer) {
                 val result = org.json.JSONObject().put("date", date.toString())
                 result.put("tasks", org.json.JSONArray(day.tasks.filter { it.dueDate == date }.take(12).map {
                     org.json.JSONObject().put("id", it.id).put("title", it.title.take(100)).put("time", it.dueTime?.toString())
+                        .put("unfinished", com.horivya.app.domain.UnfinishedTask.isUnfinished(it))
                 }))
                 result.put("commitments", org.json.JSONArray(day.manualBlocks.take(12).map {
                     org.json.JSONObject().put("label", it.label.take(80)).put("startMinute", it.startMinute).put("endMinute", it.endMinute)
@@ -454,7 +455,8 @@ class AiActionExecutor(private val app: AppContainer) {
             "search_tasks" -> {
                 val matches = app.tasks.search(request.args.getString("query")).first().take(8)
                 AiActionResult(org.json.JSONArray(matches.map { row -> org.json.JSONObject()
-                    .put("id", row.task.id).put("title", row.task.title.take(100)).put("date", row.task.dueDate?.toString()) }).toString())
+                    .put("id", row.task.id).put("title", row.task.title.take(100)).put("date", row.task.dueDate?.toString())
+                        .put("unfinished", com.horivya.app.domain.UnfinishedTask.isUnfinished(row.task)) }).toString())
             }
             "list_shopping_lists" -> AiActionResult(org.json.JSONArray(app.shopping.getLists().take(20).map {
                 org.json.JSONObject().put("id", it.id).put("name", it.name.take(100))
@@ -625,8 +627,216 @@ class AiActionExecutor(private val app: AppContainer) {
                 val events = app.gamification.observeAll().first()
                 AiActionResult("GAMIFICATION:${events.sumOf { it.basePoints }}:${events.sumOf { it.bonusPoints }}:${events.sumOf { it.basePoints + it.bonusPoints }}")
             }
+            "get_life_overview" -> AiActionResult(lifeOverview().toString())
+            "get_report" -> {
+                val period = when (request.args.getString("period").lowercase(Locale.ROOT)) {
+                    "week", "semana" -> com.horivya.app.ui.settings.ReportPeriod.WEEK
+                    "month", "mes" -> com.horivya.app.ui.settings.ReportPeriod.MONTH
+                    else -> error("INVALID_PERIOD")
+                }
+                AiActionResult(reportJson(period).toString())
+            }
             else -> error("UNKNOWN_ACTION")
         }
+    }
+
+    /**
+     * Bounded, read-only snapshot for organizing/reporting. Titles and names are capped and
+     * notes, Google event descriptions/locations/accounts, API keys and tokens never leave
+     * the device through here; backup/Drive and sync expose dates and state only.
+     */
+    private suspend fun lifeOverview(): org.json.JSONObject {
+        val today = com.horivya.app.domain.LogicalDay.today()
+        val zone = java.time.ZoneId.systemDefault()
+        val settings = app.settings.current()
+        val open = app.tasks.observeOpenRows().first().map { it.task }
+        val week = report(period = com.horivya.app.ui.settings.ReportPeriod.WEEK)
+        fun taskJson(task: TaskEntity) = org.json.JSONObject()
+            .put("id", task.id).put("title", task.title.take(100))
+            .put("date", task.dueDate?.toString()).put("time", task.dueTime?.toString())
+            .put("priority", task.priority)
+            .put("unfinished", com.horivya.app.domain.UnfinishedTask.isUnfinished(task))
+        fun taskArray(tasks: List<TaskEntity>, cap: Int) =
+            org.json.JSONArray(tasks.take(cap).map(::taskJson))
+        val overdue = open.filter { it.dueDate?.isBefore(today) == true }.sortedBy { it.dueDate }
+        val unfinished = open.filter { com.horivya.app.domain.UnfinishedTask.isUnfinished(it) }
+        val routines = app.routines.getRoutines()
+        val progressToday = app.routines.observeProgressBetween(today, today).first()
+            .associate { it.routineId to it.done }
+        val shoppingLists = app.shopping.observeLists().first()
+        val shoppingItems = app.shopping.getLists().flatMap { list ->
+            app.shopping.getItems(list.id).filterNot { it.checked }
+                .map { org.json.JSONObject().put("name", it.name.take(80)).put("quantity", it.quantity.take(40)).put("list", list.name.take(60)) }
+        }
+        val focus = app.focusRepository.observeAllSessions().first()
+        val weekAgo = today.minusDays(6).atStartOfDay(zone).toInstant().toEpochMilli()
+        val recentFocus = focus.filter { it.startedAt >= weekAgo }
+        val points = app.gamification.observeAll().first()
+        val totalPoints = points.sumOf { it.basePoints + it.bonusPoints }
+        val bonusPoints = points.sumOf { it.bonusPoints }
+        val recordDay = points.groupBy {
+            com.horivya.app.domain.LogicalDay.dateAt(
+                java.time.Instant.ofEpochMilli(it.occurredAt).atZone(zone).toLocalDateTime()
+            )
+        }.values.maxOfOrNull { day -> day.sumOf { it.basePoints + it.bonusPoints } } ?: 0
+        val prefs = app.availability.preferences()
+        val blocks = app.availability.allBlocks().filter { block ->
+            block.date?.let { !it.isBefore(today) && it.isBefore(today.plusDays(7)) } ?: true
+        }
+        val google = app.googleCalendar
+        val calendars = runCatching { google.calendars() }.getOrDefault(emptyList())
+        val events = runCatching { google.events(today, today.plusDays(7)) }.getOrDefault(emptyList())
+        val drive = runCatching { app.driveBackup.state() }.getOrNull()
+        fun dateOf(millis: Long): String? = millis.takeIf { it > 0 }
+            ?.let { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDate().toString() }
+        return org.json.JSONObject()
+            .put("today", today.toString())
+            .put("profile", org.json.JSONObject()
+                .put("name", settings.userName.take(40))
+                .put("goals", settings.personalGoals.take(300))
+                .put("focusMinutesPreference", settings.focusMinutes)
+                .put("defaultTaskMinutes", settings.aiDefaultTaskMinutes)
+                .put("breakMinutes", settings.aiBreakMinutes)
+                .put("protectedStartMinute", settings.aiProtectedStart)
+                .put("protectedEndMinute", settings.aiProtectedEnd))
+            .put("tasks", org.json.JSONObject()
+                .put("open", open.size).put("overdueCount", overdue.size)
+                .put("unfinishedCount", unfinished.size)
+                .put("overdue", taskArray(overdue, 8))
+                .put("unfinished", taskArray(unfinished, 8))
+                .put("today", taskArray(open.filter { it.dueDate == today }, 10))
+                .put("next7Days", taskArray(
+                    open.filter { it.dueDate?.let { d -> d.isAfter(today) && d.isBefore(today.plusDays(8)) } == true }
+                        .sortedBy { it.dueDate }, 10)))
+            .put("routines", org.json.JSONArray(routines.take(10).map { routine ->
+                org.json.JSONObject().put("id", routine.id).put("name", routine.name.take(80))
+                    .put("weekdaysMask", routine.weekdays).put("timeMinutes", routine.timeMinutes)
+                    .put("paused", routine.paused)
+                    .put("stepsDoneToday", progressToday[routine.id] ?: 0)
+            }))
+            .put("shopping", org.json.JSONObject()
+                .put("remaining", shoppingLists.sumOf { it.remaining })
+                .put("total", shoppingLists.sumOf { it.total })
+                .put("items", org.json.JSONArray(shoppingItems.take(20))))
+            .put("focus", org.json.JSONObject()
+                .put("last7DaysMinutes", recentFocus.sumOf { it.focusedSeconds }.coerceAtLeast(0) / 60)
+                .put("last7DaysSessions", recentFocus.size)
+                .put("last7DaysCompleted", recentFocus.count { it.completed })
+                .put("recent", org.json.JSONArray(focus.take(5).map {
+                    org.json.JSONObject().put("date", dateOf(it.startedAt))
+                        .put("plannedMinutes", it.plannedMinutes)
+                        .put("focusedMinutes", it.focusedSeconds.coerceAtLeast(0) / 60)
+                        .put("completed", it.completed)
+                })))
+            .put("points", org.json.JSONObject()
+                .put("total", totalPoints).put("bonus", bonusPoints)
+                .put("thisWeek", week.points).put("weeklyGoal", week.weeklyGoal)
+                .put("streakDays", week.streakDays).put("recordDay", recordDay)
+                .put("achievements", org.json.JSONArray(buildList {
+                    if (totalPoints > 0) add("first_points")
+                    if (week.weeklyGoal > 0 && week.points >= week.weeklyGoal) add("week_goal")
+                    if (bonusPoints > 0) add("focus_bonus")
+                    if (recordDay > 0) add("record_day")
+                    if (totalPoints >= 25) add("total_25")
+                    if (recordDay >= 5) add("record_5")
+                })))
+            .put("availability", org.json.JSONObject()
+                .put("preferredStartMinute", prefs.preferredStartMinute)
+                .put("preferredEndMinute", prefs.preferredEndMinute)
+                .put("minimumBreakMinutes", prefs.minimumBreakMinutes)
+                .put("blocks", org.json.JSONArray(blocks.take(14).map {
+                    org.json.JSONObject().put("kind", it.kind).put("category", it.category)
+                        .put("label", it.label.take(60)).put("date", it.date?.toString())
+                        .put("weekday", it.weekday).put("startMinute", it.startMinute)
+                        .put("endMinute", it.endMinute)
+                })))
+            .put("googleCalendar", org.json.JSONObject()
+                .put("connected", google.enabled)
+                .put("hasReadPermission", google.hasPermission())
+                .put("hasWritePermission", google.hasWritePermission())
+                .put("autoSync", google.autoSync)
+                .put("calendarsRead", calendars.count { it.selectedForRead })
+                .put("calendarsTotal", calendars.size)
+                .put("writeTarget", calendars.firstOrNull { it.isWriteTarget }?.name?.take(60))
+                .put("lastSyncDate", dateOf(google.lastSyncAt))
+                .put("lastSyncExported", google.lastSyncExported)
+                .put("lastSyncRemoved", google.lastSyncRemoved)
+                .put("lastSyncSkipped", google.lastSyncSkipped)
+                .put("lastSyncHasError", google.lastSyncError != null)
+                .put("eventsNext7Days", org.json.JSONArray(events.take(12).map {
+                    org.json.JSONObject().put("title", it.title.take(80))
+                        .put("date", it.date.toString()).put("allDay", it.allDay)
+                        .put("startMinute", it.startMinute).put("endMinute", it.endMinute)
+                        .put("calendar", it.calendarName.take(60))
+                        .put("recurring", it.recurring).put("free", it.isFree)
+                })))
+            .put("backup", org.json.JSONObject()
+                .put("autoFrequency", settings.backupAutoFrequency)
+                .put("lastBackupDate", dateOf(settings.lastBackupAt))
+                .put("driveFolderConfigured", drive?.configured == true)
+                .put("driveFolderName", drive?.folderName?.take(60))
+                .put("driveLastBackupDate", drive?.let { dateOf(it.lastBackupAt) })
+                .put("drivePermissionLost", drive?.permissionLost == true)
+                .put("driveHasError", drive?.lastError?.isNotEmpty() == true))
+    }
+
+    /** Same aggregation as the Reportes screen; no second, divergent calculation. */
+    private suspend fun report(
+        period: com.horivya.app.ui.settings.ReportPeriod
+    ): com.horivya.app.ui.settings.LifeReport {
+        val today = com.horivya.app.domain.LogicalDay.today()
+        val zone = java.time.ZoneId.systemDefault()
+        val settings = app.settings.current()
+        val days = com.horivya.app.ui.settings.ReportsMath.daysFor(period, today, settings.weekStartsMonday)
+        val routines = app.routines.observeRoutines().first()
+        val stepCounts = app.routines.observeAllSteps().first().groupingBy { it.routineId }.eachCount()
+        val progress = app.routines.observeProgressBetween(days.first(), days.last()).first()
+        val shopping = app.shopping.observeLists().first()
+        return com.horivya.app.ui.settings.ReportsMath.compute(
+            period = period, today = today, weekStartsMonday = settings.weekStartsMonday, zone = zone,
+            open = app.tasks.observeOpenRows().first().map { it.task },
+            completed = app.tasks.observeCompleted(1000).first().map { it.task },
+            listNames = app.tasks.observeLists().first().associate { it.id to it.name },
+            points = app.gamification.observeAll().first(),
+            focus = app.focusRepository.observeAllSessions().first(),
+            routines = com.horivya.app.ui.settings.InsightsMath.routineWeek(
+                routines, stepCounts, progress, days, today, zone
+            ),
+            shoppingRemaining = shopping.sumOf { it.remaining },
+            shoppingTotal = shopping.sumOf { it.total },
+        )
+    }
+
+    private suspend fun reportJson(
+        period: com.horivya.app.ui.settings.ReportPeriod
+    ): org.json.JSONObject {
+        val r = report(period)
+        return org.json.JSONObject()
+            .put("period", period.name.lowercase(Locale.ROOT))
+            .put("from", r.days.first().toString()).put("to", r.days.last().toString())
+            .put("completed", r.completed).put("pending", r.pending)
+            .put("overdue", r.overdue).put("unfinished", r.unfinished)
+            .put("completionPercent", r.completionPercent)
+            .put("points", r.points).put("weeklyGoal", r.weeklyGoal)
+            .put("focusMinutes", r.focusMinutes).put("focusSessions", r.focusSessions)
+            .put("routinesCompletedDays", r.routines.completedDays)
+            .put("routinesScheduledDays", r.routines.scheduledDays)
+            .put("shoppingRemaining", r.shoppingRemaining).put("shoppingTotal", r.shoppingTotal)
+            .put("bestDay", r.bestDay?.toString()).put("bestDayCount", r.bestDayCount)
+            .put("streakDays", r.streakDays)
+            .put("loadPerDay", org.json.JSONArray(r.loadPerDay))
+            .put("completedPerDay", org.json.JSONArray(r.completedPerDay))
+            .put("topLists", org.json.JSONArray(r.topLists.map {
+                org.json.JSONObject().put("name", it.first?.take(60)).put("open", it.second)
+            }))
+            .put("productiveWeekday", r.productiveWeekday?.name)
+            .put("lateCompletions", r.lateCompletions)
+            .put("overdueTitles", org.json.JSONArray(r.overdueTitles.map { it.take(100) }))
+            .put("plan", org.json.JSONArray(r.plan.map {
+                org.json.JSONObject().put("action", it.action.name.lowercase(Locale.ROOT))
+                    .put("count", it.count).put("name", it.name?.take(60))
+            }))
+            .put("isEmpty", r.isEmpty)
     }
 
     private fun plannableCreate(request: AiActionRequest): Boolean =
