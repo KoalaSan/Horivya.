@@ -53,6 +53,8 @@ data class Settings(
     val lastUpdateCheckAt: Long = 0,
     /** Version code the user chose to skip in the update popup (0 = none). Newer versions are offered again. */
     val skippedUpdateCode: Int = 0,
+    /** Version code already announced with a notification (0 = none), so each version is announced once. */
+    val notifiedUpdateCode: Int = 0,
     /** Empty follows the system locale; otherwise an ISO language tag is selected. */
     /** Spanish is the first-run default; the language selector can explicitly choose English or system. */
     val preferredLanguage: String = "es",
@@ -121,6 +123,7 @@ class SettingsRepository(private val context: Context) {
         val updateCheck = booleanPreferencesKey("update_check")
         val lastUpdateCheck = longPreferencesKey("last_update_check_at")
         val skippedUpdate = intPreferencesKey("skipped_update_code")
+        val notifiedUpdate = intPreferencesKey("notified_update_code")
         val language = stringPreferencesKey("preferred_language")
         val goals = stringPreferencesKey("personal_goals")
         val onboardingStep = intPreferencesKey("onboarding_step")
@@ -181,6 +184,7 @@ class SettingsRepository(private val context: Context) {
             updateCheck = p[Keys.updateCheck],
             lastUpdateCheckAt = p[Keys.lastUpdateCheck] ?: d.lastUpdateCheckAt,
             skippedUpdateCode = p[Keys.skippedUpdate] ?: d.skippedUpdateCode,
+            notifiedUpdateCode = p[Keys.notifiedUpdate] ?: d.notifiedUpdateCode,
             preferredLanguage = p[Keys.language] ?: d.preferredLanguage,
             personalGoals = p[Keys.goals] ?: d.personalGoals,
             onboardingStep = p[Keys.onboardingStep] ?: d.onboardingStep,
@@ -244,6 +248,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setUpdateCheck(enabled: Boolean) = context.dataStore.edit { it[Keys.updateCheck] = enabled }
     suspend fun setLastUpdateCheckAt(millis: Long) = context.dataStore.edit { it[Keys.lastUpdateCheck] = millis }
     suspend fun setSkippedUpdateCode(code: Int) = context.dataStore.edit { it[Keys.skippedUpdate] = code }
+    suspend fun setNotifiedUpdateCode(code: Int) = context.dataStore.edit { it[Keys.notifiedUpdate] = code }
     suspend fun setPreferredLanguage(value: String) = context.dataStore.edit { it[Keys.language] = value.takeIf { it == "es" || it == "en" }.orEmpty() }
     suspend fun setPersonalGoals(value: String) = context.dataStore.edit { it[Keys.goals] = value.take(500) }
     suspend fun setOnboardingStep(value: Int) = context.dataStore.edit { it[Keys.onboardingStep] = value.coerceIn(0, 7) }
