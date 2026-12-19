@@ -8,7 +8,12 @@ import kotlinx.serialization.json.booleanOrNull
 
 /** A published, stable Horivya release as offered to the user. */
 data class ReleaseInfo(
-    /** "1.0.42", from the tag without its leading "v". */
+    /**
+     * The name shown to the user, e.g. "1.0.0". Taken from the release title when it is
+     * exactly "Horivya X.Y.Z" (docs/RELEASING.md: since 1.0.0 the tag encodes the
+     * versionCode, v1.0.100-alpha, while the title carries the display version);
+     * otherwise the tag without its leading "v", as before.
+     */
     val versionName: String,
     /** The tag's last number, which is the APK's versionCode (docs/RELEASING.md). */
     val versionCode: Int,
@@ -42,8 +47,11 @@ object ReleaseParser {
     /** Android's practical versionCode ceiling, as in app/build.gradle.kts. */
     private const val MAX_VERSION_CODE = 2_100_000_000L
 
-    /** Release tags: v + MAJOR.MINOR.versionCode, e.g. v1.0.42. */
+    /** Release tags: v + MAJOR.MINOR.versionCode, e.g. v1.0.42 or v1.0.100-alpha. */
     private val TAG = Regex("""v?(\d{1,9})\.(\d{1,9})\.(\d{1,10})""")
+
+    /** Release titles carrying the display version: "Horivya 1.0.0" (an "-alpha" tail is dropped). */
+    private val TITLE = Regex("""Horivya (\d{1,9}\.\d{1,9}\.\d{1,9})(?:-alpha)?""")
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -72,7 +80,7 @@ object ReleaseParser {
         val download = apk ?: page ?: return ParsedRelease.Malformed("release has no download link")
         return ParsedRelease.Stable(
             ReleaseInfo(
-                versionName = tag.removePrefix("v"),
+                versionName = displayName(root.text("name")) ?: tag.removePrefix("v"),
                 versionCode = code,
                 notes = plainNotes(root.text("body")),
                 downloadUrl = download,
@@ -80,6 +88,10 @@ object ReleaseParser {
             ),
         )
     }
+
+    /** "1.0.0" from a release title of exactly "Horivya 1.0.0", or null to fall back to the tag. */
+    fun displayName(releaseName: String?): String? =
+        releaseName?.trim()?.let { TITLE.matchEntire(it)?.groupValues?.get(1) }
 
     /**
      * Turns Markdown release notes into short plain text: headings, emphasis, code marks, links and HTML tags are
