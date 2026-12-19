@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="design107_styles">One-tap styles</string>
+    <string name="design107_styles_summary">A whole look in one tap: colour, light or dark and widgets follow. The preview above updates live.</string>
+    <string name="design107_style_forest">Forest</string>
+    <string name="design107_style_tomi">Tomi</string>
+    <string name="design107_style_ocean">Ocean</string>
+    <string name="design107_style_lavender_night">Lavender night</string>
+    <string name="design107_style_honey">Honey</string>
+    <string name="design107_kw">styles forest tomi ocean lavender honey expressive colours vivid</string>
+</resources>

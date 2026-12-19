@@ -4,17 +4,13 @@ import android.content.Context
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.core.graphics.ColorUtils
 import androidx.glance.GlanceTheme
 import androidx.glance.LocalContext
 import androidx.glance.color.ColorProvider
@@ -26,6 +22,11 @@ import com.horivya.app.data.prefs.Accent
 import com.horivya.app.data.prefs.Settings
 import com.horivya.app.data.prefs.ThemeMode
 import com.horivya.app.data.prefs.ContrastLevel
+import com.horivya.app.ui.theme.amoled
+import com.horivya.app.ui.theme.harmonised
+import com.horivya.app.ui.theme.highContrast
+import com.horivya.app.ui.theme.horivyaDarkScheme
+import com.horivya.app.ui.theme.horivyaLightScheme
 import com.horivya.app.ui.theme.seedFor
 import com.horivya.app.ui.common.localizedContext
 
@@ -64,7 +65,7 @@ val LocalWidgetAccents = staticCompositionLocalOf { accentsFor(ThemeMode.SYSTEM)
 
 private val HighDay = Color(0xFFC0392B)
 private val HighNight = Color(0xFFFFB4A9)
-private val MediumDay = Color(0xFFB7771A)
+private val MediumDay = Color(0xFF96600F)
 private val MediumNight = Color(0xFFF2C063)
 private val LowDay = Color(0xFF2F72A0)
 private val LowNight = Color(0xFF98CBEF)
@@ -94,97 +95,20 @@ fun widgetColors(context: Context, look: WidgetLook): ColorProviders {
     }
     val seed = seedFor(look.accent, look.customHue, look.customSaturation)
     return when (look.mode) {
-        ThemeMode.SYSTEM -> materialColors(light = brandLightScheme(seed).widgetContrast(look, false), dark = brandDarkScheme(seed).widgetContrast(look, true))
-        ThemeMode.LIGHT -> materialColors(brandLightScheme(seed).widgetContrast(look, false))
-        ThemeMode.DARK -> materialColors(brandDarkScheme(seed).widgetContrast(look, true))
+        ThemeMode.SYSTEM -> materialColors(light = horivyaLightScheme(seed).widgetContrast(look, false), dark = horivyaDarkScheme(seed).widgetContrast(look, true))
+        ThemeMode.LIGHT -> materialColors(horivyaLightScheme(seed).widgetContrast(look, false))
+        ThemeMode.DARK -> materialColors(horivyaDarkScheme(seed).widgetContrast(look, true))
     }
 }
 
 @RequiresApi(Build.VERSION_CODES.S)
 private fun dynamicScheme(context: Context, dark: Boolean): ColorScheme =
-    (if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)).let {
-        // As in the app theme: selections follow the primary, never a stray navy secondary.
-        it.copy(secondary = it.primary, onSecondary = it.onPrimary,
-            secondaryContainer = it.primaryContainer, onSecondaryContainer = it.onPrimaryContainer)
-    }
-
-/** A tone of [seed] at the given HSL lightness, as the app theme builds its accent palettes. */
-private fun tone(seed: Color, lightness: Float, saturationScale: Float = 1f): Color {
-    val hsl = FloatArray(3)
-    ColorUtils.colorToHSL(seed.toArgb(), hsl)
-    hsl[1] = (hsl[1] * saturationScale).coerceIn(0f, 1f)
-    hsl[2] = lightness
-    return Color(ColorUtils.HSLToColor(hsl))
-}
-
-internal fun brandLightScheme(seed: Color): ColorScheme = lightColorScheme(
-    primary = tone(seed, 0.30f),
-    onPrimary = Color.White,
-    primaryContainer = tone(seed, 0.87f, 0.55f),
-    onPrimaryContainer = tone(seed, 0.12f),
-    secondary = tone(seed, 0.35f, 0.25f),
-    onSecondary = Color.White,
-    secondaryContainer = tone(seed, 0.89f, 0.30f),
-    onSecondaryContainer = tone(seed, 0.13f, 0.30f),
-    tertiary = Color(0xFF7A5A2E),
-    onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFF8DDB5),
-    onTertiaryContainer = Color(0xFF2A1800),
-    background = tone(seed, 0.975f, 0.20f),
-    onBackground = Color(0xFF191C1A),
-    surface = tone(seed, 0.975f, 0.20f),
-    onSurface = Color(0xFF191C1A),
-    surfaceVariant = tone(seed, 0.90f, 0.15f),
-    onSurfaceVariant = Color(0xFF414943),
-    outline = Color(0xFF717973),
-    outlineVariant = Color(0xFFC1C9C2),
-    error = Color(0xFFB3261E),
-    errorContainer = Color(0xFFF9DEDC),
-)
-
-internal fun brandDarkScheme(seed: Color): ColorScheme = darkColorScheme(
-    primary = tone(seed, 0.72f, 0.55f),
-    onPrimary = tone(seed, 0.13f),
-    primaryContainer = tone(seed, 0.24f),
-    onPrimaryContainer = tone(seed, 0.88f, 0.55f),
-    secondary = tone(seed, 0.75f, 0.25f),
-    onSecondary = tone(seed, 0.15f, 0.30f),
-    secondaryContainer = tone(seed, 0.25f, 0.20f),
-    onSecondaryContainer = tone(seed, 0.88f, 0.30f),
-    tertiary = Color(0xFFE9C08B),
-    onTertiary = Color(0xFF442B05),
-    tertiaryContainer = Color(0xFF5E4119),
-    onTertiaryContainer = Color(0xFFFFDDB4),
-    background = tone(seed, 0.065f, 0.15f),
-    onBackground = Color(0xFFE1E3DF),
-    surface = tone(seed, 0.11f, 0.13f),
-    onSurface = Color(0xFFE1E3DF),
-    surfaceVariant = tone(seed, 0.20f, 0.10f),
-    onSurfaceVariant = Color(0xFFC1C9C2),
-    outline = Color(0xFF8B938C),
-    outlineVariant = Color(0xFF414943),
-    error = Color(0xFFF2B8B5),
-    errorContainer = Color(0xFF8C1D18),
-)
+    (if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)).harmonised(dark)
 
 private fun ColorScheme.widgetContrast(look: WidgetLook, dark: Boolean): ColorScheme {
     var scheme = this
-    if (dark && look.amoledBlack) {
-        scheme = scheme.copy(
-            background = Color.Black, surface = Color.Black,
-            surfaceContainerLowest = Color.Black, surfaceContainerLow = Color(0xFF0B0D0C),
-            surfaceContainer = Color(0xFF111413), surfaceContainerHigh = Color(0xFF171A19),
-            surfaceContainerHighest = Color(0xFF1D201F),
-        )
-    }
-    if (look.contrast == ContrastLevel.HIGH) {
-        scheme = scheme.copy(
-            onBackground = if (dark) Color.White else Color.Black,
-            onSurface = if (dark) Color.White else Color.Black,
-            onSurfaceVariant = if (dark) Color(0xFFE8ECE9) else Color(0xFF232824),
-            outline = if (dark) Color(0xFFB9C2BB) else Color(0xFF4C554E),
-        )
-    }
+    if (dark && look.amoledBlack) scheme = scheme.amoled()
+    if (look.contrast == ContrastLevel.HIGH) scheme = scheme.highContrast(dark)
     return scheme
 }
 

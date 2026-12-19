@@ -189,6 +189,12 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     fun setDynamicColor(value: Boolean) = write { setDynamicColor(value) }
     fun setAnimationsEnabled(value: Boolean) = write { setAnimationsEnabled(value) }
     fun setAccent(accent: Accent) = write { setAccent(accent); c.widgets.refreshAll() }
+
+    /** One-tap style: accent + light/dark (+AMOLED) with dynamic colour off, widgets included. */
+    fun applyStyle(accent: Accent, mode: ThemeMode, amoled: Boolean) = write {
+        setDynamicColor(false); setAccent(accent); setThemeMode(mode); setAmoledBlack(amoled)
+        c.widgets.refreshAll()
+    }
     fun setCustomSeed(hue: Int, saturation: Int) = write { setCustomSeed(hue, saturation); c.widgets.refreshAll() }
     fun setContrast(value: ContrastLevel) = write { setContrast(value); c.widgets.refreshAll() }
     fun setTextSize(value: TextSize) = write { setTextSize(value) }
@@ -439,6 +445,7 @@ fun SettingsScreen(nav: AppNavigator) {
         reg("accent", secAppearance, stringResource(R.string.settings_accent), stringResource(R.string.settings_accent_summary))
         reg("language", secAppearance, stringResource(R.string.settings_language), stringResource(R.string.settings_language_summary))
         reg("animations", secAppearance, stringResource(R.string.settings_animations), stringResource(R.string.settings_animations_summary))
+        reg("styles", secAppearance, stringResource(R.string.design107_styles), stringResource(R.string.design107_kw))
         reg("preview", secAppearance, stringResource(R.string.theme102_preview), stringResource(R.string.theme102_kw))
         reg("custom_color", secAppearance, stringResource(R.string.theme102_custom_title), stringResource(R.string.theme102_kw))
         reg("contrast", secAppearance, stringResource(R.string.theme102_contrast), stringResource(R.string.theme102_kw))
@@ -672,13 +679,21 @@ fun SettingsScreen(nav: AppNavigator) {
             }
 
             // ---- Appearance ------------------------------------------------------------------------------------------
-            if (sectionShow("preview", "theme", "amoled", "dynamic", "accent", "custom_color", "contrast", "text_size", "density", "language", "animations")) item {
+            if (sectionShow("preview", "styles", "theme", "amoled", "dynamic", "accent", "custom_color", "contrast", "text_size", "density", "language", "animations")) item {
                 SettingsGroup(
                     stringResource(R.string.settings_section_appearance), icon = Icons.Outlined.Palette,
                     subtitle = stringResource(R.string.set104_sub_appearance), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
                     if (show("preview")) ThemePreview()
+                    if (show("styles")) {
+                        SettingsItem(
+                            title = stringResource(R.string.design107_styles),
+                            summary = stringResource(R.string.design107_styles_summary),
+                            icon = Icons.Outlined.Palette,
+                        )
+                        StylePicker(settings = s, onApply = vm::applyStyle)
+                    }
                     if (show("theme")) {
                         LabeledSegments(
                             label = stringResource(R.string.settings_theme),
@@ -1793,6 +1808,69 @@ private fun PermissionRow(
             )
             if (action != null) {
                 FilledTonalButton(onClick = action.second, modifier = Modifier.padding(top = 10.dp)) { Text(action.first) }
+            }
+        }
+    }
+}
+
+
+/** One-tap looks: seed colour, light/dark and AMOLED together; live preview above repaints at once. */
+@Composable
+private fun StylePicker(
+    settings: com.horivya.app.data.prefs.Settings,
+    onApply: (Accent, ThemeMode, Boolean) -> Unit,
+) {
+    data class Style(val accent: Accent, val mode: ThemeMode, val amoled: Boolean, val labelRes: Int)
+    val styles = listOf(
+        Style(Accent.FERN, ThemeMode.SYSTEM, false, R.string.design107_style_forest),
+        Style(Accent.TOMI_ROSE, ThemeMode.SYSTEM, false, R.string.design107_style_tomi),
+        Style(Accent.OCEAN, ThemeMode.SYSTEM, false, R.string.design107_style_ocean),
+        Style(Accent.LAVENDER, ThemeMode.DARK, true, R.string.design107_style_lavender_night),
+        Style(Accent.CLAY, ThemeMode.SYSTEM, false, R.string.design107_style_honey),
+    )
+    FlowRow(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        styles.forEach { style ->
+            val isSelected = !settings.dynamicColor && settings.accent == style.accent &&
+                settings.themeMode == style.mode && settings.amoledBlack == style.amoled
+            val label = stringResource(style.labelRes)
+            val scheme = if (style.mode == ThemeMode.DARK) {
+                com.horivya.app.ui.theme.horivyaDarkScheme(seedFor(style.accent, 150, 55))
+            } else {
+                com.horivya.app.ui.theme.horivyaLightScheme(seedFor(style.accent, 150, 55))
+            }
+            Column(
+                Modifier.width(72.dp)
+                    .selectable(selected = isSelected, role = Role.RadioButton) {
+                        onApply(style.accent, style.mode, style.amoled)
+                    }
+                    .semantics { contentDescription = label }
+                    .padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier.size(52.dp)
+                        .border(3.dp, if (isSelected) MaterialTheme.colorScheme.onSurface else Color.Transparent, CircleShape)
+                        .padding(4.dp)
+                        .background(scheme.primaryContainer, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(Modifier.size(26.dp).background(scheme.primary, CircleShape), contentAlignment = Alignment.Center) {
+                        if (isSelected) {
+                            Icon(Icons.Outlined.Check, contentDescription = null, tint = scheme.onPrimary, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                }
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    modifier = Modifier.padding(top = 5.dp),
+                )
             }
         }
     }
