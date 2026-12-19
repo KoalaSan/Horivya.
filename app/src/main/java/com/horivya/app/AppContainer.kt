@@ -2,6 +2,7 @@ package com.horivya.app
 
 import android.content.Context
 import com.horivya.app.backup.AutoBackupWork
+import com.horivya.app.backup.DriveBackup
 import com.horivya.app.calendar.GoogleCalendarLink
 import com.horivya.app.data.db.HorivyaDatabase
 import com.horivya.app.data.prefs.SettingsRepository
@@ -77,6 +78,8 @@ class AppContainer(context: Context) {
     val focusRepository: FocusRepository by lazy { FocusRepository(database, gamification) }
     val availability: AvailabilityRepository by lazy { AvailabilityRepository(database.availabilityDao()) }
     val googleCalendar by lazy { GoogleCalendarLink(appContext) }
+    /** Status only for AI/settings reads; writing backups stays in BackupService. */
+    val driveBackup by lazy { DriveBackup(appContext) }
 
     /**
      * Full Google Calendar reconciliation over every task (completed/trashed included, so their events are removed)
@@ -133,6 +136,7 @@ class AppContainer(context: Context) {
         val s = settings.current()
         DailyWork.scheduleRollover(appContext)
         DailyWork.scheduleAgenda(appContext, s.dailyAgendaEnabled, s.dailyAgendaMinutes)
+        DailyWork.scheduleEvening(appContext, s.eveningSummaryEnabled, s.eveningSummaryMinutes)
         // Isolated: scheduling the update check must never break startup or the daily jobs above.
         runCatching { UpdateCheckWork.schedule(appContext) }
         runCatching { AutoBackupWork.schedule(appContext) }
