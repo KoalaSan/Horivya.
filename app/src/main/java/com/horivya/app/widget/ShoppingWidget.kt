@@ -89,7 +89,7 @@ private fun ShoppingList(model: ShoppingModel.Showing, appWidgetId: Int, compact
                 icon = R.drawable.widget_ic_add,
                 description = context.getString(R.string.widget_shopping_add, model.listName),
                 action = openList,
-                size = if (compact) 32.dp else 40.dp,
+                size = if (compact) 36.dp else 40.dp,
             )
         }
         if (model.configuredMissing) {

@@ -92,12 +92,12 @@ fun WidgetRoot(
 }
 
 object WidgetTextStyles {
-    @Composable fun title() = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    @Composable fun title() = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 17.sp, fontWeight = FontWeight.Bold)
     @Composable fun body() = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 14.sp)
     @Composable fun meta(color: ColorProvider = GlanceTheme.colors.onSurfaceVariant) = TextStyle(color = color, fontSize = 12.sp)
     @Composable fun label(color: ColorProvider = GlanceTheme.colors.primary) =
         TextStyle(color = color, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-    @Composable fun bigNumber() = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+    @Composable fun bigNumber() = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 32.sp, fontWeight = FontWeight.Bold)
 }
 
 /** A round icon button with an accessible label. [filled] = primary colour, otherwise a quieter tonal button. */
@@ -137,7 +137,7 @@ fun ChipButton(text: String, action: Action, emphasis: Boolean = false, modifier
     Box(
         modifier = modifier
             .shapeBackground(R.drawable.widget_shape_pill, background)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(horizontal = 14.dp, vertical = 9.dp)
             .clickable(action),
         contentAlignment = Alignment.Center,
     ) {
@@ -185,7 +185,7 @@ fun PriorityFlag(priority: Int) {
 fun ProgressBar(progress: Float, modifier: GlanceModifier = GlanceModifier) {
     LinearProgressIndicator(
         progress = progress.coerceIn(0f, 1f),
-        modifier = modifier.height(6.dp),
+        modifier = modifier.height(8.dp),
         color = GlanceTheme.colors.primary,
         backgroundColor = GlanceTheme.colors.surfaceVariant,
     )
@@ -224,14 +224,14 @@ fun EmptyState(
         Image(
             provider = ImageProvider(icon),
             contentDescription = null,
-            modifier = GlanceModifier.size(32.dp),
+            modifier = GlanceModifier.size(36.dp),
             colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
         )
-        Spacer(GlanceModifier.height(6.dp))
+        Spacer(GlanceModifier.height(8.dp))
         Text(
             title,
             style = TextStyle(
-                color = GlanceTheme.colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                color = GlanceTheme.colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
             ),
             maxLines = 2,

@@ -139,6 +139,22 @@ sealed interface RoutineModel {
     }
 }
 
+/** Points from the real ledger, exactly as Progress counts them. */
+data class PointsModel(
+    val todayPoints: Int,
+    val weekPoints: Int,
+    /** Planned tasks this week (at least 1), the same weekly goal Progress shows. */
+    val weeklyGoal: Int,
+    /** Consecutive logical days with at least one point, up to today (or yesterday, if today has none yet). */
+    val streakDays: Int,
+    val totalPoints: Int,
+) {
+    val weekProgress: Float
+        get() = if (weeklyGoal <= 0) 0f else (weekPoints.toFloat() / weeklyGoal).coerceIn(0f, 1f)
+    val goalReached: Boolean get() = weeklyGoal > 0 && weekPoints >= weeklyGoal
+    val isEmpty: Boolean get() = totalPoints <= 0
+}
+
 /** Which configured target (list / routine) a widget shows. */
 data class TargetResolution(val id: Long?, val configuredMissing: Boolean)
 
@@ -253,6 +269,20 @@ object WidgetModels {
         routine.paused -> RoutineStatus.Paused
         RoutineRepository.runsOn(routine, today) -> RoutineStatus.Active
         else -> RoutineStatus.NotScheduled(nextRunDay(routine, today))
+    }
+
+    /**
+     * The current run of logical days that earned at least one point — the same streak Progress shows.
+     * Today counts when it already has points; otherwise the run may still end yesterday.
+     */
+    fun pointsStreak(daysWithPoints: Set<LocalDate>, today: LocalDate): Int {
+        var cursor = if (today in daysWithPoints) today else today.minusDays(1)
+        var streak = 0
+        while (cursor in daysWithPoints) {
+            streak++
+            cursor = cursor.minusDays(1)
+        }
+        return streak
     }
 
     fun routine(

@@ -25,6 +25,8 @@ object WidgetCatalog {
         WidgetKind.SHOPPING -> ShoppingWidget()
         WidgetKind.AGENDA -> AgendaWidget()
         WidgetKind.ROUTINE -> RoutineWidget()
+        ExtraWidgetKind.AI -> AiWidget()
+        ExtraWidgetKind.POINTS -> PointsWidget()
         else -> throw IllegalArgumentException("Unknown widget kind $kind")
     }
 
@@ -34,11 +36,17 @@ object WidgetCatalog {
         WidgetKind.SHOPPING -> ShoppingWidgetReceiver::class.java
         WidgetKind.AGENDA -> AgendaWidgetReceiver::class.java
         WidgetKind.ROUTINE -> RoutineWidgetReceiver::class.java
+        ExtraWidgetKind.AI -> AiWidgetReceiver::class.java
+        ExtraWidgetKind.POINTS -> PointsWidgetReceiver::class.java
         else -> throw IllegalArgumentException("Unknown widget kind $kind")
     }
 
     /** Widget kinds that show task data (lists included: Quick Add shows the target list's name). */
     val TASK_KINDS = setOf(WidgetKind.TODAY, WidgetKind.AGENDA, WidgetKind.QUICK_ADD)
+
+    /** Completing a task or a routine also earns points, so Points redraws with both. */
+    val TASK_AND_POINTS_KINDS = TASK_KINDS + ExtraWidgetKind.POINTS
+    val ROUTINE_AND_POINTS_KINDS = setOf(WidgetKind.ROUTINE, ExtraWidgetKind.POINTS)
 }
 
 /**
@@ -59,11 +67,11 @@ class WidgetUpdater(private val context: Context, private val scope: CoroutineSc
         }
     }
 
-    fun tasksChanged() = coalescer.submit(WidgetCatalog.TASK_KINDS)
+    fun tasksChanged() = coalescer.submit(WidgetCatalog.TASK_AND_POINTS_KINDS)
 
     fun shoppingChanged() = coalescer.submit(setOf(WidgetKind.SHOPPING))
 
-    fun routinesChanged() = coalescer.submit(setOf(WidgetKind.ROUTINE))
+    fun routinesChanged() = coalescer.submit(WidgetCatalog.ROUTINE_AND_POINTS_KINDS)
 
     /** Redraws every widget now (new day, new time zone, after a reboot) and forgets configs of removed widgets. */
     suspend fun refreshAll() {

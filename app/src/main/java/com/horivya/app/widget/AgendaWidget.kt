@@ -68,7 +68,7 @@ private fun AgendaContent(model: AgendaModel) {
                 description = context.getString(R.string.widget_open_calendar),
                 action = openCalendar,
                 filled = false,
-                size = if (short) 32.dp else 40.dp,
+                size = if (short) 36.dp else 40.dp,
             )
         }
         Spacer(GlanceModifier.height(if (short) 4.dp else 8.dp))

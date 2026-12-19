@@ -19,6 +19,8 @@ object WidgetPinning {
         Entry(R.string.widget_shopping_label, R.string.widget_shopping_picker_description, ShoppingWidgetReceiver::class.java),
         Entry(R.string.widget_agenda_label, R.string.widget_agenda_picker_description, AgendaWidgetReceiver::class.java),
         Entry(R.string.widget_routine_label, R.string.widget_routine_picker_description, RoutineWidgetReceiver::class.java),
+        Entry(R.string.widget_ai_label, R.string.widget_ai_picker_description, AiWidgetReceiver::class.java),
+        Entry(R.string.widget_points_label, R.string.widget_points_picker_description, PointsWidgetReceiver::class.java),
     )
 
     /** False when the current launcher does not support pinning; the user can still add widgets from the launcher. */

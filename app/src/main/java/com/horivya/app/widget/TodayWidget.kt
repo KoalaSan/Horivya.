@@ -65,7 +65,7 @@ private fun TodayCompact(model: TodayModel, appWidgetId: Int) {
                 icon = R.drawable.widget_ic_add,
                 description = context.getString(R.string.widget_add_task_today),
                 action = actionStartActivity(WidgetIntents.quickAdd(context, null, QuickAddDue.TODAY, "today-$appWidgetId")),
-                size = 32.dp,
+                size = 36.dp,
             )
         }
         Spacer(GlanceModifier.defaultWeight())

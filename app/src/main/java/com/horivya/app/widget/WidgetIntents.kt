@@ -3,6 +3,7 @@ package com.horivya.app.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.core.net.toUri
 import com.horivya.app.MainActivity
 import com.horivya.app.ui.quickadd.QuickAddActivity
@@ -20,6 +21,21 @@ object WidgetIntents {
     fun shoppingList(context: Context, listId: Long) = deepLink(context, "horivya://shopping/$listId")
     fun routines(context: Context) = deepLink(context, "horivya://routines")
     fun routine(context: Context, routineId: Long) = deepLink(context, "horivya://routine/$routineId")
+    fun progress(context: Context) = deepLink(context, "horivya://progress")
+
+    /**
+     * Opens the Horivya AI chat. [prefill] only fills the draft for the user to review and send (the
+     * "Organise it for me" request, already localised by the caller); [voice] opens the microphone, whose
+     * result also lands in the draft. Nothing is sent from the widget.
+     */
+    fun ai(context: Context, prefill: String? = null, voice: Boolean = false): Intent {
+        val uri = Uri.Builder().scheme("horivya").authority("ai").apply {
+            if (!prefill.isNullOrBlank()) appendQueryParameter("prefill", prefill)
+            if (voice) appendQueryParameter("voice", "1")
+        }.build()
+        return Intent(Intent.ACTION_VIEW, uri, context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
 
     /**
      * Opens the Quick Add sheet. [source] makes the intent unique per widget instance, because PendingIntents that

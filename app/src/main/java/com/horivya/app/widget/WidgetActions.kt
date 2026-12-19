@@ -58,7 +58,7 @@ class CompleteTaskAction : ActionCallback {
         val request = CompleteTaskRequest.from(parameters)
         if (request != null) WidgetActionHandler.from(context).completeTask(request)
         // Redraw even when nothing changed: the tap came from an out-of-date widget.
-        WidgetData.container(context).widgets.refresh(WidgetCatalog.TASK_KINDS)
+        WidgetData.container(context).widgets.refresh(WidgetCatalog.TASK_AND_POINTS_KINDS)
     }
 }
 
@@ -74,6 +74,6 @@ class CheckShoppingItemAction : ActionCallback {
 class ToggleRoutineStepAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         RoutineStepRequest.from(parameters)?.let { WidgetActionHandler.from(context).setRoutineStep(it) }
-        WidgetData.container(context).widgets.refresh(setOf(WidgetKind.ROUTINE))
+        WidgetData.container(context).widgets.refresh(WidgetCatalog.ROUTINE_AND_POINTS_KINDS)
     }
 }

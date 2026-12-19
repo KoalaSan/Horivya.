@@ -6,7 +6,9 @@ import com.horivya.app.AppContainer
 import com.horivya.app.HorivyaApp
 import com.horivya.app.data.db.WidgetConfigEntity
 import com.horivya.app.data.db.WidgetKind
+import com.horivya.app.ui.settings.InsightsMath
 import kotlinx.coroutines.flow.first
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -59,6 +61,32 @@ internal object WidgetData {
             remaining = dao.remainingCount(list.id),
             items = items,
             configuredMissing = target.configuredMissing,
+        )
+    }
+
+    /**
+     * Points today, weekly goal, streak and total, counted exactly as Progress counts them: the same
+     * [com.horivya.app.data.repo.GamificationRepository.observeSummary] over the same planned-tasks goal and
+     * week start (honouring the week-starts-Monday setting), and the same logical-day streak.
+     */
+    suspend fun points(context: Context, today: LocalDate = LogicalDay.today()): PointsModel {
+        val c = container(context)
+        val weekStart = InsightsMath.weekStart(today, c.settings.current().weekStartsMonday)
+        val summary = c.gamification.observeSummary(
+            c.database.taskDao().observeWeeklyGoal(weekStart, weekStart.plusDays(6)),
+            today,
+            weekStart,
+        ).first()
+        val zone = ZoneId.systemDefault()
+        val daysWithPoints = c.gamification.observeAll().first().mapTo(mutableSetOf()) { event ->
+            LogicalDay.dateAt(Instant.ofEpochMilli(event.occurredAt).atZone(zone).toLocalDateTime())
+        }
+        return PointsModel(
+            todayPoints = summary.todayPoints,
+            weekPoints = summary.weekPoints,
+            weeklyGoal = summary.weeklyGoal,
+            streakDays = WidgetModels.pointsStreak(daysWithPoints, today),
+            totalPoints = summary.totalPoints,
         )
     }
 
