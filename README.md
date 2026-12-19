@@ -210,7 +210,10 @@ no sign-in. The optional update check is the only network use, and the app works
 ## Privacy
 
 - No account, no ads, no analytics, no crash reporting, no Google Play services or Firebase.
-- **One optional network request.** Horivya has the `INTERNET` permission only for the update check. On the first
+- **One optional network request.** Horivya has the `INTERNET` permission only for the update check and for
+  downloading an update you tap to install. It also declares `REQUEST_INSTALL_PACKAGES` so it can hand that update
+  to Android's installer; Android asks you to allow Horivya to install unknown apps first and to confirm every
+  install. On the first
   start it asks whether to check automatically; if you agree, it sends one HTTPS request to `api.github.com` when
   you open the app and every few hours in the background to read the newest version number. Nothing about you or your tasks is sent; like any web request, GitHub
   sees your IP address. Turn it off any time in *Settings → Updates*.
@@ -254,14 +257,15 @@ The release notes also show the SHA-256 fingerprint of the signing certificate; 
 
 ## Updating the app
 
-If you turned on *Check for updates automatically* (asked on first start, or *Settings → Updates*), Horivya shows a
-popup when a newer release is published: the new version, short release notes and three buttons — **Download** opens
-the APK in your browser, **Later** asks again after the next daily check, **Skip this version** stays quiet until an
-even newer one appears. *Settings → Updates → Check now* checks right away.
+If you turned on *Check for updates automatically* (asked on first start, or *Settings → Updates*), Horivya checks
+when you open the app and every few hours in the background, notifies you once per version and shows a popup with the
+new version and short release notes. **Download and install** downloads the APK and opens Android's installer;
+**Later** asks again next time you open the app, **Skip this version** stays quiet until an even newer one appears.
+*Settings → Updates → Check now* checks right away (and turns automatic checks on if they were off).
 
-Open the downloaded APK and install it over the existing app — your data stays. Android only accepts an update signed
-with the **same key** as the installed app, so an update cannot be swapped for a tampered copy. Horivya never
-downloads or installs anything itself; your browser downloads the file and Android installs it after you confirm.
+The first time, Android asks you to allow Horivya to **install unknown apps**; allow it and the install continues.
+Your data stays, and Android only accepts an update signed with the **same key** as the installed app, so an update
+cannot be swapped for a tampered copy.
 Without the update check, download the newer APK from the latest release yourself. Before big changes (a new phone, a
 factory reset) export a backup.
 
@@ -333,7 +337,8 @@ background it asks GitHub for the newest
 release. It sends no data about you or your tasks, and you can turn it off in *Settings → Updates*.
 
 **How do I get updates?** With the update check on, Horivya notifies you and shows a popup when a new version is out; tap
-**Download**, open the file and install it over the current app. Otherwise download it from the
+**Download and install** and confirm in Android's installer (the first time Android asks you to allow Horivya to
+install unknown apps). Otherwise download it from the
 [latest release](https://github.com/KoalaSan/Horivya./releases/latest).
 
 **Why isn't it on Google Play?** It is published on GitHub Releases, where every build is reproducible from the
