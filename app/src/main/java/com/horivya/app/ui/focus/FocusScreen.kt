@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.view.WindowManager
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -14,7 +15,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,12 +24,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Fullscreen
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Pause
@@ -44,7 +46,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -68,6 +69,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -100,7 +103,10 @@ import com.horivya.app.focus.FocusOptions
 import com.horivya.app.focus.FocusPhase
 import com.horivya.app.focus.FocusPrefs
 import com.horivya.app.focus.FocusRestore
+import com.horivya.app.focus.FocusHistoryEntry
 import com.horivya.app.focus.FocusState
+import com.horivya.app.focus.FocusStats
+import com.horivya.app.focus.FocusStatsMath
 import com.horivya.app.reminders.Notifications
 import com.horivya.app.ui.common.AiQuickActions
 import com.horivya.app.ui.common.Formatters
@@ -121,7 +127,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.TextStyle as JavaTextStyle
 import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
@@ -134,6 +142,13 @@ data class FinishedSession(
     val taskTitle: String,
     val taskCompleted: Boolean = false,
     val pointsEarned: Boolean = false,
+)
+
+data class FocusOverview(
+    val stats: FocusStats = FocusStats(),
+    val streakDays: Int = 0,
+    val last7Minutes: List<Long> = List(7) { 0L },
+    val last7Days: List<LocalDate> = emptyList(),
 )
 
 data class FocusHistoryItem(val session: FocusSessionEntity, val taskTitle: String?)
@@ -167,6 +182,33 @@ class FocusViewModel(private val c: AppContainer, private val taskId: Long) : Vi
         sessions.filter { it.id != activeId && (it.focusedSeconds > 0 || it.completed) }
             .map { FocusHistoryItem(it, it.taskId?.let { id -> titles[id] }) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Real today/week totals, streak and last-7-days bars from every stored session. */
+    val overview: StateFlow<FocusOverview> = c.focusRepository.observeAllSessions().map { sessions ->
+        val zone = ZoneId.systemDefault()
+        val today = LogicalDay.today()
+        val weekStart = today.minusDays((today.dayOfWeek.value - 1).toLong())
+        val entries = sessions.map { FocusHistoryEntry(it.startedAt, it.focusedSeconds, it.completed) }
+        val stats = FocusStatsMath.compute(
+            entries,
+            LogicalDay.startMillis(today, zone),
+            LogicalDay.startMillis(weekStart, zone),
+        )
+        val daysWithFocus = sessions.filter { it.focusedSeconds > 0 }
+            .map { LogicalDay.dateAt(Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDateTime()) }
+            .toSet()
+        var streak = 0
+        var cursor = if (today in daysWithFocus) today else today.minusDays(1)
+        while (cursor in daysWithFocus) { streak++; cursor = cursor.minusDays(1) }
+        val last7Days = (6 downTo 0).map { today.minusDays(it.toLong()) }
+        val last7 = last7Days.map { day ->
+            sessions.filter {
+                it.focusedSeconds > 0 &&
+                    LogicalDay.dateAt(Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDateTime()) == day
+            }.sumOf { it.focusedSeconds } / 60
+        }
+        FocusOverview(stats, streak, last7, last7Days)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FocusOverview())
 
     private val completedSession = MutableStateFlow<Long?>(null)
     val finished: StateFlow<FinishedSession?> = combine(state, completedSession) { s, doneId ->
@@ -212,6 +254,36 @@ class FocusViewModel(private val c: AppContainer, private val taskId: Long) : Vi
         }
     }
 
+    /**
+     * "No, seguir mañana": the Pomodoro ended without finishing the linked task, so it moves to
+     * tomorrow marked unfinished, with the focused minutes recorded. Points were already decided
+     * by the session itself; postponing awards nothing extra.
+     */
+    fun postponeTask(onDone: (String) -> Unit) {
+        val f = finished.value ?: return
+        val id = f.taskId ?: return
+        c.appScope.launch {
+            val undo = c.tasks.postponeUnfinished(id, focusedMinutes = f.minutes)
+            completedSession.value = f.sessionId
+            c.focus.clearTaskLink()
+            c.focus.clearLastFinished()
+            if (undo != null) onDone(f.taskTitle)
+        }
+    }
+
+    /** Same from a paused session: stop it (recording the real focused minutes) and postpone. */
+    fun postponePausedTask(onDone: (String) -> Unit) {
+        val s = state.value
+        val id = s.taskId ?: return
+        val focusedMinutes = ((s.plannedMinutes * 60_000L - s.remainingMs(System.currentTimeMillis())) / 60_000L)
+            .toInt().coerceIn(0, s.plannedMinutes)
+        c.appScope.launch {
+            c.focus.stop(completed = false)
+            val undo = c.tasks.postponeUnfinished(id, focusedMinutes = focusedMinutes)
+            if (undo != null) onDone(s.taskTitle)
+        }
+    }
+
     fun dismissFinished() = c.focus.clearLastFinished()
 }
 
@@ -228,6 +300,7 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
     val pendingTasks by vm.pendingTasks.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
     val finished by vm.finished.collectAsStateWithLifecycle()
+    val overview by vm.overview.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current
     val snackbar = LocalSnackbarHost.current
@@ -241,6 +314,8 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
     var silenceSounds by rememberSaveable { mutableStateOf(false) }
     var muteVibration by rememberSaveable { mutableStateOf(false) }
     var doNotDisturb by rememberSaveable { mutableStateOf(false) }
+    var immersive by rememberSaveable { mutableStateOf(false) }
+    var configExpanded by rememberSaveable { mutableStateOf(false) }
 
     val selectedTask = pendingTasks?.firstOrNull { it.id == selectedTaskId }
         ?: linked?.takeIf { it.id == selectedTaskId && !it.completed }
@@ -248,9 +323,9 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
     val idle = !focus.isActive && !focus.hasPending
 
     // Optional: keep the screen awake only while this screen is showing.
-    DisposableEffect(prefs.keepScreenOn, context) {
+    DisposableEffect(prefs.keepScreenOn, immersive, context) {
         val window = context.findActivity()?.window
-        if (prefs.keepScreenOn) window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (prefs.keepScreenOn || immersive) window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
 
@@ -289,63 +364,41 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
     val cycleTotal = if (idle) prefs.cyclesBeforeLongBreak else focus.plan.cyclesBeforeLongBreak
     val cycle = if (idle) 1 else focus.cycle
 
+    val mood = when {
+        focus.isPaused -> TomatoMood.Paused
+        focus.hasPending -> TomatoMood.Completed
+        focus.isRunning && phase != FocusPhase.WORK -> TomatoMood.Break
+        focus.isRunning -> TomatoMood.Focusing
+        else -> TomatoMood.Idle
+    }
+    val tomiMessage = stringResource(
+        when {
+            focus.isPaused -> R.string.pom102_tomi_paused
+            focus.hasPending -> R.string.pom102_tomi_pending
+            focus.isRunning && phase != FocusPhase.WORK -> R.string.pom102_tomi_break
+            focus.isRunning && fraction <= 0.2f -> R.string.pom102_tomi_focus_end
+            focus.isRunning && fraction <= 0.55f -> R.string.pom102_tomi_focus_half
+            focus.isRunning -> R.string.pom102_tomi_focus
+            else -> R.string.pom102_tomi_idle
+        },
+    )
+    val taskTitle = if (focus.isActive || focus.hasPending) focus.taskTitle else selectedTask?.title.orEmpty()
+
     SettingsScaffold(title = stringResource(R.string.focus_title), onBack = nav::back) { padding ->
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp, start = 16.dp, end = 16.dp,
+                top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp,
+                start = 16.dp, end = 16.dp,
             ),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                val title = if (focus.isActive || focus.hasPending) focus.taskTitle else selectedTask?.title.orEmpty()
-                if (title.isNotEmpty()) {
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        modifier = Modifier.widthIn(max = 360.dp).padding(top = 4.dp),
-                    ) {
-                        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Outlined.TaskAlt, contentDescription = null, modifier = Modifier.size(18.dp),
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            )
-                            Text(
-                                stringResource(R.string.focus_on_task, title),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(start = 8.dp),
-                            )
-                        }
-                    }
-                }
-            }
-            item {
-                // Tomi, la mascota tomate de Horivya: su ánimo sigue la fase real.
-                TomatoMascot(
-                    mood = when {
-                        focus.isPaused -> TomatoMood.Paused
-                        focus.hasPending -> TomatoMood.Completed
-                        focus.isRunning && phase != FocusPhase.WORK -> TomatoMood.Break
-                        focus.isRunning -> TomatoMood.Focusing
-                        else -> TomatoMood.Idle
-                    },
-                    modifier = Modifier.size(168.dp).padding(top = 8.dp),
-                )
-            }
-            item {
-                Ring(
+                Hero(
                     fraction = animated,
                     time = formatRemaining(remainingMs),
-                    phaseLabel = stringResource(
-                        when (phase) {
-                            FocusPhase.WORK -> R.string.f101_phase_work
-                            FocusPhase.SHORT_BREAK -> R.string.f101_phase_short_break
-                            FocusPhase.LONG_BREAK -> R.string.f101_phase_long_break
-                        },
-                    ),
+                    phase = phase,
                     status = stringResource(
                         when {
                             focus.isPaused -> R.string.focus_status_paused
@@ -357,7 +410,10 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
                     ),
                     cycle = cycle,
                     cycleTotal = cycleTotal,
-                    isBreak = phase != FocusPhase.WORK,
+                    mood = mood,
+                    message = tomiMessage,
+                    immersive = immersive,
+                    onToggleImmersive = { immersive = !immersive },
                     accessibleTime = pluralStringResource(
                         R.plurals.focus_minutes_left,
                         ((remainingMs + 59_999) / 60_000).toInt(),
@@ -365,64 +421,55 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
                     ),
                 )
             }
-            if (idle) {
+            item {
+                TaskCard(
+                    title = taskTitle,
+                    canChange = idle,
+                    onChange = { taskDialog = true },
+                )
+            }
+            if (idle && !immersive) {
                 item {
-                    AiQuickActions(
-                        actions = listOf(R.string.ai_action_focus to R.string.ai_action_focus_prompt),
-                        onAsk = { nav.openAi(it) },
-                        modifier = Modifier.padding(top = 12.dp),
-                    )
-                }
-                item {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    ) {
-                        PRESETS.forEach { m ->
-                            FilterChip(
-                                selected = minutes == m,
-                                onClick = { chosen = m },
-                                label = { Text(pluralStringResource(R.plurals.focus_preset, m, m)) },
-                                modifier = Modifier.heightIn(min = 48.dp),
-                            )
-                        }
-                        val custom = minutes !in PRESETS
-                        FilterChip(
-                            selected = custom,
-                            onClick = { customDialog = true },
-                            label = {
-                                Text(
-                                    if (custom) pluralStringResource(R.plurals.focus_custom_value, minutes, minutes)
-                                    else stringResource(R.string.focus_custom),
-                                )
-                            },
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        )
-                    }
-                }
-                item {
-                    OutlinedButton(
-                        onClick = { taskDialog = true },
-                        modifier = Modifier.padding(top = 12.dp).heightIn(min = 48.dp),
-                    ) {
-                        Icon(Icons.Outlined.TaskAlt, contentDescription = null)
-                        Spacer(Modifier.size(8.dp))
+                    Column(Modifier.fillMaxWidth()) {
                         Text(
-                            if (selectedTask == null) stringResource(R.string.f101_link_task)
-                            else stringResource(R.string.f101_change_task),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            stringResource(R.string.pom102_choose_length),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+                        )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PRESETS.forEach { m ->
+                                PresetCard(
+                                    minutes = m,
+                                    caption = stringResource(
+                                        when (m) {
+                                            10 -> R.string.pom102_preset_short
+                                            25 -> R.string.pom102_preset_classic
+                                            else -> R.string.pom102_preset_deep
+                                        },
+                                    ),
+                                    selected = minutes == m,
+                                    modifier = Modifier.weight(1f),
+                                ) { chosen = m }
+                            }
+                            PresetCard(
+                                minutes = if (minutes in PRESETS) null else minutes,
+                                caption = stringResource(R.string.pom102_preset_yours),
+                                selected = minutes !in PRESETS,
+                                modifier = Modifier.weight(1f),
+                            ) { customDialog = true }
+                        }
+                        Text(
+                            stringResource(
+                                if (cycle % prefs.cyclesBeforeLongBreak == 0) R.string.pom102_next_long_break
+                                else R.string.pom102_next_break,
+                                if (cycle % prefs.cyclesBeforeLongBreak == 0) prefs.longBreakMinutes
+                                else prefs.shortBreakMinutes,
+                            ) + " · " + stringResource(R.string.f101_points_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 4.dp, top = 10.dp),
                         )
                     }
-                }
-                item {
-                    Text(
-                        stringResource(R.string.f101_points_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp),
-                    )
                 }
             }
             if (focus.hasPending) {
@@ -435,74 +482,31 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
                         },
                         style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 16.dp, start = 16.dp, end = 16.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
             }
             item {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                ) {
-                    when {
-                        focus.isRunning -> {
-                            FilledTonalButton(onClick = vm::pause, modifier = Modifier.heightIn(min = 48.dp)) {
-                                Icon(Icons.Outlined.Pause, contentDescription = null)
-                                Spacer(Modifier.size(8.dp))
-                                Text(stringResource(R.string.focus_pause))
+                Controls(
+                    focus = focus,
+                    onStart = { startDialog = true },
+                    onPause = vm::pause,
+                    onResume = vm::resume,
+                    onSkip = vm::skipPhase,
+                    onStop = vm::stop,
+                    onStartPending = vm::startPending,
+                )
+            }
+            if (focus.isPaused && focus.taskId != null && focus.phase == FocusPhase.WORK) {
+                item {
+                    FilledTonalButton(
+                        onClick = {
+                            vm.postponePausedTask { title ->
+                                scope.showMessage(snackbar, resources.getString(R.string.unfinished_focus_snack, title))
                             }
-                            OutlinedButton(onClick = vm::skipPhase, modifier = Modifier.heightIn(min = 48.dp)) {
-                                Icon(Icons.Outlined.SkipNext, contentDescription = null)
-                                Spacer(Modifier.size(8.dp))
-                                Text(stringResource(R.string.f101_skip))
-                            }
-                            OutlinedButton(onClick = vm::stop, modifier = Modifier.heightIn(min = 48.dp)) {
-                                Icon(Icons.Outlined.Stop, contentDescription = null)
-                                Spacer(Modifier.size(8.dp))
-                                Text(stringResource(R.string.f101_finish))
-                            }
-                        }
-                        focus.isPaused -> {
-                            Button(onClick = vm::resume, modifier = Modifier.heightIn(min = 48.dp)) {
-                                Icon(Icons.Outlined.PlayArrow, contentDescription = null)
-                                Spacer(Modifier.size(8.dp))
-                                Text(stringResource(R.string.focus_resume))
-                            }
-                            OutlinedButton(onClick = vm::stop, modifier = Modifier.heightIn(min = 48.dp)) {
-                                Icon(Icons.Outlined.Stop, contentDescription = null)
-                                Spacer(Modifier.size(8.dp))
-                                Text(stringResource(R.string.f101_finish))
-                            }
-                        }
-                        focus.hasPending -> {
-                            Button(onClick = vm::startPending, modifier = Modifier.heightIn(min = 48.dp)) {
-                                Icon(
-                                    if (focus.pendingPhase == FocusPhase.WORK) Icons.Outlined.PlayArrow else Icons.Outlined.Spa,
-                                    contentDescription = null,
-                                )
-                                Spacer(Modifier.size(8.dp))
-                                Text(
-                                    stringResource(
-                                        if (focus.pendingPhase == FocusPhase.WORK) R.string.f101_start_next_focus
-                                        else R.string.f101_start_break,
-                                    ),
-                                )
-                            }
-                            OutlinedButton(onClick = vm::stop, modifier = Modifier.heightIn(min = 48.dp)) {
-                                Icon(Icons.Outlined.Stop, contentDescription = null)
-                                Spacer(Modifier.size(8.dp))
-                                Text(stringResource(R.string.f101_finish))
-                            }
-                        }
-                        else -> Button(
-                            onClick = { startDialog = true },
-                            modifier = Modifier.widthIn(min = 160.dp).heightIn(min = 48.dp),
-                        ) {
-                            Icon(Icons.Outlined.PlayArrow, contentDescription = null)
-                            Spacer(Modifier.size(8.dp))
-                            Text(stringResource(R.string.focus_start))
-                        }
-                    }
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    ) { Text(stringResource(R.string.unfinished_focus_paused_action)) }
                 }
             }
             finished?.let { f ->
@@ -514,50 +518,75 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
                                 scope.showMessage(snackbar, resources.getString(R.string.snack_completed, title))
                             }
                         },
+                        onPostponeTask = {
+                            vm.postponeTask { title ->
+                                scope.showMessage(snackbar, resources.getString(R.string.unfinished_focus_snack, title))
+                            }
+                        },
                         onDismiss = vm::dismissFinished,
                     )
                 }
             }
-            item { ConfigCard(prefs = prefs, onChange = vm::updatePrefs) }
-            if (!canNotify) {
-                item {
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = 20.dp, start = 8.dp, end = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Outlined.NotificationsOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(
-                            stringResource(R.string.focus_no_notifications),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 12.dp).weight(1f),
+            if (!immersive) {
+                if (idle) {
+                    item {
+                        AiQuickActions(
+                            actions = listOf(R.string.ai_action_focus to R.string.ai_action_focus_prompt),
+                            onAsk = { nav.openAi(it) },
                         )
-                        TextButton(onClick = nav::openSettings, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text(stringResource(R.string.nav_settings))
+                    }
+                }
+                item {
+                    ConfigCard(
+                        prefs = prefs,
+                        expanded = configExpanded,
+                        onToggle = { configExpanded = !configExpanded },
+                        onChange = vm::updatePrefs,
+                    )
+                }
+                item { StatsCard(overview) }
+                if (!canNotify) {
+                    item {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                Icons.Outlined.NotificationsOff, contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                stringResource(R.string.focus_no_notifications),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 12.dp).weight(1f),
+                            )
+                            TextButton(onClick = nav::openSettings, modifier = Modifier.heightIn(min = 48.dp)) {
+                                Text(stringResource(R.string.nav_settings))
+                            }
                         }
                     }
                 }
-            }
-            item {
-                Text(
-                    stringResource(R.string.focus_history),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 28.dp, bottom = 8.dp),
-                )
-            }
-            val items = history.orEmpty()
-            if (history != null && items.isEmpty()) {
                 item {
                     Text(
-                        stringResource(R.string.focus_history_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                        stringResource(R.string.focus_history),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp),
                     )
                 }
+                val items = history.orEmpty()
+                if (history != null && items.isEmpty()) {
+                    item {
+                        Text(
+                            stringResource(R.string.focus_history_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                        )
+                    }
+                }
+                items(items.take(10), key = { it.session.id }) { HistoryRow(it) }
             }
-            items(items, key = { it.session.id }) { HistoryRow(it) }
         }
     }
 
@@ -667,6 +696,415 @@ private fun Context.findActivity(): Activity? {
 }
 
 @Composable
+private fun Hero(
+    fraction: Float,
+    time: String,
+    phase: FocusPhase,
+    status: String,
+    cycle: Int,
+    cycleTotal: Int,
+    mood: TomatoMood,
+    message: String,
+    immersive: Boolean,
+    onToggleImmersive: () -> Unit,
+    accessibleTime: String,
+) {
+    val isBreak = phase != FocusPhase.WORK
+    val progress = if (isBreak) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+    val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    val phaseLabel = stringResource(
+        when (phase) {
+            FocusPhase.WORK -> R.string.f101_phase_work
+            FocusPhase.SHORT_BREAK -> R.string.f101_phase_short_break
+            FocusPhase.LONG_BREAK -> R.string.f101_phase_long_break
+        },
+    )
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                    Text(
+                        phaseLabel.uppercase(Locale.getDefault()),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                // Session dots: filled = this set's work sessions already reached.
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.clearAndSetSemantics {
+                        contentDescription = "$cycle / $cycleTotal"
+                    },
+                ) {
+                    repeat(cycleTotal.coerceIn(1, 12)) { index ->
+                        Box(
+                            Modifier.size(if (index + 1 == cycle) 12.dp else 9.dp)
+                                .background(if (index + 1 <= cycle) progress else track, CircleShape),
+                        )
+                    }
+                }
+                IconButton(onClick = onToggleImmersive, modifier = Modifier.size(48.dp)) {
+                    Icon(
+                        if (immersive) Icons.Outlined.FullscreenExit else Icons.Outlined.Fullscreen,
+                        contentDescription = stringResource(
+                            if (immersive) R.string.pom102_exit_immersive else R.string.pom102_immersive,
+                        ),
+                    )
+                }
+            }
+            Box(
+                Modifier.size(if (immersive) 360.dp else 336.dp)
+                    .clearAndSetSemantics {
+                        contentDescription = "$phaseLabel, $status, $accessibleTime"
+                        liveRegion = LiveRegionMode.Polite
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val stroke = 18.dp.toPx()
+                    val inset = stroke / 2f + 8.dp.toPx()
+                    val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
+                    drawCircle(progress.copy(alpha = 0.10f), radius = size.minDimension / 2f)
+                    drawArc(
+                        Color.Black.copy(alpha = 0.10f), 0f, 360f, useCenter = false,
+                        topLeft = Offset(inset, inset + 6.dp.toPx()), size = arcSize, style = Stroke(stroke),
+                    )
+                    drawArc(track, 0f, 360f, useCenter = false, topLeft = Offset(inset, inset), size = arcSize, style = Stroke(stroke))
+                    val sweep = 360f * fraction.coerceIn(0f, 1f)
+                    if (sweep > 0f) {
+                        drawArc(
+                            brush = Brush.sweepGradient(
+                                listOf(progress.copy(alpha = 0.7f), progress, progress.copy(alpha = 0.9f)),
+                                center = Offset(size.width / 2f, size.height / 2f),
+                            ),
+                            startAngle = -90f, sweepAngle = sweep, useCenter = false,
+                            topLeft = Offset(inset, inset), size = arcSize,
+                            style = Stroke(stroke, cap = StrokeCap.Round),
+                        )
+                        drawArc(
+                            Color.White.copy(alpha = 0.35f), -90f, sweep, useCenter = false,
+                            topLeft = Offset(inset, inset - stroke * 0.30f), size = arcSize,
+                            style = Stroke(stroke * 0.30f, cap = StrokeCap.Round),
+                        )
+                        val angle = Math.toRadians((-90f + sweep).toDouble())
+                        val radius = arcSize.width / 2f
+                        val knob = Offset(
+                            size.width / 2f + (radius * cos(angle)).toFloat(),
+                            size.height / 2f + (radius * sin(angle)).toFloat(),
+                        )
+                        drawCircle(Color.Black.copy(alpha = 0.15f), stroke * 0.72f, knob + Offset(0f, 3.dp.toPx()))
+                        drawCircle(progress, stroke * 0.72f, knob)
+                        drawCircle(Color.White.copy(alpha = 0.55f), stroke * 0.24f, knob + Offset(-3.dp.toPx(), -3.dp.toPx()))
+                    }
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    TomatoMascot(
+                        mood = mood,
+                        modifier = Modifier.size(if (immersive) 196.dp else 178.dp),
+                        progress = 1f - fraction,
+                    )
+                    Text(
+                        time,
+                        style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 64.sp,
+                        lineHeight = 64.sp,
+                    )
+                    Text(
+                        status,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
+                Text(
+                    message,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            Text(
+                stringResource(R.string.f101_cycle, cycle, cycleTotal) + " · " + stringResource(R.string.pom102_drag_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TaskCard(title: String, canChange: Boolean, onChange: () -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        modifier = Modifier.fillMaxWidth().then(
+            if (canChange) Modifier.clickable(onClick = onChange) else Modifier,
+        ),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 14.dp).heightIn(min = 56.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
+                Icon(
+                    Icons.Outlined.TaskAlt, contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.padding(10.dp).size(24.dp),
+                )
+            }
+            Column(Modifier.padding(start = 14.dp).weight(1f)) {
+                Text(
+                    stringResource(R.string.pom102_task_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+                Text(
+                    if (title.isEmpty()) stringResource(R.string.pom102_no_task_title) else title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    if (canChange) stringResource(R.string.pom102_tap_change)
+                    else if (title.isEmpty()) stringResource(R.string.pom102_no_task_desc)
+                    else stringResource(R.string.focus_on_task, title),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (canChange) {
+                Icon(
+                    Icons.Outlined.KeyboardArrowDown, contentDescription = stringResource(R.string.f101_change_task),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PresetCard(minutes: Int?, caption: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        modifier = modifier.heightIn(min = 76.dp).clickable(onClick = onClick)
+            .semantics { contentDescription = caption },
+    ) {
+        Column(
+            Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                minutes?.toString() ?: "···",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(caption, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun Controls(
+    focus: FocusState,
+    onStart: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onSkip: () -> Unit,
+    onStop: () -> Unit,
+    onStartPending: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        when {
+            focus.isRunning -> {
+                Button(onClick = onPause, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
+                    Icon(Icons.Outlined.Pause, contentDescription = null, modifier = Modifier.size(28.dp))
+                    Spacer(Modifier.size(10.dp))
+                    Text(stringResource(R.string.focus_pause), style = MaterialTheme.typography.titleLarge)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(onClick = onSkip, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+                        Icon(Icons.Outlined.SkipNext, contentDescription = null)
+                        Spacer(Modifier.size(8.dp))
+                        Text(stringResource(R.string.f101_skip))
+                    }
+                    OutlinedButton(onClick = onStop, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+                        Icon(Icons.Outlined.Stop, contentDescription = null)
+                        Spacer(Modifier.size(8.dp))
+                        Text(stringResource(R.string.f101_finish))
+                    }
+                }
+            }
+            focus.isPaused -> {
+                Button(onClick = onResume, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
+                    Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(28.dp))
+                    Spacer(Modifier.size(10.dp))
+                    Text(stringResource(R.string.focus_resume), style = MaterialTheme.typography.titleLarge)
+                }
+                OutlinedButton(onClick = onStop, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                    Icon(Icons.Outlined.Stop, contentDescription = null)
+                    Spacer(Modifier.size(8.dp))
+                    Text(stringResource(R.string.f101_finish))
+                }
+            }
+            focus.hasPending -> {
+                Button(onClick = onStartPending, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
+                    Icon(
+                        if (focus.pendingPhase == FocusPhase.WORK) Icons.Outlined.PlayArrow else Icons.Outlined.Spa,
+                        contentDescription = null, modifier = Modifier.size(28.dp),
+                    )
+                    Spacer(Modifier.size(10.dp))
+                    Text(
+                        stringResource(
+                            if (focus.pendingPhase == FocusPhase.WORK) R.string.f101_start_next_focus
+                            else R.string.f101_start_break,
+                        ),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                }
+                OutlinedButton(onClick = onStop, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                    Icon(Icons.Outlined.Stop, contentDescription = null)
+                    Spacer(Modifier.size(8.dp))
+                    Text(stringResource(R.string.f101_finish))
+                }
+            }
+            else -> Button(onClick = onStart, modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp)) {
+                Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(30.dp))
+                Spacer(Modifier.size(10.dp))
+                Text(stringResource(R.string.focus_start), style = MaterialTheme.typography.titleLarge)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatsCard(overview: FocusOverview) {
+    val stats = overview.stats
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(stringResource(R.string.pom102_stats_title), style = MaterialTheme.typography.titleMedium)
+            if (stats.total.minutes == 0L) {
+                Text(
+                    stringResource(R.string.pom102_stats_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            } else {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    StatValue(
+                        stringResource(R.string.pom102_today),
+                        pluralStringResource(R.plurals.pom102_minutes_value, stats.today.minutes.toInt(), stats.today.minutes.toInt()),
+                        pluralStringResource(R.plurals.pom102_sessions_value, stats.today.sessions, stats.today.sessions),
+                    )
+                    StatValue(
+                        stringResource(R.string.pom102_week),
+                        pluralStringResource(R.plurals.pom102_minutes_value, stats.week.minutes.toInt(), stats.week.minutes.toInt()),
+                        pluralStringResource(R.plurals.pom102_sessions_value, stats.week.sessions, stats.week.sessions),
+                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Outlined.LocalFireDepartment, contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp),
+                            )
+                            Text(
+                                pluralStringResource(R.plurals.pom102_streak_value, overview.streakDays, overview.streakDays),
+                                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                            )
+                        }
+                        Text(
+                            stringResource(R.string.pom102_streak),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Text(
+                    stringResource(R.string.pom102_last7),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 18.dp, bottom = 8.dp),
+                )
+                val max = overview.last7Minutes.maxOrNull()?.coerceAtLeast(1) ?: 1
+                Row(
+                    Modifier.fillMaxWidth().height(84.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    overview.last7Minutes.forEachIndexed { index, minutes ->
+                        Column(
+                            Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Bottom,
+                        ) {
+                            Text(
+                                if (minutes > 0) minutes.toString() else "",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Box(
+                                Modifier.width(22.dp)
+                                    .height((10 + 44 * minutes.toFloat() / max).dp)
+                                    .background(
+                                        if (index == 6) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.primaryContainer,
+                                        MaterialTheme.shapes.small,
+                                    ),
+                            )
+                            Text(
+                                overview.last7Days.getOrNull(index)?.dayOfWeek
+                                    ?.getDisplayName(JavaTextStyle.NARROW, Locale.getDefault()).orEmpty(),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatValue(label: String, value: String, caption: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
 private fun TaskChoiceRow(title: String, selected: Boolean, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -684,19 +1122,37 @@ private fun TaskChoiceRow(title: String, selected: Boolean, onClick: () -> Unit)
 }
 
 @Composable
-private fun ConfigCard(prefs: FocusPrefs, onChange: (FocusPrefs) -> Unit) {
+private fun ConfigCard(prefs: FocusPrefs, expanded: Boolean, onToggle: () -> Unit, onChange: (FocusPrefs) -> Unit) {
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text(
-                stringResource(R.string.f101_config_title),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onToggle)
+                    .semantics { contentDescription = if (expanded) "collapse" else "expand" },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                    Text(stringResource(R.string.f101_config_title), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(
+                            R.string.pom102_config_summary,
+                            prefs.cyclesBeforeLongBreak, prefs.shortBreakMinutes, prefs.longBreakMinutes,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Icon(
+                    if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                    contentDescription = stringResource(if (expanded) R.string.pom102_collapse else R.string.pom102_expand),
+                )
+            }
+            AnimatedVisibility(visible = expanded) {
+            Column {
             StepperRow(
                 label = stringResource(R.string.f101_short_break_label),
                 value = prefs.shortBreakMinutes,
@@ -728,6 +1184,8 @@ private fun ConfigCard(prefs: FocusPrefs, onChange: (FocusPrefs) -> Unit) {
             }
             SwitchRow(stringResource(R.string.f101_keep_screen), null, prefs.keepScreenOn) {
                 onChange(prefs.copy(keepScreenOn = it))
+            }
+            }
             }
         }
     }
@@ -797,112 +1255,19 @@ private fun FocusOptionRow(label: String, checked: Boolean, onCheckedChange: (Bo
 }
 
 @Composable
-private fun Ring(
-    fraction: Float,
-    time: String,
-    phaseLabel: String,
-    status: String,
-    cycle: Int,
-    cycleTotal: Int,
-    isBreak: Boolean,
-    accessibleTime: String,
-) {
-    val track = MaterialTheme.colorScheme.surfaceContainerHighest
-    val progress = if (isBreak) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
-    val halo = progress.copy(alpha = 0.14f)
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier
-                .padding(top = 12.dp)
-                .size(300.dp)
-                .clearAndSetSemantics {
-                    contentDescription = "$phaseLabel, $status, $accessibleTime"
-                    liveRegion = LiveRegionMode.Polite
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            Canvas(Modifier.fillMaxSize()) {
-                val stroke = 16.dp.toPx()
-                val inset = stroke / 2f + 6.dp.toPx()
-                val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
-                drawCircle(halo, radius = size.minDimension / 2f)
-                drawArc(track, 0f, 360f, useCenter = false, topLeft = Offset(inset, inset), size = arcSize, style = Stroke(stroke))
-                val sweep = 360f * fraction.coerceIn(0f, 1f)
-                if (sweep > 0f) {
-                    drawArc(
-                        progress, -90f, sweep, useCenter = false, topLeft = Offset(inset, inset), size = arcSize,
-                        style = Stroke(stroke, cap = StrokeCap.Round),
-                    )
-                    val angle = Math.toRadians((-90f + sweep).toDouble())
-                    val radius = arcSize.width / 2f
-                    drawCircle(
-                        progress,
-                        radius = stroke * 0.72f,
-                        center = Offset(
-                            size.width / 2f + (radius * cos(angle)).toFloat(),
-                            size.height / 2f + (radius * sin(angle)).toFloat(),
-                        ),
-                    )
-                }
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    phaseLabel.uppercase(Locale.getDefault()),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = progress,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    time,
-                    style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
-                    fontWeight = FontWeight.Light,
-                    fontSize = 68.sp,
-                )
-                Text(status, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.clearAndSetSemantics {
-                contentDescription = "$cycle / $cycleTotal"
-            },
-        ) {
-            repeat(cycleTotal.coerceIn(1, 12)) { index ->
-                Box(
-                    Modifier
-                        .size(if (index + 1 == cycle) 10.dp else 8.dp)
-                        .background(
-                            if (index + 1 <= cycle) progress else track,
-                            CircleShape,
-                        ),
-                )
-            }
-        }
-        Text(
-            stringResource(R.string.f101_cycle, cycle, cycleTotal),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 6.dp),
-        )
-    }
-}
-
-@Composable
-private fun FinishedCard(session: FinishedSession, onCompleteTask: () -> Unit, onDismiss: () -> Unit) {
+private fun FinishedCard(session: FinishedSession, onCompleteTask: () -> Unit, onPostponeTask: () -> Unit, onDismiss: () -> Unit) {
     Surface(
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        modifier = Modifier.fillMaxWidth().padding(top = 20.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        color = MaterialTheme.colorScheme.primaryContainer,
+        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         Column(Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
                 Text(
                     stringResource(R.string.focus_done_title),
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.padding(start = 10.dp),
                 )
             }
@@ -910,7 +1275,7 @@ private fun FinishedCard(session: FinishedSession, onCompleteTask: () -> Unit, o
                 if (session.taskTitle.isNotEmpty()) stringResource(R.string.focus_done_text_task, session.minutes, session.taskTitle)
                 else stringResource(R.string.focus_done_text, session.minutes),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.padding(top = 6.dp),
             )
             if (session.pointsEarned) {
@@ -918,8 +1283,17 @@ private fun FinishedCard(session: FinishedSession, onCompleteTask: () -> Unit, o
                     stringResource(R.string.f101_points_earned),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+            if (session.taskId != null && !session.taskCompleted) {
+                Text(
+                    stringResource(R.string.unfinished_focus_question, session.taskTitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(top = 12.dp),
                 )
             }
             Row(
@@ -928,11 +1302,14 @@ private fun FinishedCard(session: FinishedSession, onCompleteTask: () -> Unit, o
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.action_close))
+                    Text(stringResource(R.string.unfinished_focus_not_now))
                 }
                 if (session.taskId != null && !session.taskCompleted) {
+                    OutlinedButton(onClick = onPostponeTask, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.unfinished_focus_tomorrow))
+                    }
                     Button(onClick = onCompleteTask, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.focus_complete_task))
+                        Text(stringResource(R.string.unfinished_focus_done))
                     }
                 }
             }
@@ -949,8 +1326,13 @@ private fun HistoryRow(item: FocusHistoryItem) {
     val whenText = "${Formatters.relativeDay(context, start.toLocalDate(), LogicalDay.today())} ${Formatters.time(context, start.toLocalTime())}"
     val detail = if (s.completed) pluralStringResource(R.plurals.focus_history_completed, s.plannedMinutes, s.plannedMinutes)
     else stringResource(R.string.focus_history_stopped, focusedMinutes, s.plannedMinutes)
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp).semantics(mergeDescendants = true) {},
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -967,6 +1349,7 @@ private fun HistoryRow(item: FocusHistoryItem) {
                 textAlign = TextAlign.Start,
             )
         }
+    }
     }
 }
 
