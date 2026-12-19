@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -30,6 +31,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -337,7 +340,32 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
             }
             if (diagnostic.isNotBlank()) Text(diagnostic)
             if (messages.isEmpty() && !streaming) {
-                Card(Modifier.fillMaxWidth().padding(top = 16.dp)) { Column(Modifier.padding(20.dp)) { Text(stringResource(R.string.ai_welcome), style = MaterialTheme.typography.titleLarge); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.ai_privacy)); Spacer(Modifier.height(16.dp)); AssistChip(onClick = { draft = context.getString(R.string.ai_example_prompt) }, label = { Text(stringResource(R.string.ai_example_chip)) }) } }
+                Card(
+                    Modifier.fillMaxWidth().padding(top = 16.dp),
+                    shape = MaterialTheme.shapes.large,
+                    colors = androidx.compose.material3.CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    ),
+                ) {
+                    Column(Modifier.padding(20.dp)) {
+                        Text(
+                            stringResource(R.string.ai_welcome),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            stringResource(R.string.ai_privacy),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                        )
+                        Spacer(Modifier.height(16.dp))
+                        AssistChip(
+                            onClick = { draft = context.getString(R.string.ai_example_prompt) },
+                            label = { Text(stringResource(R.string.ai_example_chip)) },
+                        )
+                    }
+                }
             }
             LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp), state = chatList, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(messages, key = { it.id }) { message ->
@@ -365,7 +393,19 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                         onConfirm = { edited -> answer?.complete(edited) },
                         onCancel = { answer?.complete(null) })
                 } else {
-                    Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Column(Modifier.padding(12.dp)) { Text(stringResource(R.string.ai_confirm_action), style = MaterialTheme.typography.titleSmall); ActionPreview(action); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onClick = { answer?.complete(action) }) { Text(stringResource(R.string.ai_confirm)) }; TextButton(onClick = { answer?.complete(null) }) { Text(stringResource(R.string.action_cancel)) } } } }
+                    Card(
+                        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        shape = MaterialTheme.shapes.large,
+                    ) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text(stringResource(R.string.ai_confirm_action), style = MaterialTheme.typography.titleMedium)
+                            ActionPreview(action)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { answer?.complete(action) }) { Text(stringResource(R.string.ai_confirm)) }
+                                TextButton(onClick = { answer?.complete(null) }) { Text(stringResource(R.string.action_cancel)) }
+                            }
+                        }
+                    }
                 }
             }
             focusTask?.let { taskId ->
@@ -375,14 +415,31 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                 AssistChip(onClick = { undoAction = null; scope.launch { runCatching { undo() }.onFailure { pendingError = context.getString(R.string.ai_operation_failed) } } }, label = { Text(stringResource(R.string.ai_undo)) }, modifier = Modifier.padding(bottom = 4.dp))
             }
             pendingError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(draft, { draft = it }, Modifier.weight(1f), placeholder = { Text(stringResource(R.string.ai_input_hint)) }, maxLines = 4, enabled = !streaming)
-                IconButton(onClick = {
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedTextField(
+                    draft, { draft = it }, Modifier.weight(1f),
+                    placeholder = { Text(stringResource(R.string.ai_input_hint)) },
+                    maxLines = 4, enabled = !streaming, shape = MaterialTheme.shapes.large,
+                )
+                FilledTonalIconButton(onClick = {
                     tts.stop(); speakingId = null
                     if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) voiceInputOpen = true
                     else microphone.launch(android.Manifest.permission.RECORD_AUDIO)
-                }, enabled = !streaming) { Icon(Icons.Outlined.Mic, stringResource(R.string.ai_voice)) }
-                IconButton(onClick = { if (streaming) generation?.cancel() else send() }, enabled = generation != null || draft.isNotBlank() && !streaming) { Icon(if (streaming) Icons.Outlined.StopCircle else Icons.Outlined.Send, stringResource(if (streaming) R.string.action_cancel else R.string.ai_send)) }
+                }, enabled = !streaming, modifier = Modifier.size(52.dp)) { Icon(Icons.Outlined.Mic, stringResource(R.string.ai_voice)) }
+                FilledIconButton(
+                    onClick = { if (streaming) generation?.cancel() else send() },
+                    enabled = generation != null || draft.isNotBlank() && !streaming,
+                    modifier = Modifier.size(52.dp),
+                ) {
+                    Icon(
+                        if (streaming) Icons.Outlined.StopCircle else Icons.Outlined.Send,
+                        stringResource(if (streaming) R.string.action_cancel else R.string.ai_send),
+                    )
+                }
             }
             VoiceInputOverlay(
                 visible = voiceInputOpen,
@@ -429,16 +486,21 @@ private fun scopedCurrentRequest(text: String, memory: String, language: String)
 
 @Composable
 private fun MessageBubble(message: AiMessageEntity, speaking: Boolean = false, onSpeak: (() -> Unit)? = null) {
-    Card(Modifier.fillMaxWidth().padding(start = if (message.role == "user") 32.dp else 0.dp,
-        end = if (message.role == "user") 0.dp else 32.dp), colors = androidx.compose.material3.CardDefaults.cardColors(
+    Card(
+        Modifier.fillMaxWidth().padding(
+            start = if (message.role == "user") 32.dp else 0.dp,
+            end = if (message.role == "user") 0.dp else 32.dp,
+        ),
+        shape = MaterialTheme.shapes.large,
+        colors = androidx.compose.material3.CardDefaults.cardColors(
         containerColor = when {
             message.status == "error" -> MaterialTheme.colorScheme.errorContainer
             message.role == "user" -> MaterialTheme.colorScheme.secondaryContainer
             else -> MaterialTheme.colorScheme.surfaceContainer
         }
     )) {
-        Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            androidx.compose.foundation.text.selection.SelectionContainer(Modifier.weight(1f)) { Text(message.content, Modifier.padding(4.dp), color = MaterialTheme.colorScheme.onSurface) }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            androidx.compose.foundation.text.selection.SelectionContainer(Modifier.weight(1f)) { Text(message.content, Modifier.padding(4.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface) }
             if (message.role == "model" && onSpeak != null) IconButton(onClick = onSpeak) { Icon(if (speaking) Icons.Outlined.StopCircle else Icons.Outlined.VolumeUp, stringResource(if (speaking) R.string.ai_voice_stop else R.string.ai_voice_read)) }
         }
     }

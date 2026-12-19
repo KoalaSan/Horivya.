@@ -28,7 +28,7 @@ internal fun ConversationLibrary(
     if (row != null) {
         var title by remember(row.id) { mutableStateOf(row.title) }
         var memory by remember(row.id) { mutableStateOf(row.summary) }
-        AlertDialog(onDismissRequest = { editing = null }, title = { Text(stringResource(if (deleting) R.string.ai_delete_chat else R.string.ai_edit_chat)) },
+        AlertDialog(onDismissRequest = { editing = null }, shape = MaterialTheme.shapes.extraLarge, title = { Text(stringResource(if (deleting) R.string.ai_delete_chat else R.string.ai_edit_chat)) },
             text = {
                 if (deleting) Text(row.title) else Column {
                     OutlinedTextField(title, { title = it.take(120) }, label = { Text(stringResource(R.string.ai_chat_title)) })
@@ -45,7 +45,7 @@ internal fun ConversationLibrary(
             dismissButton = { TextButton(onClick = { editing = null }) { Text(stringResource(R.string.action_cancel)) } })
         return
     }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.ai_conversations)) },
+    AlertDialog(onDismissRequest = onDismiss, shape = MaterialTheme.shapes.extraLarge, title = { Text(stringResource(R.string.ai_conversations)) },
         text = {
             Column {
                 OutlinedTextField(query, { query = it }, singleLine = true, label = { Text(stringResource(R.string.ai_chat_search)) })
