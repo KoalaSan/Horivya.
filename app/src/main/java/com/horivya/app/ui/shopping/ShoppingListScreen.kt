@@ -264,7 +264,7 @@ fun ShoppingListScreen(nav: AppNavigator, listId: Long) {
                                     }
                                 },
                             )
-                            HorizontalDivider()
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             DropdownMenuItem(
                                 text = { Text(stringResource(if (state.hideChecked) R.string.shopping_show_cart else R.string.shopping_hide_cart)) },
                                 leadingIcon = { Icon(if (state.hideChecked) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, null) },
@@ -294,7 +294,7 @@ fun ShoppingListScreen(nav: AppNavigator, listId: Long) {
                                 leadingIcon = { Icon(Icons.Outlined.Payments, null) },
                                 onClick = { menu = false; vm.setShowPrices(!state.showPrices) },
                             )
-                            HorizontalDivider()
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.shopping_delete_list)) },
                                 leadingIcon = { Icon(Icons.Outlined.Delete, null) },

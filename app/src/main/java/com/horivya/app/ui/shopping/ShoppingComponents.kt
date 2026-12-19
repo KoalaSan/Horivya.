@@ -114,7 +114,7 @@ fun ColorDots(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modif
             val label = stringResource(R.string.shopping_color_option, index + 1)
             Box(
                 Modifier
-                    .size(44.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .clickable { onSelect(index) }
                     .semantics {
@@ -173,6 +173,7 @@ fun ListEditorDialog(
     val canSave = name.text.isNotBlank()
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.extraLarge,
         title = { Text(title) },
         text = {
             Column {
