@@ -8,7 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Build
-import android.provider.Settings
+import android.provider.Settings as AndroidSettings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -407,16 +407,16 @@ private fun PermissionsStep(onContinue: () -> Unit) {
             } else {
                 // Permission granted (or not needed) but notifications are switched off in system settings.
                 openSafely(
-                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                    Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName),
                 )
             }
         },
         onLater = { later = (later + "notifications").distinct() },
         onOpenSettings = {
             openSafely(
-                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName),
             )
         },
     )
@@ -430,7 +430,7 @@ private fun PermissionsStep(onContinue: () -> Unit) {
             denied = false,
             onGrant = {
                 openSafely(
-                    Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")),
+                    Intent(AndroidSettings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")),
                 )
             },
             onLater = { later = (later + "exact").distinct() },
@@ -570,7 +570,7 @@ private fun PermissionCard(
 private fun openAppDetails(context: Context) {
     try {
         context.startActivity(
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+            Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
         )
     } catch (_: ActivityNotFoundException) {
         // Nothing else to try; the user can still finish onboarding.
