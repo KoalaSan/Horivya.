@@ -28,7 +28,9 @@ import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
@@ -74,6 +76,7 @@ import com.horivya.app.data.prefs.SettingsRepository
 import com.horivya.app.data.repo.TaskDraft
 import com.horivya.app.data.repo.TaskRepository
 import com.horivya.app.domain.QuickAddParser
+import com.horivya.app.domain.ScheduleConflict
 import com.horivya.app.ui.common.DatePickerSheet
 import com.horivya.app.ui.common.Formatters
 import com.horivya.app.ui.common.TimePickerDialog
@@ -82,6 +85,7 @@ import com.horivya.app.ui.common.priorityLabel
 import com.horivya.app.ui.common.rememberNotificationPermissionRequest
 import com.horivya.app.ui.common.horivyaViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -124,6 +128,15 @@ class QuickAddViewModel(
 ) : ViewModel() {
     val lists: StateFlow<List<TaskListEntity>> = tasks.observeLists().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val settings: StateFlow<Settings> = settingsRepo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, Settings())
+
+    /** Same-day clashes for a hand-created task (1.0.5), checked before saving. */
+    suspend fun conflicts(draft: TaskDraft): List<ScheduleConflict.Timed> {
+        val date = draft.dueDate ?: return emptyList()
+        if (draft.dueTime == null || draft.dueScope != DueScope.DAY) return emptyList()
+        val sameDay = tasks.observeDueBetween(date, date).first()
+            .mapNotNull { row -> row.task.dueTime?.let { ScheduleConflict.Timed(row.task.id, row.task.title, it, row.task.estimatedMinutes) } }
+        return ScheduleConflict.conflicts(0, draft.dueTime, draft.estimatedMinutes, sameDay)
+    }
 
     fun add(draft: TaskDraft, onAdded: () -> Unit) {
         viewModelScope.launch {
@@ -209,22 +222,11 @@ fun QuickAddContent(defaults: QuickAddDefaults, onClose: () -> Unit, modifier: M
     val scope = rememberCoroutineScope()
     val askNotifications = rememberNotificationPermissionRequest()
 
-    fun submit() {
-        val title = parsed.title.trim()
-        if (title.isEmpty()) return
-        if (effReminder) askNotifications()
+    var conflictList by remember { mutableStateOf<List<ScheduleConflict.Timed>>(emptyList()) }
+    var pendingDraft by remember { mutableStateOf<TaskDraft?>(null) }
+    fun doAdd(draft: TaskDraft) {
         vm.add(
-            TaskDraft(
-                title = title,
-                listId = listId,
-                priority = effPriority,
-                dueDate = effDate,
-                dueTime = effTime.takeIf { effScope == DueScope.DAY },
-                dueScope = effScope,
-                tags = parsed.tags,
-                recurrence = effRepeat,
-                reminderOffsets = if (effReminder) listOf(0) else emptyList(),
-            ),
+            draft,
         ) {
             addedCount++
         }
@@ -235,6 +237,27 @@ fun QuickAddContent(defaults: QuickAddDefaults, onClose: () -> Unit, modifier: M
         reminderOn = null
         // Keep the chosen date and list for the next task; most batches share them.
         scope.launch { runCatching { focus.requestFocus() } }
+    }
+
+    fun submit() {
+        val title = parsed.title.trim()
+        if (title.isEmpty()) return
+        if (effReminder) askNotifications()
+        val draft = TaskDraft(
+            title = title,
+            listId = listId,
+            priority = effPriority,
+            dueDate = effDate,
+            dueTime = effTime.takeIf { effScope == DueScope.DAY },
+            dueScope = effScope,
+            tags = parsed.tags,
+            recurrence = effRepeat,
+            reminderOffsets = if (effReminder) listOf(0) else emptyList(),
+        )
+        scope.launch {
+            val found = vm.conflicts(draft)
+            if (found.isEmpty()) doAdd(draft) else { pendingDraft = draft; conflictList = found }
+        }
     }
 
     Column(modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 12.dp)) {
@@ -427,6 +450,29 @@ fun QuickAddContent(defaults: QuickAddDefaults, onClose: () -> Unit, modifier: M
         }
     }
 
+    if (conflictList.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { conflictList = emptyList(); pendingDraft = null },
+            title = { Text(stringResource(R.string.b105_conflict_title)) },
+            text = {
+                Text(stringResource(
+                    R.string.b105_conflict_message, pendingDraft?.title.orEmpty(),
+                    conflictList.joinToString(", ") { "${it.title} (${Formatters.time(context, it.start)})" },
+                ))
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val draft = pendingDraft; conflictList = emptyList(); pendingDraft = null
+                    if (draft != null) doAdd(draft)
+                }) { Text(stringResource(R.string.b105_conflict_save_anyway)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { conflictList = emptyList(); pendingDraft = null; showTimePicker = true }) {
+                    Text(stringResource(R.string.b105_conflict_change_time))
+                }
+            },
+        )
+    }
     if (showDatePicker) DatePickerSheet(initial = effDate, onPick = { date = it; dateScope = DueScope.DAY; dateCleared = false }, onDismiss = { showDatePicker = false })
     if (showTimePicker) {
         TimePickerDialog(

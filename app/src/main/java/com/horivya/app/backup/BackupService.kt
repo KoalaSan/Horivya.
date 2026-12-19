@@ -113,7 +113,8 @@ class BackupService(private val context: Context, private val container: AppCont
         val file = File(localDir, "horivya-$prefix-$now.json")
         file.writeBytes(bytes)
         val keep = if (kind == LocalBackup.Kind.PRE_IMPORT) 3 else retention.coerceIn(1, 30)
-        localBackups().filter { it.kind == kind }.drop(keep).forEach { File(localDir, it.name).delete() }
+        localBackups().filter { it.kind == kind && !it.name.startsWith(PRE_UPDATE_PREFIX) }
+            .drop(keep).forEach { File(localDir, it.name).delete() }
         container.settings.recordBackup(now, bytes.size.toLong())
         // Automatic and manual copies are mirrored to the user's Drive folder when one is
         // chosen; the pre-import safety copy stays on the phone. A Drive failure never
@@ -147,17 +148,38 @@ class BackupService(private val context: Context, private val container: AppCont
         )
     }
 
+    /**
+     * Safety copy taken automatically before downloading/installing an update
+     * (1.0.5), labelled `pre-update` in its file name and kept with its own
+     * retention (newest [PRE_UPDATE_KEEP]), separate from automatic copies.
+     * Local only: no Drive mirror, so it is fast and cannot fail on the network.
+     * Throws on failure; the update flow warns and lets the user decide.
+     */
+    suspend fun createPreUpdateBackup(): LocalBackup = withContext(Dispatchers.IO) {
+        val (bytes, _) = buildBackup()
+        val now = System.currentTimeMillis()
+        val file = File(localDir, "$PRE_UPDATE_PREFIX$now.json")
+        file.writeBytes(bytes)
+        localBackups().filter { it.name.startsWith(PRE_UPDATE_PREFIX) }
+            .drop(PRE_UPDATE_KEEP).forEach { File(localDir, it.name).delete() }
+        container.settings.recordBackup(now, bytes.size.toLong())
+        LocalBackup(file.name, now, bytes.size.toLong(), LocalBackup.Kind.AUTO)
+    }
+
     /** Local backups, newest first. */
     fun localBackups(): List<LocalBackup> = localDir.listFiles { f -> f.name.endsWith(".json") }
         .orEmpty()
         .mapNotNull { f ->
             val kind = when {
+                // Pre-update copies show as automatic; the file name carries the label.
+                f.name.startsWith(PRE_UPDATE_PREFIX) -> LocalBackup.Kind.AUTO
                 f.name.startsWith("horivya-auto-") -> LocalBackup.Kind.AUTO
                 f.name.startsWith("horivya-manual-") -> LocalBackup.Kind.MANUAL
                 f.name.startsWith("horivya-pre-import-") -> LocalBackup.Kind.PRE_IMPORT
                 else -> return@mapNotNull null
             }
-            val at = f.name.removePrefix("horivya-").substringAfter('-').substringBefore('.').toLongOrNull()
+            val at = f.name.removePrefix(PRE_UPDATE_PREFIX).removePrefix("horivya-")
+                .substringAfter('-').substringBefore('.').toLongOrNull()
                 ?: f.lastModified()
             LocalBackup(f.name, at, f.length(), kind)
         }
@@ -286,6 +308,12 @@ class BackupService(private val context: Context, private val container: AppCont
         /** Far above any real backup; protects against picking a video by mistake. */
         const val MAX_BYTES = 64L * 1024 * 1024
 
+        /** File-name label of the automatic safety copy taken before an update. */
+        const val PRE_UPDATE_PREFIX = "horivya-pre-update-"
+
+        /** How many pre-update copies are kept. */
+        const val PRE_UPDATE_KEEP = 3
+
         /** Some editors start UTF-8 files with U+FEFF; JSON parsers reject it. */
         private val BYTE_ORDER_MARK = Char(0xFEFF).toString()
 
@@ -308,6 +336,7 @@ class BackupService(private val context: Context, private val container: AppCont
             if (s.densityMode != current.densityMode) repo.setDensityMode(s.densityMode)
             if (s.animationsEnabled != current.animationsEnabled) repo.setAnimationsEnabled(s.animationsEnabled)
             if (s.focusCharacter != current.focusCharacter) repo.setFocusCharacter(s.focusCharacter)
+            if (s.privateMode != current.privateMode) repo.setPrivateMode(s.privateMode)
             if (s.userName != current.userName) repo.setUserName(s.userName)
             if (s.defaultReminderMinutes != current.defaultReminderMinutes) repo.setDefaultReminderMinutes(s.defaultReminderMinutes)
             if (s.autoReminder != current.autoReminder) repo.setAutoReminder(s.autoReminder)

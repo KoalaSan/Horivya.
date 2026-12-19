@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.0.5: día flojo, estoy saturado, cuánto me queda, objetivos semanales y personaje -->
+    <string name="day105_easy_chip">Día flojo</string>
+    <string name="day105_easy_subtitle">Quédate solo con 3</string>
+    <string name="day105_easy_prompt">Hoy necesito un día flojo: quédate solo con mis 3 tareas más importantes de hoy (ten en cuenta prioridad, fijadas, vencidas y horas) y propón mover el resto a mañana o más adelante, sin perder nada. No muevas rutinas ni tareas recurrentes sin avisarme antes. Preséntame la propuesta completa para que la confirme antes de aplicar ningún cambio, y deja claro que podré deshacerlo si no me convence.</string>
+    <string name="day105_easy_prompt_with">Hoy necesito un día flojo. Mis candidatas a quedarme son: %1$s. Quédate solo con 3 tareas importantes de hoy y propón mover el resto a mañana o más adelante, sin perder nada. No muevas rutinas ni tareas recurrentes sin avisarme antes. Preséntame la propuesta completa para que la confirme antes de aplicar ningún cambio, y deja claro que podré deshacerlo si no me convence.</string>
+    <string name="day105_overwhelmed_chip">Estoy saturado</string>
+    <string name="day105_overwhelmed_subtitle">Reorganiza con descansos</string>
+    <string name="day105_overwhelmed_prompt">Estoy saturado: reorganiza mi día de hoy con calma. Deja huecos y descansos de verdad entre tareas, mueve a mañana lo que no quepa sin agobiarme y protege lo importante y lo que tenga hora fija. No muevas rutinas ni tareas recurrentes sin avisarme antes. Preséntame la propuesta para confirmarla antes de aplicar nada, dime qué mueves y por qué, y deja claro que podré deshacerlo si no me encaja.</string>
+
+    <string name="day105_left_title">¿Cuánto me queda hoy?</string>
+    <string name="day105_left_clear">Nada pendiente hoy. Día libre de verdad.</string>
+    <string name="day105_left_estimate">%1$s estimados · terminarías sobre las %2$s</string>
+    <string name="day105_left_at_least">Al menos %1$s estimados · como pronto a las %2$s</string>
+    <string name="day105_left_after_midnight">pasada la medianoche</string>
+    <string name="day105_left_no_durations">Ninguna tiene duración estimada: ponles tiempo o pídeselo a la IA y te lo calculo.</string>
+    <string name="day105_left_ask_ai">Que la IA lo ajuste</string>
+    <string name="day105_left_prompt">¿Cuánto me queda hoy de verdad? Mira mis tareas pendientes de hoy, sus duraciones y sus horas, y dime cuánto trabajo me queda y a qué hora terminaría. Si alguna no tiene duración, estímala tú y dímelo.</string>
+    <plurals name="day105_left_tasks">
+        <item quantity="one">%1$d tarea pendiente</item>
+        <item quantity="other">%1$d tareas pendientes</item>
+    </plurals>
+    <plurals name="day105_left_unknown">
+        <item quantity="one">%1$d sin duración estimada: el cálculo es un mínimo</item>
+        <item quantity="other">%1$d sin duración estimada: el cálculo es un mínimo</item>
+    </plurals>
+    <plurals name="day105_left_late">
+        <item quantity="one">%1$d ya va tarde</item>
+        <item quantity="other">%1$d ya van tarde</item>
+    </plurals>
+
+    <string name="pal105_title">%1$s está contigo</string>
+    <string name="pal105_clear">Día despejado. Aprovéchalo o pide a la IA que te lo llene de algo bonito.</string>
+    <string name="pal105_starting">Empezamos cuando quieras: una tarea pequeña y cogemos ritmo.</string>
+    <string name="pal105_on_track">Vas bien. Sigue a tu ritmo, yo te acompaño.</string>
+    <string name="pal105_almost">Casi lo tienes: te queda poquito para cerrar el día.</string>
+    <string name="pal105_done">¡Día cerrado! Todo hecho. Ahora a descansar, que te lo has ganado.</string>
+    <string name="pal105_overloaded">Hoy viene cargado, ¿eh? Sin agobios: un día flojo o reorganizar con descansos te puede sentar bien.</string>
+
+    <string name="goal105_week_title">Tu semana</string>
+    <string name="goal105_week_points">%1$d de %2$d puntos esta semana</string>
+    <string name="goal105_week_day">Día %1$d de 7</string>
+    <string name="goal105_week_note">La barra sigue tu semana en puntos; tus objetivos son tu norte, sin porcentajes inventados.</string>
+    <string name="goal105_week_done">Objetivo de puntos de la semana conseguido. ¡A celebrarlo!</string>
+</resources>

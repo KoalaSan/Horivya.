@@ -98,22 +98,30 @@ object Notifications {
         return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
-    /** Quiet hours: the alert is still visible, but silent and without heads-up. System Do Not Disturb always wins. */
+    /**
+     * Quiet hours and smart focus Do Not Disturb: the alert is still visible, but
+     * silent and without heads-up. System Do Not Disturb always wins. Focus phase
+     * alerts do not pass through here, so the end of a session still sounds.
+     */
     private fun applyQuiet(context: Context, builder: NotificationCompat.Builder): NotificationCompat.Builder =
-        if (NotificationPrefs.isQuietNow(context)) builder.setSilent(true).setPriority(NotificationCompat.PRIORITY_LOW) else builder
+        if (NotificationPrefs.isQuietNow(context) || NotificationPrefs.focusSilent(context)) {
+            builder.setSilent(true).setPriority(NotificationCompat.PRIORITY_LOW)
+        } else builder
 
     fun showTaskReminder(context: Context, task: TaskEntity, alertAgain: Boolean = false) {
         if (!canPost(context)) return
         val id = taskNotificationId(task.id)
         val due = task.dueDate?.let { Formatters.dueLabel(context, it, task.dueTime) }
+        val privateMode = PrivacyMode.isOn(context)
         val unfinished = if (UnfinishedTask.isUnfinished(task)) context.getString(R.string.alerts102_unfinished) else null
-        val text = listOfNotNull(unfinished, due, task.notes.lineSequence().firstOrNull()?.takeIf { it.isNotBlank() }).joinToString(" · ")
+        val notes = PrivacyMask.detail(privateMode, task.notes.lineSequence().firstOrNull())
+        val text = listOfNotNull(unfinished, due, notes).joinToString(" · ")
         val snooze = NotificationPrefs.snoozeMinutes(context)
         val builder = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
             .setSmallIcon(R.drawable.ic_stat_horivya)
-            .setContentTitle(task.title)
+            .setContentTitle(PrivacyMask.title(privateMode, task.title, context.getString(R.string.c105_private_task)))
             .setContentText(text.ifEmpty { context.getString(R.string.notification_reminder_fallback) })
-            .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(unfinished, due, task.notes.takeIf { it.isNotBlank() }).joinToString("\n")))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(unfinished, due, PrivacyMask.detail(privateMode, task.notes)).joinToString("\n")))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setGroup(GROUP_TASKS)
@@ -137,7 +145,10 @@ object Notifications {
         val snooze = NotificationPrefs.snoozeMinutes(context)
         val builder = NotificationCompat.Builder(context, CHANNEL_ROUTINES)
             .setSmallIcon(R.drawable.ic_stat_horivya)
-            .setContentTitle("${routine.emoji} ${routine.name}")
+            .setContentTitle(
+                if (PrivacyMode.isOn(context)) context.getString(R.string.c105_private_routine)
+                else "${routine.emoji} ${routine.name}",
+            )
             .setContentText(context.resources.getQuantityString(R.plurals.routine_steps_count, stepCount, stepCount))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setGroup(GROUP_TASKS)
@@ -152,11 +163,11 @@ object Notifications {
         refreshGroupSummary(context)
     }
 
+    /** Morning summary: at most three real lines, never a truncated task list. */
     fun showAgenda(context: Context, title: String, lines: List<String>) {
         if (!canPost(context)) return
         val style = NotificationCompat.InboxStyle()
-        lines.take(6).forEach { style.addLine(it) }
-        if (lines.size > 6) style.setSummaryText(context.getString(R.string.agenda_more, lines.size - 6))
+        lines.take(3).forEach { style.addLine(it) }
         val builder = NotificationCompat.Builder(context, CHANNEL_AGENDA)
             .setSmallIcon(R.drawable.ic_stat_horivya)
             .setContentTitle(title)

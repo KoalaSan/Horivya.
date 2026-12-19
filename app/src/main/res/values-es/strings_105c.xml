@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.0.5 bloque C: Pomodoro encadenado guiado, No molestar inteligente, resumen
+         al despertar, colores de lista en calendario, copia pre-update, modo privado. -->
+    <string name="c105_guided_break_title">Descanso guiado</string>
+    <string name="c105_guided_break_desc">Respira y estira en pantalla durante los descansos</string>
+    <string name="c105_chain_title">Encadenar la siguiente sesión</string>
+    <string name="c105_chain_desc">Al terminar el descanso, la siguiente sesión de foco empieza sola</string>
+    <string name="c105_chain_on_note">La siguiente sesión de foco empezará automáticamente al terminar este descanso.</string>
+    <string name="c105_chain_off_note">Nada empieza solo: tú eliges al terminar el descanso.</string>
+    <string name="c105_breathe_in">Inspira…</string>
+    <string name="c105_breathe_out">Espira…</string>
+    <string name="c105_breathe_hint">Sigue el círculo: inspira cuando crece, espira cuando se encoge.</string>
+    <string name="c105_stretch_neck">Inclina la cabeza despacio a cada lado, 10 segundos por lado.</string>
+    <string name="c105_stretch_shoulders">Gira los hombros hacia atrás, cinco círculos lentos.</string>
+    <string name="c105_stretch_back">Levántate, estira los brazos hacia arriba y crece.</string>
+    <string name="c105_stretch_eyes">Mira algo lejano durante 20 segundos y parpadea despacio.</string>
+    <string name="c105_stretch_wrists">Estira las muñecas: palmas juntas, dedos hacia abajo, presión suave.</string>
+    <string name="c105_stretch_water">Bebe un sorbo de agua y camina unos pasos.</string>
+    <string name="c105_smart_dnd_title">No molestar inteligente</string>
+    <string name="c105_smart_dnd_desc">Mientras dura una sesión de foco, Horivya silencia sus propios avisos; con acceso del sistema también activa No molestar. Todo se restaura al pausar o terminar.</string>
+    <string name="c105_smart_dnd_no_access">Sin acceso del sistema solo se silencian los avisos de Horivya; otras apps pueden seguir avisándote.</string>
+    <string name="c105_smart_dnd_grant">Permitir acceso a No molestar</string>
+    <string name="c105_smart_dnd_active">No molestar inteligente está activo en esta sesión.</string>
+
+    <string name="c105_morning_title">Tu día en 3 líneas</string>
+    <plurals name="c105_morning_today">
+        <item quantity="one">Hoy tienes %1$d cosa.</item>
+        <item quantity="other">Hoy tienes %1$d cosas.</item>
+    </plurals>
+    <string name="c105_morning_first_at">Lo primero a las %1$s: %2$s</string>
+    <string name="c105_morning_first_no_time">Lo primero: %1$s (sin hora)</string>
+    <string name="c105_morning_empty">Nada para hoy. Disfruta el día despejado.</string>
+    <plurals name="c105_morning_overdue">
+        <item quantity="one">%1$d vencida</item>
+        <item quantity="other">%1$d vencidas</item>
+    </plurals>
+    <plurals name="c105_morning_unfinished">
+        <item quantity="one">%1$d sin terminar</item>
+        <item quantity="other">%1$d sin terminar</item>
+    </plurals>
+    <string name="c105_morning_pending_join">%1$s · %2$s</string>
+
+    <string name="c105_calendar_legend">Listas esta semana</string>
+    <plurals name="c105_calendar_day_count">
+        <item quantity="one">%1$d tarea</item>
+        <item quantity="other">%1$d tareas</item>
+    </plurals>
+    <string name="c105_calendar_no_list">Sin lista</string>
+
+    <string name="c105_preupdate_making">Guardando una copia antes de actualizar…</string>
+    <string name="c105_preupdate_done">Se guardó una copia pre-update dentro de Horivya (puedes restaurarla desde Copias).</string>
+    <string name="c105_preupdate_failed">No se pudo guardar la copia previa, así que actualizar ahora te dejaría sin copia de seguridad. Puedes reintentarlo o seguir sin ella si tú lo decides.</string>
+    <string name="c105_preupdate_continue">Seguir sin copia</string>
+    <string name="c105_preupdate_retry">Reintentar copia</string>
+
+    <string name="c105_private_title">Modo privado</string>
+    <string name="c105_private_desc">Los widgets y las notificaciones muestran texto genérico en vez de tus títulos. Dentro de la app todo sigue igual.</string>
+    <string name="c105_private_kw">privado privacidad ocultar títulos widgets notificaciones private privacy</string>
+    <string name="c105_private_task">Una tarea</string>
+    <string name="c105_private_routine">Una rutina</string>
+    <string name="c105_private_list">Una lista</string>
+    <string name="c105_private_item">Un artículo</string>
+    <string name="c105_private_step">Un paso</string>
+</resources>

@@ -35,6 +35,10 @@ object FocusNotification {
             },
         )
         val text = when {
+            // Private mode: the ongoing notification never carries the task title.
+            state.phase == FocusPhase.WORK && state.taskTitle.isNotEmpty() &&
+                com.horivya.app.reminders.PrivacyMode.isOn(context) ->
+                context.getString(R.string.c105_private_task)
             state.phase == FocusPhase.WORK && state.taskTitle.isNotEmpty() -> state.taskTitle
             state.phase == FocusPhase.SHORT_BREAK -> context.getString(R.string.f101_phase_short_break)
             state.phase == FocusPhase.LONG_BREAK -> context.getString(R.string.f101_phase_long_break)

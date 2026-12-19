@@ -66,12 +66,23 @@ class UpdatePromptsViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     fun checkAutomaticallyIfDue() = c.updates.checkAutomaticallyIfDue()
+
+    /** Automatic safety copy before an update; failure is reported, never hidden. */
+    suspend fun createPreUpdateBackup(context: android.content.Context): Result<String> = try {
+        val created = com.horivya.app.backup.BackupService(context.applicationContext, c)
+            .createPreUpdateBackup()
+        Result.success(created.name)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
     fun later() = c.updates.dismiss()
     fun skip(info: ReleaseInfo) = c.updates.skip(info)
 }
 
 /** Where the download/install flow stands; each state has its own explanation and next action in the dialog. */
-private enum class UpdatePhase { READY, NEEDS_INSTALL_PERMISSION, DOWNLOAD_FAILED, INSTALLER_UNAVAILABLE }
+private enum class UpdatePhase { READY, NEEDS_INSTALL_PERMISSION, DOWNLOAD_FAILED, INSTALLER_UNAVAILABLE, BACKUP_FAILED }
 
 /**
  * Hosted once by the root UI: asks the one-time update question on release builds, runs the automatic check on open
@@ -92,6 +103,10 @@ fun UpdatePrompts() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var downloading by rememberSaveable { mutableStateOf(false) }
+    // Pre-update backup state for this release: done once, or explicitly waived after a failure.
+    var backingUp by rememberSaveable { mutableStateOf(false) }
+    var backupDoneFor by rememberSaveable { mutableStateOf(0) }
+    var backupWaivedFor by rememberSaveable { mutableStateOf(0) }
     var phaseName by rememberSaveable { mutableStateOf(UpdatePhase.READY.name) }
     val phase = UpdatePhase.valueOf(phaseName)
     // Set while the user is on the system "install unknown apps" screen, so returning can retry automatically.
@@ -122,7 +137,25 @@ fun UpdatePrompts() {
     }
 
     fun installOrDownload(info: ReleaseInfo) {
-        if (downloading) return
+        if (downloading || backingUp) return
+        // 1.0.5: a labelled pre-update backup first. If it fails the dialog warns
+        // and only an explicit "continue without backup" tap proceeds.
+        if (backupDoneFor != info.versionCode && backupWaivedFor != info.versionCode) {
+            backingUp = true
+            scope.launch {
+                vm.createPreUpdateBackup(context)
+                    .onSuccess {
+                        backupDoneFor = info.versionCode
+                        backingUp = false
+                        installOrDownload(info)
+                    }
+                    .onFailure {
+                        backingUp = false
+                        phaseName = UpdatePhase.BACKUP_FAILED.name
+                    }
+            }
+            return
+        }
         val cached = UpdateInstaller.cachedApk(context, info.versionCode)
         if (cached != null) {
             if (UpdateInstaller.canInstallPackages(context)) {
@@ -182,14 +215,25 @@ fun UpdatePrompts() {
             UpdateAvailableDialog(
                 release = release,
                 downloading = downloading,
+                backingUp = backingUp,
+                backupDone = backupDoneFor == release.versionCode,
                 phase = phase,
                 readyToInstall = readyToInstall,
                 onConfirm = {
-                    if (phase == UpdatePhase.NEEDS_INSTALL_PERMISSION) {
-                        openInstallPermissionSettings()
-                    } else {
-                        installOrDownload(release)
+                    when (phase) {
+                        UpdatePhase.NEEDS_INSTALL_PERMISSION -> openInstallPermissionSettings()
+                        // Retry the backup first; waiving it is the separate explicit button.
+                        UpdatePhase.BACKUP_FAILED -> {
+                            phaseName = UpdatePhase.READY.name
+                            installOrDownload(release)
+                        }
+                        else -> installOrDownload(release)
                     }
+                },
+                onContinueWithoutBackup = {
+                    backupWaivedFor = release.versionCode
+                    phaseName = UpdatePhase.READY.name
+                    installOrDownload(release)
                 },
                 onLater = vm::later,
                 onSkip = { vm.skip(release) },
@@ -275,9 +319,12 @@ private fun ReleaseNotes(notes: String, versionName: String) {
 private fun UpdateAvailableDialog(
     release: ReleaseInfo,
     downloading: Boolean,
+    backingUp: Boolean,
+    backupDone: Boolean,
     phase: UpdatePhase,
     readyToInstall: Boolean,
     onConfirm: () -> Unit,
+    onContinueWithoutBackup: () -> Unit,
     onLater: () -> Unit,
     onSkip: () -> Unit,
 ) {
@@ -305,15 +352,16 @@ private fun UpdateAvailableDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                val problem = when (phase) {
-                    UpdatePhase.READY -> if (readyToInstall) {
-                        R.string.update_ready_to_install to false
-                    } else {
-                        null
-                    }
-                    UpdatePhase.NEEDS_INSTALL_PERMISSION -> R.string.update_install_permission_text to false
-                    UpdatePhase.DOWNLOAD_FAILED -> R.string.update_download_error to true
-                    UpdatePhase.INSTALLER_UNAVAILABLE -> R.string.update_installer_error to true
+                val problem = when {
+                    backingUp -> R.string.c105_preupdate_making to false
+                    phase == UpdatePhase.BACKUP_FAILED -> R.string.c105_preupdate_failed to true
+                    phase == UpdatePhase.NEEDS_INSTALL_PERMISSION ->
+                        R.string.update_install_permission_text to false
+                    phase == UpdatePhase.DOWNLOAD_FAILED -> R.string.update_download_error to true
+                    phase == UpdatePhase.INSTALLER_UNAVAILABLE -> R.string.update_installer_error to true
+                    backupDone -> R.string.c105_preupdate_done to false
+                    readyToInstall -> R.string.update_ready_to_install to false
+                    else -> null
                 }
                 if (problem != null) {
                     Spacer(Modifier.height(12.dp))
@@ -342,11 +390,16 @@ private fun UpdateAvailableDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onConfirm, enabled = !downloading) {
-                if (downloading) {
+            Button(onClick = onConfirm, enabled = !downloading && !backingUp) {
+                if (downloading || backingUp) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.update_downloading))
+                    Text(
+                        stringResource(
+                            if (backingUp) R.string.c105_preupdate_making
+                            else R.string.update_downloading,
+                        ),
+                    )
                 } else {
                     Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
@@ -354,6 +407,7 @@ private fun UpdateAvailableDialog(
                         stringResource(
                             when (phase) {
                                 UpdatePhase.NEEDS_INSTALL_PERMISSION -> R.string.update_install_permission_button
+                                UpdatePhase.BACKUP_FAILED -> R.string.c105_preupdate_retry
                                 UpdatePhase.DOWNLOAD_FAILED -> R.string.update_retry_download
                                 UpdatePhase.INSTALLER_UNAVAILABLE -> R.string.update_retry_install
                                 UpdatePhase.READY -> if (readyToInstall) {
@@ -369,8 +423,14 @@ private fun UpdateAvailableDialog(
         },
         dismissButton = {
             Row {
-                TextButton(onClick = onSkip, enabled = !downloading) { Text(stringResource(R.string.update_skip)) }
-                TextButton(onClick = onLater, enabled = !downloading) { Text(stringResource(R.string.update_later)) }
+                if (phase == UpdatePhase.BACKUP_FAILED) {
+                    TextButton(onClick = onContinueWithoutBackup, enabled = !backingUp) {
+                        Text(stringResource(R.string.c105_preupdate_continue))
+                    }
+                } else {
+                    TextButton(onClick = onSkip, enabled = !downloading && !backingUp) { Text(stringResource(R.string.update_skip)) }
+                    TextButton(onClick = onLater, enabled = !downloading && !backingUp) { Text(stringResource(R.string.update_later)) }
+                }
             }
         },
     )

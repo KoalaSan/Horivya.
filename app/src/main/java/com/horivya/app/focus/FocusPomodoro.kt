@@ -97,3 +97,34 @@ object FocusStatsMath {
         return FocusStats(today = period(todayStartMs), week = period(weekStartMs), total = period(Long.MIN_VALUE))
     }
 }
+
+/** One gentle stretch suggestion shown during a guided break. */
+enum class GuidedStretch { NECK, SHOULDERS, BACK, EYES, WRISTS, WATER }
+
+/**
+ * Guided break (1.0.5): a slow breathing rhythm plus a rotating stretch suggestion,
+ * derived purely from elapsed break time so it survives leaving/returning to the
+ * screen and needs no timer of its own. Breathing is 4 s in / 4 s out; the stretch
+ * changes every [STRETCH_SECONDS] and cycles through all suggestions.
+ */
+object GuidedBreak {
+    const val BREATH_HALF_SECONDS = 4L
+    const val STRETCH_SECONDS = 30L
+
+    /** True while the circle should grow (breathe in), false while it shrinks. */
+    fun breathingIn(elapsedSeconds: Long): Boolean =
+        (elapsedSeconds.coerceAtLeast(0) / BREATH_HALF_SECONDS) % 2L == 0L
+
+    /** 0..1 progress inside the current half-breath, for the circle's scale. */
+    fun breathProgress(elapsedSeconds: Long, elapsedMillisInSecond: Long = 0L): Float {
+        val within = (elapsedSeconds.coerceAtLeast(0) % BREATH_HALF_SECONDS) * 1_000L +
+            elapsedMillisInSecond.coerceIn(0L, 999L)
+        return (within.toFloat() / (BREATH_HALF_SECONDS * 1_000L)).coerceIn(0f, 1f)
+    }
+
+    fun stretchAt(elapsedSeconds: Long): GuidedStretch {
+        val steps = GuidedStretch.entries
+        val index = (elapsedSeconds.coerceAtLeast(0) / STRETCH_SECONDS) % steps.size
+        return steps[index.toInt()]
+    }
+}

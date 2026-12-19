@@ -39,6 +39,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.AccessAlarm
+import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.AddToHomeScreen
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.AlarmAdd
@@ -89,6 +90,7 @@ import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.AlertDialog
@@ -224,6 +226,8 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     fun setNotificationSnoozeMinutes(value: Int) = write { setNotificationSnoozeMinutes(value) }
     fun setNotificationRepeatMinutes(value: Int) = write { setNotificationRepeatMinutes(value) }
     fun setQuietHoursEnabled(value: Boolean) = write { setQuietHoursEnabled(value) }
+    /** Private mode: generic titles outside the app; widgets redraw at once. */
+    fun setPrivateMode(value: Boolean) = write { setPrivateMode(value); c.widgets.refreshAll() }
     fun setQuietStartMinutes(value: Int) = write { setQuietStartMinutes(value) }
     fun setQuietEndMinutes(value: Int) = write { setQuietEndMinutes(value) }
     fun setEveningSummaryEnabled(value: Boolean) = write {
@@ -456,6 +460,7 @@ fun SettingsScreen(nav: AppNavigator) {
         reg("alert_evening_time", secAlerts, stringResource(R.string.alerts102_evening_time))
         reg("alert_diagnostic", secAlerts, stringResource(R.string.alerts102_diagnostic_title), stringResource(R.string.alerts102_test_button))
         reg("alert_channels", secAlerts, stringResource(R.string.alerts102_channel_settings), stringResource(R.string.alerts102_channel_settings_summary))
+        reg("private_mode", secAlerts, stringResource(R.string.c105_private_title), stringResource(R.string.c105_private_desc), stringResource(R.string.c105_private_kw))
         reg("week_start", secTasks, stringResource(R.string.settings_week_start))
         reg("day_start", secTasks, stringResource(R.string.settings_day_start))
         reg("show_completed", secTasks, stringResource(R.string.settings_show_completed_today), stringResource(R.string.settings_show_completed_today_summary))
@@ -482,6 +487,7 @@ fun SettingsScreen(nav: AppNavigator) {
         reg("update_releases", secUpdates, stringResource(R.string.update_open_releases))
         reg("about", secAbout, stringResource(R.string.about_name), stringResource(R.string.about_title))
         reg("report", secAbout, stringResource(R.string.rep104_title), stringResource(R.string.rep104_summary), stringResource(R.string.rep104_kw))
+        reg("support", secAbout, stringResource(R.string.sup105_title), stringResource(R.string.sup105_summary), stringResource(R.string.sup105_kw))
         reg("perm_notifications", secPermissions, stringResource(R.string.perm101_notifications_title), stringResource(R.string.perm101_notifications_desc))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             reg("perm_exact", secPermissions, stringResource(R.string.perm101_exact_title), stringResource(R.string.perm101_exact_desc))
@@ -874,7 +880,7 @@ fun SettingsScreen(nav: AppNavigator) {
             }
 
             // ---- Reminders & notifications ---------------------------------------------------------------------------
-            if (sectionShow("notifications", "exact_alarms", "battery", "default_reminder", "auto_reminder", "agenda", "agenda_time", "alert_snooze", "alert_repeat", "alert_quiet", "alert_quiet_start", "alert_quiet_end", "alert_evening", "alert_evening_time", "alert_diagnostic", "alert_channels")) item {
+            if (sectionShow("notifications", "exact_alarms", "battery", "default_reminder", "auto_reminder", "agenda", "agenda_time", "alert_snooze", "alert_repeat", "alert_quiet", "alert_quiet_start", "alert_quiet_end", "alert_evening", "alert_evening_time", "alert_diagnostic", "alert_channels", "private_mode")) item {
                 SettingsGroup(
                     stringResource(R.string.settings_section_reminders), icon = Icons.Outlined.NotificationsActive,
                     subtitle = stringResource(R.string.set104_sub_reminders), collapsible = true,
@@ -1025,6 +1031,15 @@ fun SettingsScreen(nav: AppNavigator) {
                             enabled = s.quietHoursEnabled,
                             onClick = { dialog = SettingsDialog.QUIET_END },
                             trailing = { Chevron() },
+                        )
+                    }
+                    if (show("private_mode")) {
+                        SettingsSwitch(
+                            title = stringResource(R.string.c105_private_title),
+                            summary = stringResource(R.string.c105_private_desc),
+                            icon = Icons.Outlined.VisibilityOff,
+                            checked = s.privateMode,
+                            onCheckedChange = vm::setPrivateMode,
                         )
                     }
                     if (show("alert_evening")) {
@@ -1494,7 +1509,7 @@ fun SettingsScreen(nav: AppNavigator) {
             }
 
             // ---- About -----------------------------------------------------------------------------------------------
-            if (sectionShow("about", "report")) item {
+            if (sectionShow("about", "report", "support")) item {
                 SettingsGroup(
                     stringResource(R.string.about_title), icon = Icons.Outlined.Info,
                     subtitle = stringResource(R.string.set104_sub_about), collapsible = true,
@@ -1510,6 +1525,15 @@ fun SettingsScreen(nav: AppNavigator) {
                         stringResource(R.string.rep104_title),
                         stringResource(if (crashPending) R.string.rep104_summary_crash else R.string.rep104_summary),
                     ) { showReport = true }
+                    if (show("support")) NavRow(
+                        Icons.Outlined.Favorite,
+                        stringResource(R.string.sup105_title),
+                        stringResource(R.string.sup105_summary),
+                    ) {
+                        if (!com.horivya.app.support.HorivyaSupport.open(context)) {
+                            scope.showMessage(snackbar, resources.getString(R.string.sup105_soon))
+                        }
+                    }
                 }
                 Spacer(Modifier.height(28.dp))
             } else {

@@ -6,6 +6,8 @@ import com.horivya.app.AppContainer
 import com.horivya.app.HorivyaApp
 import com.horivya.app.data.db.WidgetConfigEntity
 import com.horivya.app.data.db.WidgetKind
+import com.horivya.app.R
+import com.horivya.app.reminders.PrivacyMode
 import com.horivya.app.ui.settings.InsightsMath
 import kotlinx.coroutines.flow.first
 import java.time.Instant
@@ -28,7 +30,10 @@ internal object WidgetData {
         val rows = tasks.observeDueOnOrBefore(today).first()
         val midnight = LogicalDay.startMillis(today)
         val completed = tasks.observeCompletedSince(midnight).first().size
-        return WidgetModels.today(rows, completed, today)
+        val model = WidgetModels.today(rows, completed, today)
+        return if (PrivacyMode.isOn(context)) {
+            WidgetPrivacy.today(model, context.getString(R.string.c105_private_task))
+        } else model
     }
 
     suspend fun agenda(context: Context, today: LocalDate = LogicalDay.today()): AgendaModel {
@@ -36,7 +41,10 @@ internal object WidgetData {
         val last = today.plusDays((WidgetModels.AGENDA_DAYS - 1).toLong())
         val rows = tasks.observeDueBetween(today, last).first()
         val overdue = tasks.observeOverdueCount(today).first()
-        return WidgetModels.agenda(rows, overdue, today)
+        val model = WidgetModels.agenda(rows, overdue, today)
+        return if (PrivacyMode.isOn(context)) {
+            WidgetPrivacy.agenda(model, context.getString(R.string.c105_private_task))
+        } else model
     }
 
     suspend fun quickAdd(context: Context, appWidgetId: Int): QuickAddModel {
@@ -44,7 +52,10 @@ internal object WidgetData {
         val due = QuickAddDue.fromKey(config?.option)
         // A deleted list falls back to the Inbox, so the sheet never receives a list id that no longer exists.
         val list = config?.targetId?.let { container(context).tasks.getList(it) }
-        return QuickAddModel(listId = list?.id, listName = list?.name, due = due)
+        val model = QuickAddModel(listId = list?.id, listName = list?.name, due = due)
+        return if (PrivacyMode.isOn(context)) {
+            WidgetPrivacy.quickAdd(model, context.getString(R.string.c105_private_list))
+        } else model
     }
 
     suspend fun shopping(context: Context, appWidgetId: Int): ShoppingModel {
@@ -55,13 +66,20 @@ internal object WidgetData {
         val target = WidgetModels.resolveTarget(configured, lists.map { it.id })
         val list = lists.firstOrNull { it.id == target.id } ?: return ShoppingModel.NoLists
         val items = dao.getUncheckedItems(list.id, WidgetModels.SHOPPING_LIMIT).map(WidgetModels::shoppingItem)
-        return ShoppingModel.Showing(
+        val model = ShoppingModel.Showing(
             listId = list.id,
             listName = list.name,
             remaining = dao.remainingCount(list.id),
             items = items,
             configuredMissing = target.configuredMissing,
         )
+        return if (PrivacyMode.isOn(context)) {
+            WidgetPrivacy.shopping(
+                model,
+                context.getString(R.string.c105_private_list),
+                context.getString(R.string.c105_private_item),
+            )
+        } else model
     }
 
     /**
@@ -97,6 +115,13 @@ internal object WidgetData {
         val target = WidgetModels.resolveTarget(configured, all.map { it.id })
         val routine = all.firstOrNull { it.id == target.id } ?: return RoutineModel.NoRoutines
         val steps = routines.getStepsWithChecks(routine.id, today)
-        return WidgetModels.routine(routine, steps, today, target.configuredMissing, routines.streakNow(routine, today).current)
+        val model = WidgetModels.routine(routine, steps, today, target.configuredMissing, routines.streakNow(routine, today).current)
+        return if (PrivacyMode.isOn(context)) {
+            WidgetPrivacy.routine(
+                model,
+                context.getString(R.string.c105_private_routine),
+                context.getString(R.string.c105_private_step),
+            )
+        } else model
     }
 }

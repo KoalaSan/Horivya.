@@ -25,13 +25,36 @@ object NotificationPrefs {
         )
     }
 
-    fun save(context: Context, snooze: Int? = null, repeat: Int? = null, quietEnabled: Boolean? = null, quietStart: Int? = null, quietEnd: Int? = null) {
+    /** Private mode mirror: generic titles in widgets/notifications (see Privacy.kt). */
+    fun privateMode(context: Context): Boolean = prefs(context).getBoolean("private_mode", false)
+
+    /**
+     * Smart Do Not Disturb mirror: while a focus work session runs, Horivya's own
+     * alerts are posted silently (see FocusInterruptionController). Cleared on
+     * pause/finish/break, so it can never outlive the session that set it.
+     */
+    fun focusSilent(context: Context): Boolean = prefs(context).getBoolean("focus_silent", false)
+
+    fun setFocusSilent(context: Context, value: Boolean) {
+        prefs(context).edit { putBoolean("focus_silent", value) }
+    }
+
+    fun save(
+        context: Context,
+        snooze: Int? = null,
+        repeat: Int? = null,
+        quietEnabled: Boolean? = null,
+        quietStart: Int? = null,
+        quietEnd: Int? = null,
+        privateMode: Boolean? = null,
+    ) {
         prefs(context).edit {
             snooze?.let { putInt("snooze", NotificationPolicy.cleanSnooze(it)) }
             repeat?.let { putInt("repeat", NotificationPolicy.cleanRepeat(it)) }
             quietEnabled?.let { putBoolean("quiet_enabled", it) }
             quietStart?.let { putInt("quiet_start", it.coerceIn(0, 1439)) }
             quietEnd?.let { putInt("quiet_end", it.coerceIn(0, 1439)) }
+            privateMode?.let { putBoolean("private_mode", it) }
         }
     }
 

@@ -105,6 +105,8 @@ import com.horivya.app.data.db.FocusSessionEntity
 import com.horivya.app.data.prefs.FocusCharacter
 import com.horivya.app.domain.LogicalDay
 import com.horivya.app.focus.FocusInterruptionController
+import com.horivya.app.focus.GuidedBreak
+import com.horivya.app.focus.GuidedStretch
 import com.horivya.app.focus.FocusOptions
 import com.horivya.app.focus.FocusPhase
 import com.horivya.app.focus.FocusPrefs
@@ -507,6 +509,29 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
                     onStop = vm::stop,
                     onStartPending = vm::startPending,
                 )
+            }
+            if (phase != FocusPhase.WORK && (focus.isActive || focus.hasPending)) {
+                item {
+                    GuidedBreakCard(
+                        prefs = prefs,
+                        remainingMs = remainingMs,
+                        plannedMinutes = focus.plannedMinutes,
+                        running = focus.isRunning,
+                        animationsEnabled = animationsEnabled,
+                        onChange = vm::updatePrefs,
+                    )
+                }
+            }
+            if (focus.isRunning && phase == FocusPhase.WORK && prefs.smartDnd) {
+                item {
+                    Text(
+                        stringResource(R.string.c105_smart_dnd_active),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
             }
             if (focus.isPaused && focus.taskId != null && focus.phase == FocusPhase.WORK) {
                 item {
@@ -1068,6 +1093,121 @@ private fun Controls(
     }
 }
 
+/**
+ * Guided break: a breathing circle (4 s in / 4 s out) and a rotating stretch
+ * suggestion, plus the chain toggle for the next session. Purely derived from the
+ * break timer, so leaving and returning keeps the rhythm. With animations off the
+ * circle stays still and only the words guide.
+ */
+@Composable
+private fun GuidedBreakCard(
+    prefs: FocusPrefs,
+    remainingMs: Long,
+    plannedMinutes: Int,
+    running: Boolean,
+    animationsEnabled: Boolean,
+    onChange: (FocusPrefs) -> Unit,
+) {
+    var tickMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(running, animationsEnabled) {
+        while (running && animationsEnabled) {
+            tickMs = System.currentTimeMillis()
+            delay(100)
+        }
+    }
+    val elapsedMs = (plannedMinutes * 60_000L - remainingMs).coerceAtLeast(0)
+    val liveElapsedMs = if (running && animationsEnabled) {
+        // remainingMs ticks once a second; interpolate with the local clock for a smooth circle.
+        elapsedMs + (tickMs % 1_000L)
+    } else elapsedMs
+    val elapsedSeconds = liveElapsedMs / 1_000L
+    val breathingIn = GuidedBreak.breathingIn(elapsedSeconds)
+    val progress = GuidedBreak.breathProgress(elapsedSeconds, liveElapsedMs % 1_000L)
+    val scale = if (!animationsEnabled) 0.8f
+    else if (breathingIn) 0.55f + 0.45f * progress else 1f - 0.45f * progress
+    val stretch = GuidedBreak.stretchAt(elapsedSeconds)
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            Modifier.padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                stringResource(R.string.c105_guided_break_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+            )
+            if (prefs.guidedBreak) {
+                Box(
+                    Modifier.size(150.dp).padding(top = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        Modifier.size((150 * scale).dp).background(
+                            MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f),
+                            CircleShape,
+                        ),
+                    )
+                    Box(
+                        Modifier.size((96 * scale).dp).background(
+                            MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f),
+                            CircleShape,
+                        ),
+                    )
+                    Text(
+                        stringResource(if (breathingIn) R.string.c105_breathe_in else R.string.c105_breathe_out),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+                Text(
+                    stringResource(R.string.c105_breathe_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                Text(
+                    stringResource(
+                        when (stretch) {
+                            GuidedStretch.NECK -> R.string.c105_stretch_neck
+                            GuidedStretch.SHOULDERS -> R.string.c105_stretch_shoulders
+                            GuidedStretch.BACK -> R.string.c105_stretch_back
+                            GuidedStretch.EYES -> R.string.c105_stretch_eyes
+                            GuidedStretch.WRISTS -> R.string.c105_stretch_wrists
+                            GuidedStretch.WATER -> R.string.c105_stretch_water
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 12.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            Text(
+                stringResource(
+                    if (prefs.autoAdvance) R.string.c105_chain_on_note else R.string.c105_chain_off_note,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 14.dp),
+            )
+            SwitchRow(
+                label = stringResource(R.string.c105_chain_title),
+                description = null,
+                checked = prefs.autoAdvance,
+            ) { onChange(prefs.copy(autoAdvance = it)) }
+        }
+    }
+}
+
 @Composable
 private fun StatsCard(overview: FocusOverview) {
     val stats = overview.stats
@@ -1242,10 +1382,36 @@ private fun ConfigCard(prefs: FocusPrefs, expanded: Boolean, onToggle: () -> Uni
                 range = 1..12,
             ) { onChange(prefs.copy(cyclesBeforeLongBreak = it)) }
             SwitchRow(
-                label = stringResource(R.string.f101_auto_advance),
-                description = stringResource(R.string.f101_auto_advance_desc),
+                label = stringResource(R.string.c105_chain_title),
+                description = stringResource(R.string.c105_chain_desc),
                 checked = prefs.autoAdvance,
             ) { onChange(prefs.copy(autoAdvance = it)) }
+            SwitchRow(
+                label = stringResource(R.string.c105_guided_break_title),
+                description = stringResource(R.string.c105_guided_break_desc),
+                checked = prefs.guidedBreak,
+            ) { onChange(prefs.copy(guidedBreak = it)) }
+            SwitchRow(
+                label = stringResource(R.string.c105_smart_dnd_title),
+                description = stringResource(R.string.c105_smart_dnd_desc),
+                checked = prefs.smartDnd,
+            ) { onChange(prefs.copy(smartDnd = it)) }
+            if (prefs.smartDnd) {
+                val context = LocalContext.current
+                val interruption = remember(context) { FocusInterruptionController(context) }
+                if (!interruption.canUseDoNotDisturb()) {
+                    Text(
+                        stringResource(R.string.c105_smart_dnd_no_access),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 4.dp),
+                    )
+                    TextButton(
+                        onClick = interruption::openDoNotDisturbSettings,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text(stringResource(R.string.c105_smart_dnd_grant)) }
+                }
+            }
             SwitchRow(stringResource(R.string.f101_alert_sound), null, prefs.alertSound) {
                 onChange(prefs.copy(alertSound = it))
             }

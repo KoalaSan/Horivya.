@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.0.5 block C: guided chained Pomodoro, smart Do Not Disturb, morning summary,
+         calendar list colours, pre-update backup, private mode. -->
+    <string name="c105_guided_break_title">Guided break</string>
+    <string name="c105_guided_break_desc">Breathe and stretch on screen during breaks</string>
+    <string name="c105_chain_title">Chain the next session</string>
+    <string name="c105_chain_desc">When the break ends, the next focus session starts on its own</string>
+    <string name="c105_chain_on_note">The next focus session will start automatically when this break ends.</string>
+    <string name="c105_chain_off_note">Nothing starts on its own: you will choose when the break ends.</string>
+    <string name="c105_breathe_in">Breathe in…</string>
+    <string name="c105_breathe_out">Breathe out…</string>
+    <string name="c105_breathe_hint">Follow the circle: in as it grows, out as it shrinks.</string>
+    <string name="c105_stretch_neck">Slowly tilt your head to each side, 10 seconds a side.</string>
+    <string name="c105_stretch_shoulders">Roll your shoulders backwards, five slow circles.</string>
+    <string name="c105_stretch_back">Stand up, reach your arms overhead and stretch tall.</string>
+    <string name="c105_stretch_eyes">Look at something far away for 20 seconds and blink slowly.</string>
+    <string name="c105_stretch_wrists">Stretch your wrists: palms together, fingers down, gentle press.</string>
+    <string name="c105_stretch_water">Take a sip of water and walk a few steps.</string>
+    <string name="c105_smart_dnd_title">Smart Do Not Disturb</string>
+    <string name="c105_smart_dnd_desc">While a focus session runs, Horivya silences its own alerts; with system access it also turns on Do Not Disturb. It restores everything when you pause or finish.</string>
+    <string name="c105_smart_dnd_no_access">Without system access only Horivya\'s own alerts are silenced; other apps can still notify you.</string>
+    <string name="c105_smart_dnd_grant">Allow Do Not Disturb access</string>
+    <string name="c105_smart_dnd_active">Smart Do Not Disturb is on for this session.</string>
+
+    <string name="c105_morning_title">Your day in 3 lines</string>
+    <plurals name="c105_morning_today">
+        <item quantity="one">Today you have %1$d thing.</item>
+        <item quantity="other">Today you have %1$d things.</item>
+    </plurals>
+    <string name="c105_morning_first_at">First at %1$s: %2$s</string>
+    <string name="c105_morning_first_no_time">First up: %1$s (no time set)</string>
+    <string name="c105_morning_empty">Nothing due today. Enjoy the clear day.</string>
+    <plurals name="c105_morning_overdue">
+        <item quantity="one">%1$d overdue</item>
+        <item quantity="other">%1$d overdue</item>
+    </plurals>
+    <plurals name="c105_morning_unfinished">
+        <item quantity="one">%1$d unfinished</item>
+        <item quantity="other">%1$d unfinished</item>
+    </plurals>
+    <string name="c105_morning_pending_join">%1$s · %2$s</string>
+
+    <string name="c105_calendar_legend">Lists this week</string>
+    <plurals name="c105_calendar_day_count">
+        <item quantity="one">%1$d task</item>
+        <item quantity="other">%1$d tasks</item>
+    </plurals>
+    <string name="c105_calendar_no_list">No list</string>
+
+    <string name="c105_preupdate_making">Saving a backup before updating…</string>
+    <string name="c105_preupdate_done">A pre-update backup was saved inside Horivya (you can restore it from Backups).</string>
+    <string name="c105_preupdate_failed">The pre-update backup could not be saved, so updating now would leave no safety copy. You can retry, or continue without it if you choose.</string>
+    <string name="c105_preupdate_continue">Continue without backup</string>
+    <string name="c105_preupdate_retry">Retry backup</string>
+
+    <string name="c105_private_title">Private mode</string>
+    <string name="c105_private_desc">Widgets and notifications show generic text instead of your titles. Inside the app everything stays as usual.</string>
+    <string name="c105_private_kw">private privacy hide titles widgets notifications privado privacidad ocultar</string>
+    <string name="c105_private_task">A task</string>
+    <string name="c105_private_routine">A routine</string>
+    <string name="c105_private_list">A list</string>
+    <string name="c105_private_item">An item</string>
+    <string name="c105_private_step">A step</string>
+</resources>

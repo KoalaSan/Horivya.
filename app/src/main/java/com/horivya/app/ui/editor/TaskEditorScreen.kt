@@ -39,6 +39,7 @@ import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Repeat
@@ -46,6 +47,9 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Unarchive
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -89,7 +93,10 @@ import com.horivya.app.HorivyaApp
 import com.horivya.app.data.db.DueScope
 import com.horivya.app.data.db.OccurrenceAction
 import com.horivya.app.domain.PlanPeriods
+import com.horivya.app.domain.ScheduleConflict
+import com.horivya.app.ui.ai.VoiceInputOverlay
 import com.horivya.app.ui.common.DatePickerSheet
+import com.horivya.app.ui.common.savedAppLanguage
 import com.horivya.app.ui.common.Formatters
 import com.horivya.app.ui.common.LocalSnackbarHost
 import com.horivya.app.ui.common.TaskCheckbox
@@ -102,6 +109,7 @@ import com.horivya.app.ui.common.showUndo
 import com.horivya.app.ui.common.horivyaViewModel
 import com.horivya.app.ui.navigation.AppNavigator
 import com.horivya.app.ui.settings.TextFieldDialog
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -129,9 +137,16 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
     val scope = rememberCoroutineScope()
     val undoLabel = stringResource(R.string.action_undo)
 
+    var conflictList by remember { mutableStateOf<List<ScheduleConflict.Timed>>(emptyList()) }
+    var conflictWarnedFor by remember { mutableStateOf<String?>(null) }
+    fun leaveNow() { vm.save(); nav.back() }
     fun leave() {
-        vm.save()
-        nav.back()
+        val signature = "${draft.dueDate}|${draft.dueTime}|${draft.estimatedMinutes}"
+        if (signature == conflictWarnedFor) { leaveNow(); return }
+        scope.launch {
+            val found = vm.conflicts()
+            if (found.isEmpty()) leaveNow() else { conflictList = found; conflictWarnedFor = signature }
+        }
     }
     BackHandler { leave() }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.save() }
@@ -271,10 +286,40 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 1,
                 )
+                var voiceOpen by remember { mutableStateOf(false) }
+                val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                    if (granted) voiceOpen = true
+                }
+                TextButton(onClick = {
+                    if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) ==
+                        android.content.pm.PackageManager.PERMISSION_GRANTED
+                    ) voiceOpen = true else micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                }) {
+                    Icon(Icons.Outlined.Mic, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.b105_voice_note))
+                }
+                VoiceInputOverlay(
+                    visible = voiceOpen,
+                    autoSend = false,
+                    timeoutSeconds = settings.aiVoiceTimeoutSeconds,
+                    preferOffline = settings.aiVoiceOfflinePreferred,
+                    languageTag = savedAppLanguage(context),
+                    onDismiss = { voiceOpen = false },
+                    onResult = { text ->
+                        voiceOpen = false
+                        if (text.isNotBlank()) vm.edit { d ->
+                            d.copy(notes = if (d.notes.isBlank()) text.trim() else d.notes.trimEnd() + "\n" + text.trim())
+                        }
+                    },
+                )
             }
 
             // Subtasks: part of the task itself, so they come right after its title and notes.
             SubtasksSection(subtasks, taskOpen = task != null && !completed && !inTrash, vm = vm)
+            TaskPhotoSection(taskId) {
+                scope.showMessage(host, resources.getString(R.string.b105_photo_failed))
+            }
             HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
             // Date & time
@@ -498,6 +543,28 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
         }
     }
 
+    if (conflictList.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { conflictList = emptyList() },
+            title = { Text(stringResource(R.string.b105_conflict_title)) },
+            text = {
+                Text(stringResource(
+                    R.string.b105_conflict_message, draft.title,
+                    conflictList.joinToString(", ") { "${it.title} (${Formatters.time(context, it.start)})" },
+                ))
+            },
+            confirmButton = {
+                TextButton(onClick = { conflictList = emptyList(); leaveNow() }) {
+                    Text(stringResource(R.string.b105_conflict_save_anyway))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { conflictList = emptyList(); conflictWarnedFor = null; showTime = true }) {
+                    Text(stringResource(R.string.b105_conflict_change_time))
+                }
+            },
+        )
+    }
     if (showDate) {
         DatePickerSheet(initial = draft.dueDate, onPick = { vm.setDueDate(it) }, onDismiss = { showDate = false })
     }

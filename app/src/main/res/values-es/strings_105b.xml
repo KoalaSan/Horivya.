@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="b105_photo_title">Foto</string>
+    <string name="b105_photo_add">Añadir foto</string>
+    <string name="b105_photo_change">Cambiar foto</string>
+    <string name="b105_photo_delete">Quitar foto</string>
+    <string name="b105_photo_hint">Se guarda solo en este dispositivo, dentro de Horivya.</string>
+    <string name="b105_photo_failed">No se pudo guardar la foto.</string>
+    <string name="b105_voice_note">Dictar nota</string>
+    <string name="b105_conflict_title">Choque de horario</string>
+    <string name="b105_conflict_message">«%1$s» se solapa con %2$s ese día. ¿Guardar igualmente o cambiar la hora?</string>
+    <string name="b105_conflict_save_anyway">Guardar igualmente</string>
+    <string name="b105_conflict_change_time">Cambiar hora</string>
+    <string name="b105_fridge_button">Foto de la nevera</string>
+    <string name="b105_fridge_title">Nevera → compra</string>
+    <string name="b105_fridge_intro">Haz o elige una foto de tu nevera o despensa. Nada se envía sin tu permiso: antes de enviarla te pediremos confirmación.</string>
+    <string name="b105_fridge_take">Hacer foto</string>
+    <string name="b105_fridge_pick">Elegir de la galería</string>
+    <string name="b105_fridge_manual">Describir a mano</string>
+    <string name="b105_fridge_consent_title">¿Enviar esta foto a la IA?</string>
+    <string name="b105_fridge_consent_message">Esta foto se enviará a Google Gemini (con tu clave) para proponer productos que faltan o se están acabando. No se envía nada más y la foto no se guarda en Horivya. Puedes cancelar y describir la nevera a mano.</string>
+    <string name="b105_fridge_consent_send">Enviar a Gemini</string>
+    <string name="b105_fridge_manual_title">Describe tu nevera</string>
+    <string name="b105_fridge_manual_hint">Ej.: queda poca leche, no hay huevos, el yogur se acaba…</string>
+    <string name="b105_fridge_manual_send">Pedir propuesta a la IA</string>
+    <string name="b105_fridge_working">Mirando tu nevera…</string>
+    <string name="b105_fridge_proposal_title">Propuesta de compra</string>
+    <string name="b105_fridge_proposal_hint">Edita, desmarca o borra lo que no quieras. Nada se añade hasta que confirmes.</string>
+    <string name="b105_fridge_add_selected">Añadir a la compra</string>
+    <string name="b105_fridge_added">Añadidos %1$d productos a «%2$s».</string>
+    <string name="b105_fridge_empty">La IA no propuso ningún producto. Puedes describir la nevera a mano.</string>
+    <string name="b105_fridge_no_ai">La IA no está configurada (clave o modelo). Describe la nevera a mano y escribe tú los productos, uno por línea.</string>
+    <string name="b105_fridge_error">No se pudo obtener la propuesta. Inténtalo de nuevo o describe la nevera a mano.</string>
+    <string name="b105_search_tasks">Tareas</string>
+    <string name="b105_search_shopping">Compra</string>
+    <string name="b105_search_routines">Rutinas</string>
+    <string name="b105_search_ai">Conversaciones con la IA</string>
+    <string name="b105_search_checked">ya comprado</string>
+    <string name="b105_week_title">Plantillas de semana</string>
+    <string name="b105_week_intro">Crea de golpe las tareas y la rutina de una semana tipo. Te pediremos confirmación y no duplicaremos lo que ya esté creado esa semana.</string>
+    <string name="b105_week_study">Semana de estudio</string>
+    <string name="b105_week_study_desc">Repasos diarios, un simulacro y planificación del domingo.</string>
+    <string name="b105_week_calm">Semana tranquila</string>
+    <string name="b105_week_calm_desc">Paseos, orden ligero y tiempo sin pantallas.</string>
+    <string name="b105_week_work">Semana de trabajo</string>
+    <string name="b105_week_work_desc">Planificar el lunes, foco diario y cierre el viernes.</string>
+    <string name="b105_week_confirm_title">¿Crear «%1$s»?</string>
+    <string name="b105_week_confirm_message">Se crearán %1$d tareas entre el %2$s y el %3$s, más una rutina si no existe ya. Lo que ya esté creado esa semana se saltará.</string>
+    <string name="b105_week_apply">Crear semana</string>
+    <string name="b105_week_done">Semana creada: %1$d tareas nuevas, %2$d ya existían.</string>
+    <string name="b105_week_routine_study">Rutina de estudio</string>
+    <string name="b105_week_routine_calm">Rutina tranquila</string>
+    <string name="b105_week_routine_work">Rutina de trabajo</string>
+    <string-array name="b105_week_study_items">
+        <item>Repasar apuntes</item><item>Repasar apuntes</item><item>Repasar apuntes</item><item>Repasar apuntes</item><item>Simulacro de examen</item><item>Descanso y paseo</item><item>Planificar la semana</item>
+    </string-array>
+    <string-array name="b105_week_calm_items">
+        <item>Paseo tranquilo</item><item>Ordenar un cajón</item><item>Paseo tranquilo</item><item>Llamar a alguien querido</item><item>Sin pantallas una hora</item><item>Paseo largo</item><item>Preparar la semana con calma</item>
+    </string-array>
+    <string-array name="b105_week_work_items">
+        <item>Planificar la semana</item><item>Bloque de foco</item><item>Bloque de foco</item><item>Bloque de foco</item><item>Cierre y revisión de la semana</item><item>Descanso</item><item>Preparar el lunes</item>
+    </string-array>
+    <string-array name="b105_week_study_steps">
+        <item>Preparar el material</item><item>Estudiar 25 minutos</item><item>Descansar 5 minutos</item><item>Anotar dudas</item>
+    </string-array>
+    <string-array name="b105_week_calm_steps">
+        <item>Respirar hondo</item><item>Estirar</item><item>Un vaso de agua</item><item>Anotar una cosa buena del día</item>
+    </string-array>
+    <string-array name="b105_week_work_steps">
+        <item>Revisar la agenda</item><item>Elegir la tarea importante</item><item>Bloque de foco</item><item>Revisar mensajes</item>
+    </string-array>
+</resources>

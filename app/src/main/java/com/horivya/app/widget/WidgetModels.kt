@@ -302,3 +302,42 @@ object WidgetModels {
         streak = streak,
     )
 }
+
+/**
+ * Private mode (1.0.5): the same models with every user title replaced by generic
+ * text. Counts, dates, times and progress stay real; only names are hidden.
+ * Pure functions, applied by WidgetData when the toggle is on.
+ */
+object WidgetPrivacy {
+    fun today(model: TodayModel, genericTask: String): TodayModel =
+        model.copy(tasks = model.tasks.map { it.copy(title = genericTask, listName = null) })
+
+    fun agenda(model: AgendaModel, genericTask: String): AgendaModel =
+        model.copy(
+            days = model.days.map { day ->
+                day.copy(tasks = day.tasks.map { it.copy(title = genericTask, listName = null) })
+            },
+        )
+
+    fun shopping(model: ShoppingModel, genericList: String, genericItem: String): ShoppingModel =
+        when (model) {
+            is ShoppingModel.NoLists -> model
+            is ShoppingModel.Showing -> model.copy(
+                listName = genericList,
+                items = model.items.map { it.copy(name = genericItem, detail = "") },
+            )
+        }
+
+    fun routine(model: RoutineModel, genericRoutine: String, genericStep: String): RoutineModel =
+        when (model) {
+            is RoutineModel.NoRoutines -> model
+            is RoutineModel.Showing -> model.copy(
+                name = genericRoutine,
+                emoji = "",
+                steps = model.steps.map { it.copy(title = genericStep) },
+            )
+        }
+
+    fun quickAdd(model: QuickAddModel, genericList: String): QuickAddModel =
+        model.copy(listName = model.listName?.let { genericList })
+}

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.outlined.FormatListBulleted
+import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Assessment
@@ -220,6 +221,19 @@ fun MoreScreen(nav: AppNavigator) {
                 Icons.Outlined.Info,
                 nav::openAbout,
             ),
+            MoreEntry(
+                stringResource(R.string.sup105_title),
+                stringResource(R.string.sup105_summary),
+                Icons.Outlined.Favorite,
+            ) {
+                if (!com.horivya.app.support.HorivyaSupport.open(context)) {
+                    android.widget.Toast.makeText(
+                        context,
+                        context.getString(R.string.sup105_soon),
+                        android.widget.Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            },
         ),
     )
 
@@ -250,6 +264,9 @@ fun MoreScreen(nav: AppNavigator) {
                 AiQuickActions(
                     // «Organízamelo» is the hero button, so the chips are the other quick starts.
                     actions = listOf(
+                        // 1.0.5 gentle modes first: they are the ones you reach for on a hard day.
+                        R.string.day105_easy_chip to R.string.day105_easy_prompt,
+                        R.string.day105_overwhelmed_chip to R.string.day105_overwhelmed_prompt,
                         R.string.ai_action_prioritise to R.string.ai_action_prioritise_prompt,
                         R.string.ai104_chip_report to R.string.ai104_chip_report_prompt,
                         R.string.ai_action_fill_gaps to R.string.ai_action_fill_gaps_prompt,

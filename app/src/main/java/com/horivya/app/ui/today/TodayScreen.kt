@@ -48,7 +48,10 @@ import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SelfImprovement
+import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -67,6 +70,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,6 +80,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -94,10 +99,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.horivya.app.HorivyaApp
 import com.horivya.app.R
 import com.horivya.app.data.db.TaskRow
+import com.horivya.app.data.prefs.FocusCharacter
+import com.horivya.app.domain.DayCompanion
+import com.horivya.app.domain.DayCompanionState
+import com.horivya.app.domain.RemainingEstimate
+import com.horivya.app.domain.WeekProgress
 import com.horivya.app.reminders.Notifications
 import com.horivya.app.ui.availability.GoogleEventsSection
 import com.horivya.app.ui.common.AnimatedExpand
 import com.horivya.app.ui.common.EmptyState
+import com.horivya.app.ui.common.LocalAnimationsEnabled
 import com.horivya.app.ui.common.Motion
 import com.horivya.app.ui.common.motionContentSize
 import com.horivya.app.ui.common.motionTween
@@ -110,6 +121,9 @@ import com.horivya.app.ui.common.Formatters
 import com.horivya.app.ui.common.SectionHeader
 import com.horivya.app.ui.common.TaskItem
 import com.horivya.app.ui.common.horivyaViewModel
+import com.horivya.app.ui.focus.FocusMascot
+import com.horivya.app.ui.focus.TomatoMood
+import com.horivya.app.ui.focus.nameRes
 import com.horivya.app.ui.navigation.AppNavigator
 import com.horivya.app.ui.navigation.SmartViewKey
 import com.horivya.app.ui.tasks.SelectionTopBar
@@ -159,6 +173,15 @@ fun TodayScreen(nav: AppNavigator) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val selecting = selection.isNotEmpty()
     val allRows = state.overdue + state.dueToday + state.important
+    // 1.0.5: real remaining-work estimate, companion state and the «día flojo»
+    // candidates, all derived from the pending tasks themselves (DayCompanion).
+    val pendingEntities = (state.overdue + state.dueToday).map { it.task }
+    val estimate = DayCompanion.remaining(pendingEntities, state.date, LocalTime.now())
+    val companionState = DayCompanion.state(estimate.pendingCount, state.completedToday.size, state.overdue.size)
+    val dayProgress = if (estimate.pendingCount + state.completedToday.size == 0) 0f
+        else state.completedToday.size.toFloat() / (estimate.pendingCount + state.completedToday.size)
+    val easyDayCandidates = DayCompanion.topImportant(pendingEntities, state.date)
+        .joinToString(" · ") { it.title }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -207,14 +230,32 @@ fun TodayScreen(nav: AppNavigator) {
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "header") { TodayHeader(state, Modifier.animateItem().staggeredEntrance(0)) }
+            item(key = "companion") {
+                CompanionCard(
+                    state = companionState,
+                    estimate = estimate,
+                    character = settings.focusCharacter,
+                    dayProgress = dayProgress,
+                    nav = nav,
+                    modifier = Modifier.animateItem().staggeredEntrance(1),
+                )
+            }
             // Goals band: only when the user actually wrote goals in onboarding; never invented.
             val goals = settings.personalGoals.lines()
                 .map { it.trim().trimStart('-', '•', '*').trim() }
                 .filter { it.isNotBlank() }
             if (goals.isNotEmpty()) {
-                item(key = "goals") { GoalsBand(goals, Modifier.animateItem().staggeredEntrance(1)) }
+                item(key = "goals") {
+                    GoalsBand(
+                        goals = goals,
+                        week = gamification?.let {
+                            DayCompanion.week(it.weekPoints, it.weeklyGoal, state.date, weekStart)
+                        },
+                        modifier = Modifier.animateItem().staggeredEntrance(2),
+                    )
+                }
             }
-            item(key = "ai-hero") { AiHeroCard(nav, Modifier.animateItem().staggeredEntrance(2)) }
+            item(key = "ai-hero") { AiHeroCard(nav, easyDayCandidates, Modifier.animateItem().staggeredEntrance(3)) }
             state.overdue.firstOrNull()?.let { overdue ->
                 item(key = "ai-suggestion") {
                     var dismissedFor by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -403,8 +444,14 @@ fun TodayScreen(nav: AppNavigator) {
 }
 
 @Composable
-private fun AiHeroCard(nav: AppNavigator, modifier: Modifier = Modifier) {
+private fun AiHeroCard(nav: AppNavigator, easyDayCandidates: String, modifier: Modifier = Modifier) {
     val organizePrompt = stringResource(R.string.today_ai_organize_prompt)
+    // «Día flojo» / «Estoy saturado» reuse the AI prefill flow: the request lands
+    // in the chat draft and the AI must present its proposal for confirmation
+    // (with undo afterwards) before anything moves.
+    val easyPrompt = if (easyDayCandidates.isBlank()) stringResource(R.string.day105_easy_prompt)
+        else stringResource(R.string.day105_easy_prompt_with, easyDayCandidates)
+    val overwhelmedPrompt = stringResource(R.string.day105_overwhelmed_prompt)
     val heroInteraction = remember { MutableInteractionSource() }
     // Compact hero: tinted container (not a huge flat primary block), one scrolling
     // row of quick-start chips and the «Organízamelo» button. AI stays protagonist
@@ -482,6 +529,26 @@ private fun AiHeroCard(nav: AppNavigator, modifier: Modifier = Modifier) {
                     )
                 }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AiModeButton(
+                    icon = Icons.Outlined.Spa,
+                    title = stringResource(R.string.day105_easy_chip),
+                    subtitle = stringResource(R.string.day105_easy_subtitle),
+                    iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                    iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    onClick = { nav.openAi(easyPrompt) },
+                    modifier = Modifier.weight(1f),
+                )
+                AiModeButton(
+                    icon = Icons.Outlined.SelfImprovement,
+                    title = stringResource(R.string.day105_overwhelmed_chip),
+                    subtitle = stringResource(R.string.day105_overwhelmed_subtitle),
+                    iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                    iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                    onClick = { nav.openAi(overwhelmedPrompt) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
             val organizeInteraction = remember { MutableInteractionSource() }
             Button(
                 onClick = { nav.openAi(organizePrompt) },
@@ -538,9 +605,225 @@ private fun AiSuggestionCard(overdueTitle: String, nav: AppNavigator, onDismiss:
     }
 }
 
-/** The user's own goals from onboarding, as a quiet band. Hidden entirely when there are none. */
+/** One of the two gentle AI modes in the hero: «día flojo» and «estoy saturado». */
 @Composable
-private fun GoalsBand(goals: List<String>, modifier: Modifier = Modifier) {
+private fun AiModeButton(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    iconContainer: Color,
+    iconTint: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Card(
+        onClick = onClick,
+        interactionSource = interaction,
+        modifier = modifier.heightIn(min = 64.dp).pressScale(interaction, pressedScale = 0.98f)
+            .semantics(mergeDescendants = true) { contentDescription = "$title. $subtitle" },
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier.size(36.dp).clip(CircleShape).background(iconContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, null, tint = iconTint, modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The chosen Pomodoro companion reacting to the real day (pose + message from
+ * [DayCompanionState]), with the honest «¿cuánto me queda hoy?» estimate under
+ * it. The pose is static in the list (no animation clock, no drag stealing the
+ * scroll); the mood itself is the reaction. Tapping the AI button asks the AI
+ * to fine-tune the estimate through the usual prefill flow.
+ */
+@Composable
+private fun CompanionCard(
+    state: DayCompanionState,
+    estimate: RemainingEstimate,
+    character: FocusCharacter,
+    dayProgress: Float,
+    nav: AppNavigator,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val mood = when (state) {
+        DayCompanionState.CLEAR, DayCompanionState.STARTING -> TomatoMood.Idle
+        DayCompanionState.ON_TRACK, DayCompanionState.ALMOST -> TomatoMood.Focusing
+        DayCompanionState.DONE -> TomatoMood.Completed
+        DayCompanionState.OVERLOADED -> TomatoMood.Break
+    }
+    val message = stringResource(
+        when (state) {
+            DayCompanionState.CLEAR -> R.string.pal105_clear
+            DayCompanionState.STARTING -> R.string.pal105_starting
+            DayCompanionState.ON_TRACK -> R.string.pal105_on_track
+            DayCompanionState.ALMOST -> R.string.pal105_almost
+            DayCompanionState.DONE -> R.string.pal105_done
+            DayCompanionState.OVERLOADED -> R.string.pal105_overloaded
+        },
+    )
+    val leftPrompt = stringResource(R.string.day105_left_prompt)
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CompositionLocalProvider(LocalAnimationsEnabled provides false) {
+                    FocusMascot(
+                        character = character,
+                        mood = mood,
+                        progress = dayProgress,
+                        modifier = Modifier.size(72.dp),
+                        interactive = false,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.pal105_title, stringResource(character.nameRes)),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Outlined.Schedule, null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.day105_left_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    if (estimate.pendingCount == 0) {
+                        Text(
+                            stringResource(R.string.day105_left_clear),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        val parts = buildList {
+                            add(context.resources.getQuantityString(
+                                R.plurals.day105_left_tasks, estimate.pendingCount, estimate.pendingCount,
+                            ))
+                            if (estimate.lateCount > 0) {
+                                add(context.resources.getQuantityString(
+                                    R.plurals.day105_left_late, estimate.lateCount, estimate.lateCount,
+                                ))
+                            }
+                        }
+                        Text(
+                            parts.joinToString(" · "),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (estimate.knownMinutes > 0 && estimate.finishAt != null) {
+                            val duration = durationLabel(context, estimate.knownMinutes)
+                            val finish = Formatters.time(context, estimate.finishAt)
+                            val line = if (estimate.isComplete) {
+                                stringResource(R.string.day105_left_estimate, duration, finish)
+                            } else {
+                                stringResource(R.string.day105_left_at_least, duration, finish)
+                            }
+                            Text(
+                                if (estimate.finishNextDay) {
+                                    line + " · " + stringResource(R.string.day105_left_after_midnight)
+                                } else line,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            if (estimate.unknownCount > 0) {
+                                Text(
+                                    context.resources.getQuantityString(
+                                        R.plurals.day105_left_unknown, estimate.unknownCount, estimate.unknownCount,
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        } else {
+                            Text(
+                                stringResource(R.string.day105_left_no_durations),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                if (estimate.pendingCount > 0) {
+                    val askInteraction = remember { MutableInteractionSource() }
+                    TextButton(
+                        onClick = { nav.openAi(leftPrompt) },
+                        interactionSource = askInteraction,
+                        modifier = Modifier.heightIn(min = 48.dp).pressScale(askInteraction),
+                    ) {
+                        Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.day105_left_ask_ai), maxLines = 2)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun durationLabel(context: android.content.Context, minutes: Int): String {
+    val hours = minutes / 60
+    val rest = minutes % 60
+    return when {
+        hours > 0 && rest > 0 -> context.getString(R.string.editor_duration_hours_minutes, hours, rest)
+        hours > 0 -> context.getString(R.string.editor_duration_hours, hours)
+        else -> context.getString(R.string.editor_duration_minutes, rest)
+    }
+}
+
+/**
+ * The user's own goals from onboarding, as a quiet band, with the real week
+ * underneath: seven day segments up to today and the points bar vs the weekly
+ * goal. Goals are free text, so no per-goal percentage is invented; the note
+ * under the bar says exactly what the bar tracks. Hidden when there are no
+ * goals, and the week part waits for real points instead of flashing a zero.
+ */
+@Composable
+private fun GoalsBand(goals: List<String>, week: WeekProgress?, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -567,6 +850,53 @@ private fun GoalsBand(goals: List<String>, modifier: Modifier = Modifier) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (week != null) {
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.goal105_week_title),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        stringResource(R.string.goal105_week_day, week.dayOfWeekIndex),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    for (index in 0 until 7) {
+                        Box(
+                            Modifier.weight(1f).height(8.dp).clip(CircleShape)
+                                .background(
+                                    if (index < week.dayOfWeekIndex) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surfaceContainerHighest,
+                                ),
+                        )
+                    }
+                }
+                val pointsFraction = rememberAnimatedFraction(week.pointsFraction, label = "goalWeekPoints")
+                LinearProgressIndicator(
+                    progress = { pointsFraction },
+                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+                    color = MaterialTheme.colorScheme.tertiary,
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    drawStopIndicator = {},
+                )
+                Text(
+                    stringResource(R.string.goal105_week_points, week.weekPoints, week.weeklyGoal),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    stringResource(
+                        if (week.pointsFraction >= 1f) R.string.goal105_week_done else R.string.goal105_week_note,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

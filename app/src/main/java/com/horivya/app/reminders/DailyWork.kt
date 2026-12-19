@@ -88,19 +88,35 @@ class DailyAgendaWorker(context: Context, params: WorkerParameters) : CoroutineW
             val today = LogicalDay.today()
             val rows = c.tasks.observeDueOnOrBefore(today).first()
             val ctx = applicationContext
-            if (rows.isNotEmpty()) {
-                val overdue = rows.count { it.task.dueDate!!.isBefore(today) }
-                val unfinished = rows.count { UnfinishedTask.isUnfinished(it.task) }
-                val title = ctx.resources.getQuantityString(R.plurals.agenda_title, rows.size, rows.size) +
-                    (if (overdue > 0) " · " + ctx.resources.getQuantityString(R.plurals.agenda_overdue, overdue, overdue) else "") +
-                    (if (unfinished > 0) " · " + ctx.resources.getQuantityString(R.plurals.alerts102_unfinished_count, unfinished, unfinished) else "")
-                val lines = rows.map { r ->
-                    val time = r.task.dueTime?.let { Formatters.time(ctx, it) + "  " } ?: ""
-                    val mark = if (UnfinishedTask.isUnfinished(r.task)) ctx.getString(R.string.alerts102_unfinished_prefix) else ""
-                    mark + time + r.task.title
-                }
-                Notifications.showAgenda(ctx, title, lines)
-            }
+            val todayRows = rows.filter { it.task.dueDate == today }
+            val overdueRows = rows.filter { it.task.dueDate!!.isBefore(today) }
+            // First thing today: earliest timed task, otherwise the first in list order.
+            val first = todayRows.filter { it.task.dueTime != null }.minByOrNull { it.task.dueTime!! }
+                ?: todayRows.firstOrNull()
+            val lines = MorningSummary.build(
+                MorningSummary.Input(
+                    todayCount = todayRows.size,
+                    firstTitle = first?.task?.title,
+                    firstTimeLabel = first?.task?.dueTime?.let { Formatters.time(ctx, it) },
+                    overdueCount = overdueRows.size,
+                    // Disjoint from overdue so no task is counted twice in line 3.
+                    unfinishedCount = rows.count {
+                        UnfinishedTask.isUnfinished(it.task) && !it.task.dueDate!!.isBefore(today)
+                    },
+                    privateMode = PrivacyMode.isOn(ctx),
+                ),
+                MorningSummary.Labels(
+                    today = { ctx.resources.getQuantityString(R.plurals.c105_morning_today, it, it) },
+                    firstAt = { time, title -> ctx.getString(R.string.c105_morning_first_at, time, title) },
+                    firstNoTime = { ctx.getString(R.string.c105_morning_first_no_time, it) },
+                    empty = ctx.getString(R.string.c105_morning_empty),
+                    overdue = { ctx.resources.getQuantityString(R.plurals.c105_morning_overdue, it, it) },
+                    unfinished = { ctx.resources.getQuantityString(R.plurals.c105_morning_unfinished, it, it) },
+                    joinPending = { a, b -> ctx.getString(R.string.c105_morning_pending_join, a, b) },
+                    privateTitle = ctx.getString(R.string.c105_private_task),
+                ),
+            )
+            Notifications.showAgenda(ctx, ctx.getString(R.string.c105_morning_title), lines)
             DailyWork.scheduleAgenda(ctx, true, settings.dailyAgendaMinutes)
         }
         return Result.success()
@@ -120,14 +136,17 @@ class EveningSummaryWorker(context: Context, params: WorkerParameters) : Corouti
             val overdue = rows.filter { it.task.dueDate!!.isBefore(today) }
             val unfinished = rows.filter { UnfinishedTask.isUnfinished(it.task) }
             val tomorrowRows = rows.filter { it.task.dueDate == tomorrow }
+            val privateMode = PrivacyMode.isOn(ctx)
+            fun shown(title: String) =
+                PrivacyMask.title(privateMode, title, ctx.getString(R.string.c105_private_task))
             val lines = buildList {
-                overdue.take(3).forEach { add(ctx.getString(R.string.alerts102_evening_overdue_line, it.task.title)) }
+                overdue.take(3).forEach { add(ctx.getString(R.string.alerts102_evening_overdue_line, shown(it.task.title))) }
                 unfinished.filter { it !in overdue }.take(3).forEach {
-                    add(ctx.getString(R.string.alerts102_evening_unfinished_line, it.task.title))
+                    add(ctx.getString(R.string.alerts102_evening_unfinished_line, shown(it.task.title)))
                 }
                 tomorrowRows.take(4).forEach { r ->
                     val time = r.task.dueTime?.let { Formatters.time(ctx, it) + "  " } ?: ""
-                    add(ctx.getString(R.string.alerts102_evening_tomorrow_line, time + r.task.title))
+                    add(ctx.getString(R.string.alerts102_evening_tomorrow_line, time + shown(r.task.title)))
                 }
             }
             if (lines.isNotEmpty()) {

@@ -12,6 +12,7 @@ import com.horivya.app.data.prefs.Settings
 import com.horivya.app.data.prefs.SettingsRepository
 import com.horivya.app.data.repo.CompletionUndo
 import com.horivya.app.data.repo.PostponeUndo
+import com.horivya.app.domain.ScheduleConflict
 import com.horivya.app.domain.UnfinishedTask
 import com.horivya.app.data.repo.TaskDraft
 import com.horivya.app.data.repo.TaskRepository
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -139,6 +141,16 @@ class TaskEditorViewModel(
 
     fun setRecurrence(rule: RecurrenceRule?) = _draft.update { d ->
         d.copy(recurrence = rule, dueDate = if (rule != null) d.dueDate ?: LogicalDay.today() else d.dueDate)
+    }
+
+    /** Other open tasks that day clashing with the draft's time (1.0.5); empty when untimed/plan. */
+    suspend fun conflicts(): List<ScheduleConflict.Timed> {
+        val d = _draft.value
+        val date = d.dueDate ?: return emptyList()
+        if (d.dueTime == null || d.dueScope != DueScope.DAY) return emptyList()
+        val sameDay = tasks.observeDueBetween(date, date).first()
+            .mapNotNull { row -> row.task.dueTime?.let { ScheduleConflict.Timed(row.task.id, row.task.title, it, row.task.estimatedMinutes) } }
+        return ScheduleConflict.conflicts(taskId, d.dueTime, d.estimatedMinutes, sameDay)
     }
 
     private val saveLock = Mutex()

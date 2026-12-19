@@ -280,6 +280,7 @@ data class BackupSettings(
     val animationsEnabled: Boolean? = null,
     /** "TOMI", "NUBI", "BUHO", "KOALA" or "GATO". */
     val focusCharacter: String? = null,
+    val privateMode: Boolean? = null,
     val userName: String? = null,
     /** "HH:mm". */
     val defaultReminderTime: String? = null,

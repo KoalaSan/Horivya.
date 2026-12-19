@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="b105_photo_title">Photo</string>
+    <string name="b105_photo_add">Add photo</string>
+    <string name="b105_photo_change">Change photo</string>
+    <string name="b105_photo_delete">Remove photo</string>
+    <string name="b105_photo_hint">Stored only on this device, inside Horivya.</string>
+    <string name="b105_photo_failed">The photo could not be saved.</string>
+    <string name="b105_voice_note">Dictate note</string>
+    <string name="b105_conflict_title">Schedule clash</string>
+    <string name="b105_conflict_message">“%1$s” overlaps with %2$s that day. Save anyway or change the time?</string>
+    <string name="b105_conflict_save_anyway">Save anyway</string>
+    <string name="b105_conflict_change_time">Change time</string>
+    <string name="b105_fridge_button">Fridge photo</string>
+    <string name="b105_fridge_title">Fridge → shopping</string>
+    <string name="b105_fridge_intro">Take or pick a photo of your fridge or pantry. Nothing is sent without your permission: we will ask before sending it.</string>
+    <string name="b105_fridge_take">Take photo</string>
+    <string name="b105_fridge_pick">Pick from gallery</string>
+    <string name="b105_fridge_manual">Describe it manually</string>
+    <string name="b105_fridge_consent_title">Send this photo to the AI?</string>
+    <string name="b105_fridge_consent_message">This photo will be sent to Google Gemini (with your key) to suggest products that are missing or running low. Nothing else is sent and the photo is not stored in Horivya. You can cancel and describe the fridge manually.</string>
+    <string name="b105_fridge_consent_send">Send to Gemini</string>
+    <string name="b105_fridge_manual_title">Describe your fridge</string>
+    <string name="b105_fridge_manual_hint">E.g. almost out of milk, no eggs, yoghurt running low…</string>
+    <string name="b105_fridge_manual_send">Ask the AI for a proposal</string>
+    <string name="b105_fridge_working">Looking at your fridge…</string>
+    <string name="b105_fridge_proposal_title">Shopping proposal</string>
+    <string name="b105_fridge_proposal_hint">Edit, untick or delete anything you do not want. Nothing is added until you confirm.</string>
+    <string name="b105_fridge_add_selected">Add to shopping</string>
+    <string name="b105_fridge_added">Added %1$d products to “%2$s”.</string>
+    <string name="b105_fridge_empty">The AI suggested no products. You can describe the fridge manually.</string>
+    <string name="b105_fridge_no_ai">The AI is not set up (key or model). Describe the fridge manually and write the products yourself, one per line.</string>
+    <string name="b105_fridge_error">The proposal could not be obtained. Try again or describe the fridge manually.</string>
+    <string name="b105_search_tasks">Tasks</string>
+    <string name="b105_search_shopping">Shopping</string>
+    <string name="b105_search_routines">Routines</string>
+    <string name="b105_search_ai">AI conversations</string>
+    <string name="b105_search_checked">already bought</string>
+    <string name="b105_week_title">Week templates</string>
+    <string name="b105_week_intro">Create a whole typical week of tasks and its routine at once. We will ask first and will not duplicate what already exists that week.</string>
+    <string name="b105_week_study">Study week</string>
+    <string name="b105_week_study_desc">Daily revision, a mock exam and Sunday planning.</string>
+    <string name="b105_week_calm">Calm week</string>
+    <string name="b105_week_calm_desc">Walks, light tidying and screen-free time.</string>
+    <string name="b105_week_work">Work week</string>
+    <string name="b105_week_work_desc">Plan on Monday, daily focus and a Friday wrap-up.</string>
+    <string name="b105_week_confirm_title">Create “%1$s”?</string>
+    <string name="b105_week_confirm_message">%1$d tasks will be created between %2$s and %3$s, plus a routine if it does not exist yet. Anything already created that week will be skipped.</string>
+    <string name="b105_week_apply">Create week</string>
+    <string name="b105_week_done">Week created: %1$d new tasks, %2$d already existed.</string>
+    <string name="b105_week_routine_study">Study routine</string>
+    <string name="b105_week_routine_calm">Calm routine</string>
+    <string name="b105_week_routine_work">Work routine</string>
+    <string-array name="b105_week_study_items">
+        <item>Review notes</item><item>Review notes</item><item>Review notes</item><item>Review notes</item><item>Mock exam</item><item>Rest and a walk</item><item>Plan the week</item>
+    </string-array>
+    <string-array name="b105_week_calm_items">
+        <item>Gentle walk</item><item>Tidy one drawer</item><item>Gentle walk</item><item>Call someone you love</item><item>One hour screen-free</item><item>Long walk</item><item>Prepare the week calmly</item>
+    </string-array>
+    <string-array name="b105_week_work_items">
+        <item>Plan the week</item><item>Focus block</item><item>Focus block</item><item>Focus block</item><item>Week wrap-up and review</item><item>Rest</item><item>Prepare Monday</item>
+    </string-array>
+    <string-array name="b105_week_study_steps">
+        <item>Prepare materials</item><item>Study 25 minutes</item><item>Rest 5 minutes</item><item>Note down questions</item>
+    </string-array>
+    <string-array name="b105_week_calm_steps">
+        <item>Breathe deeply</item><item>Stretch</item><item>A glass of water</item><item>Note one good thing today</item>
+    </string-array>
+    <string-array name="b105_week_work_steps">
+        <item>Check the agenda</item><item>Pick the important task</item><item>Focus block</item><item>Check messages</item>
+    </string-array>
+</resources>

@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.LibraryAdd
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Settings
@@ -117,7 +118,19 @@ import kotlinx.coroutines.launch
 class ShoppingHomeViewModel(
     private val shopping: ShoppingRepository,
     private val templateRepo: TemplateRepository,
+    settingsRepo: com.horivya.app.data.prefs.SettingsRepository,
 ) : ViewModel() {
+    val settings: StateFlow<com.horivya.app.data.prefs.Settings> =
+        settingsRepo.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.horivya.app.data.prefs.Settings())
+
+    /** Adds the confirmed fridge proposal to [listId] (or a new default list). */
+    fun addFridgeItems(listId: Long?, defaultName: String, names: List<String>, onDone: (Int, String) -> Unit) {
+        viewModelScope.launch {
+            val id = listId ?: shopping.createList(defaultName)
+            val added = shopping.addAll(id, names)
+            onDone(added, shopping.getList(id)?.name ?: defaultName)
+        }
+    }
     /** Null while the first query is running, so the empty state never flashes. */
     val lists: StateFlow<List<ShoppingListWithCounts>?> =
         shopping.observeLists().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -190,7 +203,7 @@ class ShoppingHomeViewModel(
 
 @Composable
 fun ShoppingHomeScreen(nav: AppNavigator) {
-    val vm = horivyaViewModel { c, _ -> ShoppingHomeViewModel(c.shopping, c.templates) }
+    val vm = horivyaViewModel { c, _ -> ShoppingHomeViewModel(c.shopping, c.templates, c.settings) }
     val lists by vm.lists.collectAsStateWithLifecycle()
     val templates by vm.templates.collectAsStateWithLifecycle()
     val snackbar = LocalSnackbarHost.current
@@ -202,6 +215,8 @@ fun ShoppingHomeScreen(nav: AppNavigator) {
     var deletingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showTemplates by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
+    var showFridge by remember { mutableStateOf(false) }
+    val fridgeSettings by vm.settings.collectAsStateWithLifecycle()
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
     var entry by rememberSaveable { mutableStateOf("") }
 
@@ -259,6 +274,9 @@ fun ShoppingHomeScreen(nav: AppNavigator) {
                 title = { Text(stringResource(R.string.shopping_title)) },
                 scrollBehavior = scrollBehavior,
                 actions = {
+                    IconButton(onClick = { showFridge = true }) {
+                        Icon(Icons.Outlined.PhotoCamera, stringResource(R.string.b105_fridge_button))
+                    }
                     IconButton(onClick = { showTemplates = true }) {
                         Icon(Icons.Outlined.LibraryAdd, stringResource(R.string.shopping_from_template))
                     }
@@ -494,6 +512,18 @@ fun ShoppingHomeScreen(nav: AppNavigator) {
         }
     }
 
+    if (showFridge) {
+        FridgePhotoDialog(
+            settings = fridgeSettings,
+            onDismiss = { showFridge = false },
+            onAdd = { names ->
+                showFridge = false
+                vm.addFridgeItems(activeId, resources.getString(R.string.ai_default_shopping_list), names) { added, listName ->
+                    scope.showMessage(snackbar, resources.getString(R.string.b105_fridge_added, added, listName))
+                }
+            },
+        )
+    }
     if (creating) {
         ListEditorDialog(
             title = stringResource(R.string.shopping_new_list),

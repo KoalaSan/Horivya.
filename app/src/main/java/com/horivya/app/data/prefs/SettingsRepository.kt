@@ -123,6 +123,8 @@ data class Settings(
     val lastBackupSize: Long = 0,
     /** When we last nudged about a stale backup, epoch ms (0 = never). */
     val lastBackupReminderAt: Long = 0,
+    /** Private mode: generic titles in widgets and notifications (mirrored in NotificationPrefs). */
+    val privateMode: Boolean = false,
 ) {
     val sharesAiMemory: Boolean get() = aiMemoryEnabled && aiSendMemory
     val defaultReminderTime: LocalTime get() = LocalTime.of(defaultReminderMinutes / 60, defaultReminderMinutes % 60)
@@ -209,6 +211,7 @@ class SettingsRepository(private val context: Context) {
         val lastBackupSize = longPreferencesKey("last_backup_size")
         val lastBackupReminderAt = longPreferencesKey("last_backup_reminder_at")
         val focusCharacter = stringPreferencesKey("focus_character")
+        val privateMode = booleanPreferencesKey("private_mode")
     }
 
     val settings: Flow<Settings> = context.dataStore.data.map { p ->
@@ -289,6 +292,7 @@ class SettingsRepository(private val context: Context) {
             lastBackupAt = p[Keys.lastBackupAt] ?: 0L,
             lastBackupSize = p[Keys.lastBackupSize] ?: 0L,
             lastBackupReminderAt = p[Keys.lastBackupReminderAt] ?: 0L,
+            privateMode = p[Keys.privateMode] ?: d.privateMode,
         )
     }.distinctUntilChanged()
 
@@ -400,6 +404,11 @@ class SettingsRepository(private val context: Context) {
         it[Keys.lastBackupAt] = at; it[Keys.lastBackupSize] = size
     }
     suspend fun setLastBackupReminderAt(millis: Long) = context.dataStore.edit { it[Keys.lastBackupReminderAt] = millis }
+    suspend fun setPrivateMode(value: Boolean) {
+        context.dataStore.edit { it[Keys.privateMode] = value }
+        // Synchronous mirror for receivers/widgets, which cannot wait for DataStore.
+        com.horivya.app.reminders.NotificationPrefs.save(context, privateMode = value)
+    }
     suspend fun resetAiUsage() = context.dataStore.edit { it[Keys.aiReportedTokens] = 0L; it[Keys.aiCompletedCalls] = 0L }
     suspend fun resetAiSettings() = context.dataStore.edit { preferences ->
         preferences.remove(Keys.aiMode)

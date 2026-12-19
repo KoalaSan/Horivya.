@@ -78,6 +78,7 @@ import com.horivya.app.ui.common.EmptyState
 import com.horivya.app.ui.common.Formatters
 import com.horivya.app.ui.common.SectionHeader
 import com.horivya.app.ui.common.TaskItem
+import com.horivya.app.ui.common.listColor
 import com.horivya.app.ui.common.currentLocale
 import com.horivya.app.ui.common.horivyaViewModel
 import com.horivya.app.ui.common.motionTween
@@ -102,15 +103,28 @@ import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
 
 /** A repeating task's future occurrence shown on the calendar (not a real row until it comes due). */
-data class Projection(val task: TaskEntity, val date: LocalDate)
+data class Projection(val task: TaskEntity, val date: LocalDate, val listColor: Int? = null)
 
-data class DayMarks(val due: Int, val projected: Int)
+/**
+ * What a calendar day shows: how many tasks are due, how many repeat there, and the
+ * list colours behind them, one per task (null = no list), in first-seen order.
+ */
+data class DayMarks(
+    val due: Int,
+    val projected: Int,
+    val colors: List<Int?> = emptyList(),
+    val projectedColors: List<Int?> = emptyList(),
+)
+
+/** One entry of the week legend: a list colour and its name (null name = no list). */
+data class LegendEntry(val color: Int?, val name: String?)
 
 data class CalendarState(
     val month: YearMonth = YearMonth.now(),
     val selected: LocalDate = LogicalDay.today(),
     val weekStartsMonday: Boolean = true,
     val marks: Map<LocalDate, DayMarks> = emptyMap(),
+    val legend: List<LegendEntry> = emptyList(),
     val dayRows: List<TaskRow> = emptyList(),
     val dayProjections: List<Projection> = emptyList(),
 )
@@ -131,11 +145,12 @@ class CalendarViewModel(tasks: TaskRepository, settings: SettingsRepository) : T
 
     val state: StateFlow<CalendarState> = range.flatMapLatest { (from, to) ->
         combine(
-            tasks.observeDueCounts(from, to),
-            tasks.observeOpenRecurringDueBefore(to),
+            tasks.observeDueBetween(from, to),
+            combine(tasks.observeOpenRecurringDueBefore(to), tasks.observeLists()) { r, l -> r to l },
             selected.flatMapLatest { tasks.observeDueBetween(it, it) },
             combine(month, selected, settings.settings) { m, s, st -> Triple(m, s, st.weekStartsMonday) },
-        ) { counts, recurring, dayRows, (m, sel, monday) ->
+        ) { rows, (recurring, lists), dayRows, (m, sel, monday) ->
+            val colorByList = lists.associate { it.id to it.color }
             val projections = recurring.flatMap { t ->
                 val rule = t.recurrence ?: return@flatMap emptyList()
                 val anchor = t.seriesAnchor ?: t.dueDate ?: return@flatMap emptyList()
@@ -146,12 +161,39 @@ class CalendarViewModel(tasks: TaskRepository, settings: SettingsRepository) : T
                 RecurrenceEngine.occurrencesBetween(rule, anchor, first, from, to, limit = 62)
                     .filter { it.isAfter(first) }
                     .take(remaining)
-                    .map { Projection(t, it) }
+                    .map { Projection(t, it, t.listId?.let { id -> colorByList[id] }) }
             }
-            val countMap = counts.associate { it.date to it.count }
-            val projMap = projections.groupingBy { it.date }.eachCount()
-            val marks = (countMap.keys + projMap.keys).associateWith { DayMarks(countMap[it] ?: 0, projMap[it] ?: 0) }
-            CalendarState(m, sel, monday, marks, dayRows, projections.filter { it.date == sel }.sortedBy { it.task.dueTime })
+            val rowsByDay = rows.groupBy { it.task.dueDate }
+            val projByDay = projections.groupBy { it.date }
+            val marks = (rowsByDay.keys.filterNotNull() + projByDay.keys).associateWith { date ->
+                val dayRowsInRange = rowsByDay[date].orEmpty()
+                val dayProjs = projByDay[date].orEmpty()
+                DayMarks(
+                    due = dayRowsInRange.size,
+                    projected = dayProjs.size,
+                    colors = dayRowsInRange.map { it.listColor },
+                    projectedColors = dayProjs.map { it.listColor },
+                )
+            }
+            // Legend for the visible range: every list that actually appears, named.
+            val nameByList = lists.associate { it.id to it.name }
+            val legend = buildList {
+                val seen = mutableSetOf<Long?>()
+                rows.forEach { row ->
+                    if (seen.add(row.task.listId)) {
+                        add(LegendEntry(row.listColor, row.task.listId?.let { nameByList[it] } ?: row.listName))
+                    }
+                }
+                projections.forEach { proj ->
+                    if (seen.add(proj.task.listId)) {
+                        add(LegendEntry(proj.listColor, proj.task.listId?.let { nameByList[it] }))
+                    }
+                }
+            }
+            CalendarState(
+                m, sel, monday, marks, legend, dayRows,
+                projections.filter { it.date == sel }.sortedBy { it.task.dueTime },
+            )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CalendarState())
 
@@ -260,6 +302,9 @@ fun CalendarScreen(nav: AppNavigator) {
                     if (mode == CalendarMode.MONTH) MonthGrid(state, vm::select) else WeekStrip(state, vm::select)
                 }
             }
+            if (mode == CalendarMode.WEEK && state.legend.isNotEmpty()) {
+                item(key = "legend") { WeekLegend(state.legend) }
+            }
             item(key = "day-h") {
                 SectionHeader(Formatters.longDate(state.selected), Modifier.animateItem(), count = (state.dayRows.size + state.dayProjections.size).takeIf { it > 0 })
             }
@@ -366,15 +411,54 @@ private fun MonthGrid(state: CalendarState, onSelect: (LocalDate) -> Unit) {
 private fun WeekStrip(state: CalendarState, onSelect: (LocalDate) -> Unit) {
     val start = state.selected.with(TemporalAdjusters.previousOrSame(if (state.weekStartsMonday) DayOfWeek.MONDAY else DayOfWeek.SUNDAY))
     val today = LogicalDay.today()
-    Row(Modifier.fillMaxWidth()) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         for (i in 0 until 7) {
             val date = start.plusDays(i.toLong())
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     date.dayOfWeek.getDisplayName(TextStyle.SHORT, currentLocale()),
-                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (date == today) FontWeight.Bold else FontWeight.Normal,
+                    color = if (date == today) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
                 )
+                Spacer(Modifier.height(4.dp))
                 DayCell(date, true, date == today, date == state.selected, state.marks[date], Modifier.fillMaxWidth(), onClick = { onSelect(date) }, tall = true)
+            }
+        }
+    }
+}
+
+/** Which list each colour in the week strip belongs to; only lists present that week. */
+@Composable
+private fun WeekLegend(legend: List<LegendEntry>) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+        Text(
+            stringResource(R.string.c105_calendar_legend),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(6.dp))
+        // Two entries per row keeps names readable on narrow phones.
+        legend.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEach { entry ->
+                    Row(
+                        Modifier.weight(1f).heightIn(min = 28.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(10.dp).clip(CircleShape).background(listColor(entry.color)))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            entry.name ?: stringResource(R.string.c105_calendar_no_list),
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
@@ -409,7 +493,7 @@ private fun DayCell(
     )
     Box(
         modifier
-            .then(if (tall) Modifier.heightIn(min = 60.dp) else Modifier)
+            .then(if (tall) Modifier.heightIn(min = 92.dp) else Modifier)
             .padding(2.dp)
             .pressScale(cellInteraction, pressedScale = 0.92f)
             .clip(MaterialTheme.shapes.medium)
@@ -431,12 +515,50 @@ private fun DayCell(
                 },
             )
             Spacer(Modifier.height(3.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.height(6.dp)) {
-                val due = marks?.due ?: 0
-                val dotColor = if (past) LocalHorivyaColors.current.overdue else primary
-                repeat(due.coerceAtMost(3)) { Box(Modifier.size(5.dp).clip(CircleShape).background(dotColor)) }
-                if ((marks?.projected ?: 0) > 0 && due < 3) {
-                    Box(Modifier.size(5.dp).clip(CircleShape).border(1.dp, primary, CircleShape))
+            if (tall) {
+                // Week: one bar per list present that day (its real colour), then the count.
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    val colors = marks?.colors.orEmpty().distinct()
+                    colors.take(3).forEach { color ->
+                        Box(
+                            Modifier.fillMaxWidth().height(5.dp).clip(CircleShape)
+                                .background(listColor(color).copy(alpha = if (past) 0.45f else 1f)),
+                        )
+                    }
+                    marks?.projectedColors?.firstOrNull()?.let { color ->
+                        Box(
+                            Modifier.fillMaxWidth(0.6f).height(5.dp).clip(CircleShape)
+                                .border(1.dp, listColor(color), CircleShape),
+                        )
+                    }
+                    if (dueCount > 0) {
+                        Text(
+                            pluralStringResource(R.plurals.c105_calendar_day_count, dueCount, dueCount),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (past) LocalHorivyaColors.current.overdue
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            } else {
+                // Month: dots in each list's colour; a hollow dot marks a future repeat.
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.height(6.dp)) {
+                    val colors = marks?.colors.orEmpty()
+                    colors.take(4).forEach { color ->
+                        Box(
+                            Modifier.size(5.dp).clip(CircleShape)
+                                .background(listColor(color).copy(alpha = if (past) 0.45f else 1f)),
+                        )
+                    }
+                    if ((marks?.projected ?: 0) > 0 && colors.size < 4) {
+                        val color = marks?.projectedColors?.firstOrNull()
+                        Box(Modifier.size(5.dp).clip(CircleShape).border(1.dp, listColor(color), CircleShape))
+                    }
                 }
             }
         }
@@ -454,7 +576,9 @@ private fun ProjectionRow(p: Projection, onClick: () -> Unit, modifier: Modifier
             .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Outlined.Repeat, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        Box(Modifier.width(4.dp).height(36.dp).clip(CircleShape).background(listColor(p.listColor)))
+        Spacer(Modifier.width(10.dp))
+        Icon(Icons.Outlined.Repeat, null, tint = listColor(p.listColor), modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(p.task.title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.0.5: easy day, I feel overwhelmed, how much is left, weekly goals and companion -->
+    <string name="day105_easy_chip">Easy day</string>
+    <string name="day105_easy_subtitle">Keep just 3</string>
+    <string name="day105_easy_prompt">I need an easy day today: keep only my 3 most important tasks for today (weigh priority, pinned, overdue and times) and propose moving the rest to tomorrow or later, without losing anything. Do not move routines or recurring tasks without warning me first. Show me the full proposal so I can confirm it before you apply any change, and make clear I can undo it if it does not suit me.</string>
+    <string name="day105_easy_prompt_with">I need an easy day today. My candidates to keep are: %1$s. Keep only 3 important tasks for today and propose moving the rest to tomorrow or later, without losing anything. Do not move routines or recurring tasks without warning me first. Show me the full proposal so I can confirm it before you apply any change, and make clear I can undo it if it does not suit me.</string>
+    <string name="day105_overwhelmed_chip">I feel overwhelmed</string>
+    <string name="day105_overwhelmed_subtitle">Replan with breaks</string>
+    <string name="day105_overwhelmed_prompt">I feel overwhelmed: reorganise my day today, gently. Leave real gaps and breaks between tasks, move to tomorrow whatever does not fit without stress, and protect what matters and anything with a fixed time. Do not move routines or recurring tasks without warning me first. Show me the proposal so I can confirm it before you apply anything, tell me what you move and why, and make clear I can undo it if it does not fit me.</string>
+
+    <string name="day105_left_title">How much is left today?</string>
+    <string name="day105_left_clear">Nothing pending today. A truly free day.</string>
+    <string name="day105_left_estimate">%1$s estimated · you would finish around %2$s</string>
+    <string name="day105_left_at_least">At least %1$s estimated · %2$s at the earliest</string>
+    <string name="day105_left_after_midnight">after midnight</string>
+    <string name="day105_left_no_durations">None of them has an estimated duration: add times, or ask the AI and it will work it out for you.</string>
+    <string name="day105_left_ask_ai">Let the AI fine-tune it</string>
+    <string name="day105_left_prompt">How much do I really have left today? Look at my pending tasks for today, their durations and their times, and tell me how much work is left and when I would finish. If any task has no duration, estimate it yourself and tell me.</string>
+    <plurals name="day105_left_tasks">
+        <item quantity="one">%1$d pending task</item>
+        <item quantity="other">%1$d pending tasks</item>
+    </plurals>
+    <plurals name="day105_left_unknown">
+        <item quantity="one">%1$d with no estimated duration: this is a minimum</item>
+        <item quantity="other">%1$d with no estimated duration: this is a minimum</item>
+    </plurals>
+    <plurals name="day105_left_late">
+        <item quantity="one">%1$d already running late</item>
+        <item quantity="other">%1$d already running late</item>
+    </plurals>
+
+    <string name="pal105_title">%1$s is with you</string>
+    <string name="pal105_clear">A clear day. Enjoy it, or ask the AI to fill it with something lovely.</string>
+    <string name="pal105_starting">We start whenever you are ready: one small task and we find our rhythm.</string>
+    <string name="pal105_on_track">You are doing well. Keep your pace, I am right here with you.</string>
+    <string name="pal105_almost">Nearly there: just a little left to close the day.</string>
+    <string name="pal105_done">Day closed! Everything done. Time to rest, you have earned it.</string>
+    <string name="pal105_overloaded">Today looks heavy, right? No stress: an easy day or a replan with breaks could do you good.</string>
+
+    <string name="goal105_week_title">Your week</string>
+    <string name="goal105_week_points">%1$d of %2$d points this week</string>
+    <string name="goal105_week_day">Day %1$d of 7</string>
+    <string name="goal105_week_note">The bar tracks your week in points; your goals are your north star, with no invented percentages.</string>
+    <string name="goal105_week_done">Weekly points goal reached. Time to celebrate!</string>
+</resources>

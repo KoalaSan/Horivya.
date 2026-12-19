@@ -71,7 +71,12 @@ import com.horivya.app.ui.navigation.AppNavigator
 import com.horivya.app.ui.navigation.SmartViewKey
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.temporal.TemporalAdjusters
 
 class TemplatesViewModel(private val c: AppContainer) : ViewModel() {
     val templates = c.templates.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -86,6 +91,57 @@ class TemplatesViewModel(private val c: AppContainer) : ViewModel() {
 
     /** Creates the list or routine and returns its id. */
     suspend fun use(template: TemplateEntity): Long = c.templates.apply(template)
+
+    /**
+     * Week template (1.0.5): creates the dated tasks plus its routine, skipping any
+     * task already present that week with the same title+date and a same-named routine,
+     * so applying twice never duplicates. Returns (created, skipped).
+     */
+    suspend fun applyWeek(
+        items: List<Pair<LocalDate, String>>,
+        time: LocalTime,
+        routineName: String,
+        routineSteps: List<String>,
+    ): Pair<Int, Int> {
+        if (items.isEmpty()) return 0 to 0
+        val from = items.minOf { it.first }
+        val to = items.maxOf { it.first }
+        val existing = c.tasks.observeDueBetween(from, to).first()
+            .map { it.task.title.trim().lowercase() to it.task.dueDate }.toSet()
+        var created = 0
+        var skipped = 0
+        for ((date, title) in items) {
+            if (title.trim().lowercase() to date in existing) { skipped++; continue }
+            c.tasks.create(com.horivya.app.data.repo.TaskDraft(title = title, dueDate = date, dueTime = time, estimatedMinutes = 45))
+            created++
+        }
+        if (c.routines.getRoutines().none { it.name.equals(routineName, ignoreCase = true) }) {
+            c.routines.create(
+                com.horivya.app.data.repo.RoutineDraft(
+                    name = routineName,
+                    steps = routineSteps.map { com.horivya.app.data.repo.StepDraft(title = it) },
+                ),
+            )
+        }
+        return created to skipped
+    }
+}
+
+private data class WeekPreset(
+    val nameRes: Int, val descRes: Int, val itemsRes: Int, val stepsRes: Int,
+    val routineRes: Int, val time: LocalTime,
+)
+
+private val WEEK_PRESETS = listOf(
+    WeekPreset(R.string.b105_week_study, R.string.b105_week_study_desc, R.array.b105_week_study_items, R.array.b105_week_study_steps, R.string.b105_week_routine_study, LocalTime.of(17, 0)),
+    WeekPreset(R.string.b105_week_calm, R.string.b105_week_calm_desc, R.array.b105_week_calm_items, R.array.b105_week_calm_steps, R.string.b105_week_routine_calm, LocalTime.of(10, 0)),
+    WeekPreset(R.string.b105_week_work, R.string.b105_week_work_desc, R.array.b105_week_work_items, R.array.b105_week_work_steps, R.string.b105_week_routine_work, LocalTime.of(9, 0)),
+)
+
+/** Monday of the week to fill: this week, or next when the weekend already arrived. */
+private fun weekStart(today: LocalDate): LocalDate {
+    val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    return if (today.dayOfWeek >= DayOfWeek.SATURDAY) monday.plusWeeks(1) else monday
 }
 
 private val KIND_ORDER = listOf(TemplateKind.TASKS, TemplateKind.SHOPPING, TemplateKind.ROUTINE)
@@ -114,6 +170,8 @@ fun TemplatesScreen(nav: AppNavigator) {
     var creating by rememberSaveable { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<TemplateEntity?>(null) }
     var applying by remember { mutableStateOf(false) }
+    var weekConfirm by remember { mutableStateOf<WeekPreset?>(null) }
+    val resources = androidx.compose.ui.platform.LocalResources.current
 
     fun use(t: TemplateEntity) {
         if (applying) return
@@ -148,16 +206,6 @@ fun TemplatesScreen(nav: AppNavigator) {
         },
     ) { padding ->
         val all = templates ?: return@SettingsScaffold
-        if (all.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(padding)) {
-                // No action button here: the extended FAB already says "New template".
-                EmptyState(
-                    title = stringResource(R.string.templates_empty_title),
-                    message = stringResource(R.string.templates_empty_message),
-                )
-            }
-            return@SettingsScaffold
-        }
         val grouped = all.groupBy { if (it.kind in KIND_ORDER) it.kind else TemplateKind.TASKS }
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -169,6 +217,42 @@ fun TemplatesScreen(nav: AppNavigator) {
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            item(key = "week-header") {
+                Column {
+                    SectionHeader(stringResource(R.string.b105_week_title))
+                    Text(
+                        stringResource(R.string.b105_week_intro),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                }
+            }
+            items(WEEK_PRESETS, key = { "week-${it.nameRes}" }) { preset ->
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(start = 16.dp, top = 12.dp, end = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(preset.nameRes), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                stringResource(preset.descRes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        FilledTonalButton(onClick = { weekConfirm = preset }, enabled = !applying) {
+                            Text(stringResource(R.string.templates_use))
+                        }
+                    }
+                }
+            }
+            if (all.isEmpty()) {
+                item(key = "empty") {
+                    EmptyState(
+                        title = stringResource(R.string.templates_empty_title),
+                        message = stringResource(R.string.templates_empty_message),
+                    )
+                }
+            }
             item {
                 Text(
                     stringResource(R.string.templates_intro),
@@ -194,6 +278,44 @@ fun TemplatesScreen(nav: AppNavigator) {
         }
     }
 
+    weekConfirm?.let { preset ->
+        val monday = weekStart(com.horivya.app.domain.LogicalDay.today())
+        val titles = resources.getStringArray(preset.itemsRes).toList()
+        val dated = titles.mapIndexed { i, title -> monday.plusDays(i.toLong()) to title }
+            .filter { !it.first.isBefore(com.horivya.app.domain.LogicalDay.today()) }
+        AlertDialog(
+            onDismissRequest = { weekConfirm = null },
+            title = { Text(stringResource(R.string.b105_week_confirm_title, stringResource(preset.nameRes))) },
+            text = {
+                Text(stringResource(
+                    R.string.b105_week_confirm_message, dated.size,
+                    com.horivya.app.ui.common.Formatters.shortDate(dated.firstOrNull()?.first ?: monday),
+                    com.horivya.app.ui.common.Formatters.shortDate(monday.plusDays(6)),
+                ))
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    weekConfirm = null
+                    if (!applying) {
+                        applying = true
+                        scope.launch {
+                            try {
+                                val (created, skipped) = vm.applyWeek(
+                                    dated, preset.time,
+                                    resources.getString(preset.routineRes),
+                                    resources.getStringArray(preset.stepsRes).toList(),
+                                )
+                                scope.showMessage(snackbar, resources.getString(R.string.b105_week_done, created, skipped))
+                            } finally { applying = false }
+                        }
+                    }
+                }) { Text(stringResource(R.string.b105_week_apply)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { weekConfirm = null }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
     if (creating) {
         TemplateEditor(initial = null, onSave = vm::save, onDismiss = { creating = false })
     }

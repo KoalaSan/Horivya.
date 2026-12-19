@@ -296,6 +296,36 @@ class GeminiGateway(
         }
     }
 
+    /**
+     * One-shot multimodal request (1.0.5 fridge photo): the caller must have explicit
+     * per-send consent before calling. [jpegBase64] is sent as inline data and never stored.
+     * Returns the model's plain text, or the usual error codes.
+     */
+    suspend fun describeImage(model: String, prompt: String, jpegBase64: String): GeminiResult<String> {
+        val normalized = normalizeModel(model)
+        if (!isChatCapableModel(normalized)) return GeminiResult.Error("INVALID_MODEL")
+        if (jpegBase64.isBlank() || jpegBase64.length > 4_000_000) return GeminiResult.Error("REQUEST")
+        val payload = JSONObject()
+            .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", JSONArray()
+                .put(JSONObject().put("text", prompt.take(2000)))
+                .put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", jpegBase64))))))
+            .put("generationConfig", JSONObject().put("maxOutputTokens", 1024).apply {
+                thinkingLevel(model, 1024)?.let { put("thinkingConfig", JSONObject().put("thinkingLevel", it)) }
+            })
+            .toString()
+        return when (val r = request("POST", "/v1beta/$normalized:generateContent", parse = ::JSONObject, payload = payload)) {
+            is GeminiResult.Error -> r
+            is GeminiResult.Ok -> {
+                val parts = r.value.optJSONArray("candidates")?.optJSONObject(0)
+                    ?.optJSONObject("content")?.optJSONArray("parts")
+                val text = buildString {
+                    if (parts != null) for (i in 0 until parts.length()) append(parts.optJSONObject(i)?.optString("text").orEmpty())
+                }.trim()
+                if (text.isBlank()) GeminiResult.Error("EMPTY") else GeminiResult.Ok(text)
+            }
+        }
+    }
+
     private fun normalizeModel(value: String): String {
         val id = value.trim().substringAfterLast('/').removeSuffix(":generateContent").removeSuffix(":streamGenerateContent")
         return id.takeIf { it.matches(Regex("[A-Za-z0-9._-]{3,120}")) }?.let { "models/$it" }.orEmpty()

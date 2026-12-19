@@ -56,6 +56,10 @@ data class FocusPrefs(
     val alertSound: Boolean = true,
     val alertVibration: Boolean = true,
     val keepScreenOn: Boolean = false,
+    /** Guided break: breathing/stretch guidance on screen during breaks. */
+    val guidedBreak: Boolean = true,
+    /** Smart Do Not Disturb while a work session runs (see FocusInterruptionController.applySmart). */
+    val smartDnd: Boolean = false,
 ) {
     fun plan(workMinutes: Int) = FocusPlan(
         workMinutes = workMinutes,
@@ -89,6 +93,21 @@ class FocusController(
     init {
         // Rebuild the ongoing notification after process death; the alarm still ends the phase.
         if (_state.value.isActive) FocusNotification.showOngoing(context, _state.value)
+        // Re-apply (or clear a stale) smart Do Not Disturb for the restored state.
+        syncSmartDnd(_state.value)
+    }
+
+    /**
+     * Smart Do Not Disturb follows the state exactly: on only while a work phase is
+     * running and the toggle is enabled; restored on pause, break, pending and stop.
+     * Called from [save] so no transition can forget it.
+     */
+    private fun syncSmartDnd(s: FocusState) {
+        if (s.isRunning && s.phase == FocusPhase.WORK && _focusPrefs.value.smartDnd) {
+            interruptions.applySmart()
+        } else {
+            interruptions.restoreSmart()
+        }
     }
 
     fun updatePrefs(newPrefs: FocusPrefs) {
@@ -106,7 +125,10 @@ class FocusController(
             putBoolean("pref_sound", clean.alertSound)
             putBoolean("pref_vibration", clean.alertVibration)
             putBoolean("pref_keep_screen", clean.keepScreenOn)
+            putBoolean("pref_guided_break", clean.guidedBreak)
+            putBoolean("pref_smart_dnd", clean.smartDnd)
         }
+        syncSmartDnd(_state.value)
         // Cycle edits also steer the run in progress (its upcoming phases), never the phase ticking now.
         val s = _state.value
         if (s.isActive || s.hasPending) {
@@ -181,9 +203,11 @@ class FocusController(
             val focusedMs = FocusRestore.focusedMs(s.plannedMinutes, s.endsAt, s.pausedRemainingMs, System.currentTimeMillis())
             repo.finish(s.sessionId, focusedMs / 1000, completed)
         }
-        interruptions.restore()
         FocusNotification.cancelOngoing(context)
+        // save() restores smart Do Not Disturb first; the legacy options restore
+        // after it, so using both can never leave the filter stuck.
         save(FocusState(plannedMinutes = s.plan.workMinutes, plan = s.plan, lastFinished = s.lastFinished))
+        interruptions.restore()
     }
 
     /** Skips the current phase: a skipped work phase is recorded as stopped early (no point). */
@@ -273,7 +297,7 @@ class FocusController(
     private fun phaseDoneText(from: FocusState, nextPhase: FocusPhase): Pair<String, String> =
         if (from.phase == FocusPhase.WORK) {
             context.getString(R.string.focus_done_title) to
-                if (from.taskTitle.isNotEmpty()) {
+                if (from.taskTitle.isNotEmpty() && !com.horivya.app.reminders.PrivacyMode.isOn(context)) {
                     context.getString(R.string.focus_done_text_task, from.plannedMinutes, from.taskTitle)
                 } else {
                     context.getString(R.string.focus_done_text, from.plannedMinutes)
@@ -329,6 +353,7 @@ class FocusController(
             putBoolean("finished_points", s.lastFinished?.pointsEarned ?: false)
         }
         if (s.isActive) FocusNotification.showOngoing(context, s) else FocusNotification.cancelOngoing(context)
+        syncSmartDnd(s)
     }
 
     private fun load(): FocusState {
@@ -374,5 +399,7 @@ class FocusController(
         alertSound = prefs.getBoolean("pref_sound", true),
         alertVibration = prefs.getBoolean("pref_vibration", true),
         keepScreenOn = prefs.getBoolean("pref_keep_screen", false),
+        guidedBreak = prefs.getBoolean("pref_guided_break", true),
+        smartDnd = prefs.getBoolean("pref_smart_dnd", false),
     )
 }
