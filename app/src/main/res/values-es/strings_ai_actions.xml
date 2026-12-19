@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_quick_title">Con Horivya IA</string>
+    <string name="ai_action_prioritise">Priorizar mis tareas</string>
+    <string name="ai_action_prioritise_prompt">Revisa mis tareas pendientes y proponme prioridades y un orden para atacarlas, explicándome por qué.</string>
+    <string name="ai_action_duplicates">Limpiar duplicadas</string>
+    <string name="ai_action_duplicates_prompt">Busca tareas duplicadas o muy parecidas y proponme cuáles fusionar o eliminar.</string>
+    <string name="ai_action_fill_gaps">Rellenar huecos</string>
+    <string name="ai_action_fill_gaps_prompt">Mira mi calendario y proponme cómo aprovechar los huecos libres de esta semana con mis tareas pendientes, sin solapes y con descansos.</string>
+    <string name="ai_action_organise_week">Organiza mi semana</string>
+    <string name="ai_action_organise_week_prompt">Organiza mi semana: revisa tareas vencidas y pendientes, rutinas y compra, y proponme un plan por días sin solapes, con descansos y tiempo libre.</string>
+    <string name="ai_action_aisles">Agrupar por pasillo</string>
+    <string name="ai_action_aisles_prompt">Agrupa los artículos de mi lista de la compra por pasillos del súper para comprar más rápido.</string>
+    <string name="ai_action_missing">Sugerir faltantes</string>
+    <string name="ai_action_missing_prompt">Revisa mis listas de la compra y sugiéreme artículos que me puedan faltar según lo que suelo comprar.</string>
+    <string name="ai_action_routines">Ajustar mis rutinas</string>
+    <string name="ai_action_routines_prompt">Revisa mis rutinas y sus horarios y proponme ajustes para que encajen mejor en mi día.</string>
+    <string name="ai_action_new_routine">Crear una rutina</string>
+    <string name="ai_action_new_routine_prompt">Ayúdame a crear una rutina nueva: pregúntame para qué y proponme los pasos y los horarios.</string>
+    <string name="ai_action_focus">Preparar sesión de foco</string>
+    <string name="ai_action_focus_prompt">Prepárame una sesión de concentración: elige mi tarea pendiente más importante y proponme cuánto tiempo concentrarme y por dónde empezar.</string>
+    <string name="ai_action_overdue">Repartir vencidas</string>
+    <string name="ai_action_overdue_prompt">Reparte mis tareas vencidas entre los próximos días para que no se acumulen, sin solapes.</string>
+    <string name="insights_achievements">Logros</string>
+    <string name="achievement_first_points">Primeros puntos ganados</string>
+    <string name="achievement_week_goal">Objetivo semanal alcanzado</string>
+    <string name="achievement_focus_bonus">Extra de concentración ganado</string>
+    <string name="achievement_record_day">Mejor día: %1$d puntos</string>
+    <string name="achievement_locked">Todavía no</string>
+    <string name="ai_example_capture_chip">Mañana: estudiar, compra y gimnasio</string>
+    <string name="ai_example_capture_prompt">Mañana voy a estudiar matemáticas, añade leche y huevos a la compra y a las 18:00 gimnasio.</string>
+    <string name="ai_example_shopping_chip">Añadir a la compra</string>
+    <string name="ai_example_shopping_prompt">Añade leche, huevos y pan a la lista de la compra.</string>
+    <string name="more_ai_slogan">La IA manda; el resto apoya</string>
+    <string name="achievement_total_25">25 puntos en total</string>
+    <string name="achievement_record_5">5 puntos en un solo día</string>
+</resources>

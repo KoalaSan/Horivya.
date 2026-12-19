@@ -402,7 +402,7 @@
         <item quantity="other">%d minutos, completado</item>
     </plurals>
     <string name="focus_history_stopped">Detenido después de %1$d de %2$d min</string>
-    <string name="insights_title">Perspectivas</string>
+    <string name="insights_title">Progreso</string>
     <string name="insights_intro">Una mirada tranquila a tu semana. Contado sólo con este teléfono.</string>
     <string name="insights_done_today">Hecho hoy</string>
     <string name="insights_open">Abierto</string>
@@ -774,18 +774,18 @@
     <string name="templates_delete_message">Se eliminará “%1$s”. Las listas y rutinas ya creadas permanecen como están.</string>
     <string name="templates_empty_title">Sin plantillas</string>
     <string name="templates_empty_message">Crea uno con el botón de abajo.</string>
-    <string name="greeting_morning">Buen día</string>
+    <string name="greeting_morning">Buenos días</string>
     <string name="greeting_afternoon">Buenas tardes</string>
     <string name="greeting_evening">Buenas noches</string>
-    <string name="greeting_night">Hola noctámbulo</string>
-    <string name="today_summary_clear">Estás todo claro</string>
+    <string name="greeting_night">Hola, noctámbulo</string>
+    <string name="today_summary_clear">Día despejado</string>
     <plurals name="today_summary_left">
         <item quantity="one">%d tarea restante</item>
         <item quantity="other">%d tareas restantes</item>
     </plurals>
     <plurals name="today_summary_done">
-        <item quantity="one">%d hecho</item>
-        <item quantity="other">%d hecho</item>
+        <item quantity="one">%d hecha</item>
+        <item quantity="other">%d hechas</item>
     </plurals>
     <plurals name="today_routines_left">
         <item quantity="one">%d rutina para terminar</item>
@@ -793,18 +793,32 @@
     </plurals>
     <string name="today_move_to_today">Mover a hoy</string>
     <string name="today_empty_title">Nada planeado para hoy</string>
-    <string name="today_empty_message">Disfrute de la calma o agregue una tarea con el botón a continuación.</string>
-    <string name="today_all_done_title">Todo hecho por hoy.</string>
-    <string name="today_all_done_message">Buen trabajo. Todo lo que se debe hoy está terminado.</string>
+    <string name="today_empty_message">Disfruta de la calma o pídele a Horivya IA que te planifique algo.</string>
+    <string name="today_all_done_title">Todo hecho por hoy</string>
+    <string name="today_all_done_message">Buen trabajo: todo lo de hoy está terminado.</string>
     <string name="today_nothing_else">Nada más vence hoy.</string>
     <string name="today_upcoming_reminders">Próximos recordatorios</string>
     <string name="today_see_all">Ver todo</string>
     <string name="today_completed_today">Completado hoy</string>
-    <string name="today_routine_done">hecho por hoy</string>
-    <string name="today_notifications_off">Las notificaciones están desactivadas, por lo que los recordatorios no pueden avisarte.</string>
-    <string name="today_notifications_fix">Arreglar</string>
+    <string name="today_routine_done">Hecha por hoy</string>
+    <string name="today_notifications_off">Las notificaciones están desactivadas y los recordatorios no podrán avisarte.</string>
+    <string name="today_notifications_fix">Activar</string>
     <string name="action_expand">Expandir</string>
     <string name="action_collapse">Colapsar</string>
+    <string name="today_next_up">Lo siguiente: %1$s</string>
+    <string name="today_urgent_overdue">Lo más urgente: %1$s</string>
+    <string name="today_ai_title">Pídele algo a Horivya IA</string>
+    <string name="today_ai_subtitle">Tareas, compra, rutinas o tu día entero, en una sola frase.</string>
+    <string name="today_ai_organize">Organízamelo</string>
+    <string name="today_ai_organize_prompt">Organiza mi día: revisa mis tareas vencidas y pendientes, mis rutinas y la compra, y proponme un plan sin solapes, con descansos y algo de tiempo libre.</string>
+    <string name="today_ai_ask">Pedir a la IA</string>
+    <string name="today_ai_voice">Pedir por voz</string>
+    <string name="today_suggestion_title">Una sugerencia para ti</string>
+    <string name="today_suggestion_overdue">«%1$s» sigue vencida. ¿La reprogramamos o la dividimos en pasos más pequeños?</string>
+    <string name="today_suggestion_prompt">«%1$s» está vencida. Propón reprogramarla o dividirla en pasos más pequeños, lo que mejor encaje en mi día.</string>
+    <string name="today_suggestion_action">Resolverlo con la IA</string>
+    <string name="gamification_plus_one">+%1$d punto</string>
+    <string name="gamification_week_goal_progress">%1$d de %2$d esta semana</string>
     <plurals name="today_keep_streak">
         <item quantity="one">%1$d paso para mantener tu racha de %2$d días</item>
         <item quantity="other">%1$d pasos para mantener tu racha de %2$d días</item>
