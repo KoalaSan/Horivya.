@@ -53,8 +53,9 @@ val requireSigning = providers.environmentVariable("HORIVYA_REQUIRE_SIGNING").or
 
 /**
  * Fails the build when the merged manifest asks for a permission Horivya must not have. INTERNET is allowed only for
- * the optional, user-approved update check (see the update package); network-state, Wi-Fi-state, broad storage and
- * advertising-ID permissions stay forbidden, so a dependency cannot quietly add them.
+ * the optional, user-approved update check and REQUEST_INSTALL_PACKAGES only so Horivya can hand a downloaded update
+ * to Android's installer after the user allows it (see the update package); network-state, Wi-Fi-state, broad
+ * storage and advertising-ID permissions stay forbidden, so a dependency cannot quietly add them.
  */
 abstract class VerifyOfflineManifestTask : DefaultTask() {
     @get:InputFile
