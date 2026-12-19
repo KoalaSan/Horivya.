@@ -26,6 +26,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
 import com.horivya.app.data.prefs.Accent
+import com.horivya.app.data.prefs.ContrastLevel
+import com.horivya.app.data.prefs.DensityMode
+import com.horivya.app.data.prefs.TextSize
 import com.horivya.app.data.prefs.ThemeMode
 
 /** Seed colours of the accent palettes offered when dynamic colour is off. */
@@ -35,7 +38,17 @@ fun Accent.seed(): Color = when (this) {
     Accent.OCEAN -> Color(0xFF256A7C)
     Accent.DUSK -> Color(0xFF5A5891)
     Accent.CLAY -> Color(0xFF9A5A3A)
+    Accent.TOMI_ROSE -> Color(0xFFC94F63)
+    Accent.LAVENDER -> Color(0xFF7A6BC2)
+    Accent.CUSTOM -> Color(0xFF2F6B4F)
 }
+
+/** Seed from the user's own hue/saturation sliders. */
+fun customSeed(hue: Int, saturation: Int): Color =
+    Color(ColorUtils.HSLToColor(floatArrayOf(hue.coerceIn(0, 360).toFloat(), saturation.coerceIn(20, 100) / 100f, 0.38f)))
+
+fun seedFor(accent: Accent, customHue: Int, customSaturation: Int): Color =
+    if (accent == Accent.CUSTOM) customSeed(customHue, customSaturation) else accent.seed()
 
 /** Colours that carry meaning in the app and stay recognisable in every theme. */
 data class HorivyaColors(
@@ -135,6 +148,14 @@ private fun darkScheme(seed: Color, amoled: Boolean): ColorScheme {
     return if (amoled) base.amoled() else base
 }
 
+/** Dynamic colour can pair a peach primary with a navy secondary; selections must follow the primary. */
+private fun ColorScheme.harmonised(): ColorScheme = copy(
+    secondary = primary,
+    onSecondary = onPrimary,
+    secondaryContainer = primaryContainer,
+    onSecondaryContainer = onPrimaryContainer,
+)
+
 /** True black backgrounds for OLED screens; containers stay just above black so cards remain visible. */
 private fun ColorScheme.amoled(): ColorScheme = copy(
     background = Color.Black,
@@ -144,6 +165,15 @@ private fun ColorScheme.amoled(): ColorScheme = copy(
     surfaceContainer = Color(0xFF111413),
     surfaceContainerHigh = Color(0xFF171A19),
     surfaceContainerHighest = Color(0xFF1D201F),
+)
+
+/** Stronger text/outline separation without changing the chosen hue. */
+private fun ColorScheme.highContrast(dark: Boolean): ColorScheme = copy(
+    onBackground = if (dark) Color.White else Color.Black,
+    onSurface = if (dark) Color.White else Color.Black,
+    onSurfaceVariant = if (dark) Color(0xFFE8ECE9) else Color(0xFF232824),
+    outline = if (dark) Color(0xFFB9C2BB) else Color(0xFF4C554E),
+    outlineVariant = if (dark) Color(0xFF6E7A70) else Color(0xFF8A958C),
 )
 
 val HorivyaTypography = Typography().let { t ->
@@ -181,6 +211,11 @@ fun HorivyaTheme(
     dynamicColor: Boolean = true,
     amoledBlack: Boolean = false,
     accent: Accent = Accent.FERN,
+    customHue: Int = 150,
+    customSaturation: Int = 55,
+    contrast: ContrastLevel = ContrastLevel.NORMAL,
+    textSize: TextSize = TextSize.NORMAL,
+    densityMode: DensityMode = DensityMode.NORMAL,
     content: @Composable () -> Unit,
 ) {
     val dark = when (themeMode) {
@@ -191,11 +226,11 @@ fun HorivyaTheme(
     val context = LocalContext.current
     val useDynamic = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val scheme = when {
-        useDynamic && dark -> dynamicDarkColorScheme(context).let { if (amoledBlack) it.amoled() else it }
-        useDynamic -> dynamicLightColorScheme(context)
-        dark -> darkScheme(accent.seed(), amoledBlack)
-        else -> lightScheme(accent.seed())
-    }
+        useDynamic && dark -> dynamicDarkColorScheme(context).harmonised().let { if (amoledBlack) it.amoled() else it }
+        useDynamic -> dynamicLightColorScheme(context).harmonised()
+        dark -> darkScheme(seedFor(accent, customHue, customSaturation), amoledBlack)
+        else -> lightScheme(seedFor(accent, customHue, customSaturation))
+    }.let { if (contrast == ContrastLevel.HIGH) it.highContrast(dark) else it }
     val semantic = if (dark) {
         HorivyaColors(Color(0xFFFFB4A9), Color(0xFFF2C063), Color(0xFF98CBEF), Color(0xFFFFB4AB), Color(0xFF8FD3AE), listPaletteDark)
     } else {
@@ -213,7 +248,15 @@ fun HorivyaTheme(
         }
     }
 
-    androidx.compose.runtime.CompositionLocalProvider(LocalHorivyaColors provides semantic) {
+    val baseDensity = androidx.compose.ui.platform.LocalDensity.current
+    val scaledDensity = androidx.compose.ui.unit.Density(
+        density = baseDensity.density * densityMode.scale,
+        fontScale = baseDensity.fontScale * textSize.scale,
+    )
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalHorivyaColors provides semantic,
+        androidx.compose.ui.platform.LocalDensity provides scaledDensity,
+    ) {
         MaterialTheme(colorScheme = scheme, typography = HorivyaTypography, shapes = HorivyaShapes, content = content)
     }
 }
