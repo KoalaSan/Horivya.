@@ -18,7 +18,11 @@ import java.time.LocalTime
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 /** Accent palettes used when dynamic colour is off (or unavailable before Android 12). */
-enum class Accent { FERN, MOSS, OCEAN, DUSK, CLAY }
+enum class Accent { FERN, MOSS, OCEAN, DUSK, CLAY, TOMI_ROSE, LAVENDER, CUSTOM }
+
+enum class ContrastLevel { NORMAL, HIGH }
+enum class TextSize(val scale: Float) { SMALL(0.92f), NORMAL(1f), LARGE(1.12f), EXTRA_LARGE(1.25f) }
+enum class DensityMode(val scale: Float) { COMPACT(0.92f), NORMAL(1f), COMFORTABLE(1.08f) }
 
 enum class TaskSort { SMART, DUE_DATE, PRIORITY, CREATED, TITLE, MANUAL }
 
@@ -29,6 +33,12 @@ data class Settings(
     /** Subtle UI animations (transitions, entrances, press feedback). The system "remove animations" setting always wins over this. */
     val animationsEnabled: Boolean = true,
     val accent: Accent = Accent.FERN,
+    /** Custom seed colour (Accent.CUSTOM): HSL hue 0..360 and saturation 20..100. */
+    val customHue: Int = 150,
+    val customSaturation: Int = 55,
+    val contrast: ContrastLevel = ContrastLevel.NORMAL,
+    val textSize: TextSize = TextSize.NORMAL,
+    val densityMode: DensityMode = DensityMode.NORMAL,
     val userName: String = "",
     /** Time used for reminders on tasks that have a date but no time, minutes after midnight. */
     val defaultReminderMinutes: Int = 9 * 60,
@@ -36,6 +46,16 @@ data class Settings(
     val autoReminder: Boolean = true,
     val dailyAgendaEnabled: Boolean = false,
     val dailyAgendaMinutes: Int = 8 * 60,
+    /** Minutes used by the Snooze action on task and routine notifications. */
+    val notificationSnoozeMinutes: Int = 15,
+    /** Re-alert an unattended task reminder after this many minutes (0 = never, max 3 repeats). */
+    val notificationRepeatMinutes: Int = 0,
+    /** Quiet hours: alerts still arrive, but silently and without heads-up. Focus alerts keep their own toggles. */
+    val quietHoursEnabled: Boolean = false,
+    val quietStartMinutes: Int = 22 * 60,
+    val quietEndMinutes: Int = 7 * 60,
+    val eveningSummaryEnabled: Boolean = false,
+    val eveningSummaryMinutes: Int = 21 * 60,
     val weekStartsMonday: Boolean = true,
     val showCompletedToday: Boolean = true,
     val taskSort: TaskSort = TaskSort.SMART,
@@ -115,11 +135,23 @@ class SettingsRepository(private val context: Context) {
         val dynamic = booleanPreferencesKey("dynamic_color")
         val animations = booleanPreferencesKey("animations_enabled")
         val accent = stringPreferencesKey("accent")
+        val customHue = intPreferencesKey("custom_hue")
+        val customSaturation = intPreferencesKey("custom_saturation")
+        val contrast = stringPreferencesKey("contrast")
+        val textSize = stringPreferencesKey("text_size")
+        val densityMode = stringPreferencesKey("density_mode")
         val userName = stringPreferencesKey("user_name")
         val defaultReminder = intPreferencesKey("default_reminder_minutes")
         val autoReminder = booleanPreferencesKey("auto_reminder")
         val agendaEnabled = booleanPreferencesKey("daily_agenda_enabled")
         val agendaMinutes = intPreferencesKey("daily_agenda_minutes")
+        val notificationSnooze = intPreferencesKey("notification_snooze_minutes")
+        val notificationRepeat = intPreferencesKey("notification_repeat_minutes")
+        val quietEnabled = booleanPreferencesKey("quiet_hours_enabled")
+        val quietStart = intPreferencesKey("quiet_start_minutes")
+        val quietEnd = intPreferencesKey("quiet_end_minutes")
+        val eveningEnabled = booleanPreferencesKey("evening_summary_enabled")
+        val eveningMinutes = intPreferencesKey("evening_summary_minutes")
         val weekStartsMonday = booleanPreferencesKey("week_starts_monday")
         val showCompletedToday = booleanPreferencesKey("show_completed_today")
         val taskSort = stringPreferencesKey("task_sort")
@@ -182,11 +214,23 @@ class SettingsRepository(private val context: Context) {
             dynamicColor = p[Keys.dynamic] ?: d.dynamicColor,
             animationsEnabled = p[Keys.animations] ?: d.animationsEnabled,
             accent = p[Keys.accent]?.let { runCatching { Accent.valueOf(it) }.getOrNull() } ?: d.accent,
+            customHue = (p[Keys.customHue] ?: d.customHue).coerceIn(0, 360),
+            customSaturation = (p[Keys.customSaturation] ?: d.customSaturation).coerceIn(20, 100),
+            contrast = p[Keys.contrast]?.let { runCatching { ContrastLevel.valueOf(it) }.getOrNull() } ?: d.contrast,
+            textSize = p[Keys.textSize]?.let { runCatching { TextSize.valueOf(it) }.getOrNull() } ?: d.textSize,
+            densityMode = p[Keys.densityMode]?.let { runCatching { DensityMode.valueOf(it) }.getOrNull() } ?: d.densityMode,
             userName = p[Keys.userName] ?: d.userName,
             defaultReminderMinutes = p[Keys.defaultReminder] ?: d.defaultReminderMinutes,
             autoReminder = p[Keys.autoReminder] ?: d.autoReminder,
             dailyAgendaEnabled = p[Keys.agendaEnabled] ?: d.dailyAgendaEnabled,
             dailyAgendaMinutes = p[Keys.agendaMinutes] ?: d.dailyAgendaMinutes,
+            notificationSnoozeMinutes = com.horivya.app.domain.NotificationPolicy.cleanSnooze(p[Keys.notificationSnooze] ?: d.notificationSnoozeMinutes),
+            notificationRepeatMinutes = com.horivya.app.domain.NotificationPolicy.cleanRepeat(p[Keys.notificationRepeat] ?: d.notificationRepeatMinutes),
+            quietHoursEnabled = p[Keys.quietEnabled] ?: d.quietHoursEnabled,
+            quietStartMinutes = (p[Keys.quietStart] ?: d.quietStartMinutes).coerceIn(0, 1439),
+            quietEndMinutes = (p[Keys.quietEnd] ?: d.quietEndMinutes).coerceIn(0, 1439),
+            eveningSummaryEnabled = p[Keys.eveningEnabled] ?: d.eveningSummaryEnabled,
+            eveningSummaryMinutes = (p[Keys.eveningMinutes] ?: d.eveningSummaryMinutes).coerceIn(0, 1439),
             weekStartsMonday = p[Keys.weekStartsMonday] ?: d.weekStartsMonday,
             showCompletedToday = p[Keys.showCompletedToday] ?: d.showCompletedToday,
             taskSort = p[Keys.taskSort]?.let { runCatching { TaskSort.valueOf(it) }.getOrNull() } ?: d.taskSort,
@@ -249,6 +293,14 @@ class SettingsRepository(private val context: Context) {
     suspend fun setDynamicColor(value: Boolean) = context.dataStore.edit { it[Keys.dynamic] = value }
     suspend fun setAnimationsEnabled(value: Boolean) = context.dataStore.edit { it[Keys.animations] = value }
     suspend fun setAccent(accent: Accent) = context.dataStore.edit { it[Keys.accent] = accent.name }
+    suspend fun setCustomSeed(hue: Int, saturation: Int) = context.dataStore.edit {
+        it[Keys.customHue] = hue.coerceIn(0, 360)
+        it[Keys.customSaturation] = saturation.coerceIn(20, 100)
+        it[Keys.accent] = Accent.CUSTOM.name
+    }
+    suspend fun setContrast(value: ContrastLevel) = context.dataStore.edit { it[Keys.contrast] = value.name }
+    suspend fun setTextSize(value: TextSize) = context.dataStore.edit { it[Keys.textSize] = value.name }
+    suspend fun setDensityMode(value: DensityMode) = context.dataStore.edit { it[Keys.densityMode] = value.name }
     suspend fun setUserName(name: String) = context.dataStore.edit { it[Keys.userName] = name.trim().take(40) }
     suspend fun setDefaultReminderMinutes(minutes: Int) =
         context.dataStore.edit { it[Keys.defaultReminder] = minutes.coerceIn(0, 24 * 60 - 1) }
@@ -256,6 +308,34 @@ class SettingsRepository(private val context: Context) {
     suspend fun setDailyAgendaEnabled(value: Boolean) = context.dataStore.edit { it[Keys.agendaEnabled] = value }
     suspend fun setDailyAgendaMinutes(minutes: Int) =
         context.dataStore.edit { it[Keys.agendaMinutes] = minutes.coerceIn(0, 24 * 60 - 1) }
+    suspend fun setNotificationSnoozeMinutes(minutes: Int) {
+        val clean = com.horivya.app.domain.NotificationPolicy.cleanSnooze(minutes)
+        context.dataStore.edit { it[Keys.notificationSnooze] = clean }
+        com.horivya.app.reminders.NotificationPrefs.save(context, snooze = clean)
+    }
+    suspend fun setNotificationRepeatMinutes(minutes: Int) {
+        val clean = com.horivya.app.domain.NotificationPolicy.cleanRepeat(minutes)
+        context.dataStore.edit { it[Keys.notificationRepeat] = clean }
+        com.horivya.app.reminders.NotificationPrefs.save(context, repeat = clean)
+    }
+    suspend fun setQuietHoursEnabled(value: Boolean) {
+        context.dataStore.edit { it[Keys.quietEnabled] = value }
+        com.horivya.app.reminders.NotificationPrefs.save(context, quietEnabled = value)
+    }
+    suspend fun setQuietStartMinutes(minutes: Int) {
+        val clean = minutes.coerceIn(0, 1439)
+        context.dataStore.edit { it[Keys.quietStart] = clean }
+        com.horivya.app.reminders.NotificationPrefs.save(context, quietStart = clean)
+    }
+    suspend fun setQuietEndMinutes(minutes: Int) {
+        val clean = minutes.coerceIn(0, 1439)
+        context.dataStore.edit { it[Keys.quietEnd] = clean }
+        com.horivya.app.reminders.NotificationPrefs.save(context, quietEnd = clean)
+    }
+    suspend fun setEveningSummaryEnabled(value: Boolean) =
+        context.dataStore.edit { it[Keys.eveningEnabled] = value }
+    suspend fun setEveningSummaryMinutes(minutes: Int) =
+        context.dataStore.edit { it[Keys.eveningMinutes] = minutes.coerceIn(0, 1439) }
     suspend fun setWeekStartsMonday(value: Boolean) = context.dataStore.edit { it[Keys.weekStartsMonday] = value }
     suspend fun setShowCompletedToday(value: Boolean) = context.dataStore.edit { it[Keys.showCompletedToday] = value }
     suspend fun setTaskSort(sort: TaskSort) = context.dataStore.edit { it[Keys.taskSort] = sort.name }
