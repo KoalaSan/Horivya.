@@ -9,15 +9,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/horivya-org/Horivya/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/horivya-org/Horivya?label=release&color=2F6B4F"></a>
-  <a href="https://github.com/horivya-org/Horivya/actions/workflows/release.yml"><img alt="Release workflow" src="https://github.com/horivya-org/Horivya/actions/workflows/release.yml/badge.svg"></a>
+  <a href="https://github.com/KoalaSan/Horivya./releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/KoalaSan/Horivya.?label=release&color=2F6B4F"></a>
+  <a href="https://github.com/KoalaSan/Horivya./actions/workflows/release.yml"><img alt="Release workflow" src="https://github.com/KoalaSan/Horivya./actions/workflows/release.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-2F6B4F"></a>
   <img alt="Android 8.0 or newer" src="https://img.shields.io/badge/Android-8.0%2B-2F6B4F">
   <img alt="No tracking" src="https://img.shields.io/badge/tracking-none-2F6B4F">
 </p>
 
 <p align="center">
-  <a href="https://github.com/horivya-org/Horivya/releases/latest"><strong>⬇ Download the latest APK</strong></a>
+  <a href="https://github.com/KoalaSan/Horivya./releases/latest"><strong>⬇ Download the latest APK</strong></a>
 </p>
 
 Horivya is a **free Android task manager** and **daily planner** that keeps everything on your phone. Plan your day
@@ -72,8 +72,8 @@ can turn off.
 - **Material You to-do app** — dynamic colour, light, dark and AMOLED black themes, five accent palettes.
 - **Offline task manager** — JSON backup and restore (merge or replace), calendar (.ics) export, focus timer and
   quiet insights. Everything works without a connection.
-- **Update popup** — if you allow it, Horivya checks GitHub once a day and offers a newer release with its notes and
-  a one-tap download.
+- **Update popup and notification** — if you allow it, Horivya checks GitHub when you open the app and every few
+  hours in the background, notifies you about a newer release and offers it with its notes and a one-tap download.
 
 ## Screenshots
 
@@ -211,8 +211,8 @@ no sign-in. The optional update check is the only network use, and the app works
 
 - No account, no ads, no analytics, no crash reporting, no Google Play services or Firebase.
 - **One optional network request.** Horivya has the `INTERNET` permission only for the update check. On the first
-  start it asks whether to check automatically; if you agree, it sends one HTTPS request to `api.github.com` at most
-  once a day to read the newest version number. Nothing about you or your tasks is sent; like any web request, GitHub
+  start it asks whether to check automatically; if you agree, it sends one HTTPS request to `api.github.com` when
+  you open the app and every few hours in the background to read the newest version number. Nothing about you or your tasks is sent; like any web request, GitHub
   sees your IP address. Turn it off any time in *Settings → Updates*.
 - The build fails if a dependency adds network-state, Wi-Fi-state, broad storage or advertising-ID permissions.
 - Android cloud backup is disabled for Horivya; your backups are files you choose where to keep.
@@ -232,7 +232,7 @@ See [PRIVACY.md](PRIVACY.md).
 
 Horivya is distributed **only** through GitHub Releases.
 
-1. On your Android phone open **https://github.com/horivya-org/Horivya/releases/latest**.
+1. On your Android phone open **https://github.com/KoalaSan/Horivya./releases/latest**.
 2. Download `Horivya-vX.Y.Z-release.apk` from *Assets*.
 3. Open the file. Android asks you to allow your browser or file manager to **install unknown apps** — this warning
    appears for every app installed outside an app store. Allow it for that app, then tap *Install*.
@@ -270,7 +270,7 @@ factory reset) export a backup.
 Requirements: JDK 21 and the Android SDK with platform 37.
 
 ```bash
-git clone https://github.com/horivya-org/Horivya.git
+git clone https://github.com/KoalaSan/Horivya..git
 cd Horivya
 ./gradlew :app:assembleDebug           # app/build/outputs/apk/debug/app-debug.apk ("Horivya Debug")
 ./gradlew :app:testDebugUnitTest       # unit tests
@@ -328,12 +328,13 @@ how you get your data back.
 
 **Does it sync between devices?** No. Horivya is deliberately offline. Use backup and restore to move data.
 
-**Does Horivya go online?** Only for the optional update check: at most once a day it asks GitHub for the newest
+**Does Horivya go online?** Only for the optional update check: when you open the app and every few hours in the
+background it asks GitHub for the newest
 release. It sends no data about you or your tasks, and you can turn it off in *Settings → Updates*.
 
-**How do I get updates?** With the update check on, Horivya shows a popup when a new version is out; tap
+**How do I get updates?** With the update check on, Horivya notifies you and shows a popup when a new version is out; tap
 **Download**, open the file and install it over the current app. Otherwise download it from the
-[latest release](https://github.com/horivya-org/Horivya/releases/latest).
+[latest release](https://github.com/KoalaSan/Horivya./releases/latest).
 
 **Why isn't it on Google Play?** It is published on GitHub Releases, where every build is reproducible from the
 public source and signed by the project.
@@ -356,7 +357,7 @@ plants 3 days after I last did”), instead of a fixed schedule.
 
 ## Contributing
 
-Bug reports and ideas are welcome in [Issues](https://github.com/horivya-org/Horivya/issues). Read
+Bug reports and ideas are welcome in [Issues](https://github.com/KoalaSan/Horivya./issues). Read
 [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Security problems: see [SECURITY.md](SECURITY.md).
 
 ## License
@@ -371,4 +372,4 @@ sources in [docs/PRODUCT_RESEARCH.md](docs/PRODUCT_RESEARCH.md).
 
 ## Support
 
-Questions, problems and suggestions: [open an issue on GitHub](https://github.com/horivya-org/Horivya/issues).
+Questions, problems and suggestions: [open an issue on GitHub](https://github.com/KoalaSan/Horivya./issues).
