@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -49,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.horivya.app.AppContainer
 import com.horivya.app.R
+import com.horivya.app.data.db.GamificationEventEntity
 import com.horivya.app.data.db.TaskRow
 import com.horivya.app.ui.common.EmptyState
 import com.horivya.app.ui.common.Formatters
@@ -79,10 +81,49 @@ data class InsightsState(
     val streaks: List<StreakEntry> = emptyList(),
 )
 
+/** One ledger entry for the "latest points" list; [name] is the task/routine it came from, when still known. */
+data class RecentPoint(val event: GamificationEventEntity, val name: String?)
+
+/** Recent ledger entries plus the current run of logical days that earned at least one point. */
+data class ProgressLedger(val recent: List<RecentPoint> = emptyList(), val streakDays: Int = 0)
+
 /** A routine or repeating task with its streak, for the Streaks list. */
 data class StreakEntry(val id: Long, val isRoutine: Boolean, val name: String, val emoji: String, val current: Int, val best: Int)
 
 class InsightsViewModel(c: AppContainer) : ViewModel() {
+    /**
+     * The real points ledger, newest first (max 8), with names resolved from current routines and recently
+     * completed tasks. Entries whose task/routine is gone keep their kind label; nothing is invented.
+     */
+    val ledger = combine(
+        c.gamification.observeAll(),
+        c.routines.observeRoutines(),
+        c.tasks.observeCompleted(50),
+    ) { events, routines, completed ->
+        val routineNames = routines.associate { it.id to it.name }
+        val taskNames = completed.associate { it.task.id to it.task.title }
+        fun nameOf(event: GamificationEventEntity): String? {
+            val parts = event.eventKey.split(':')
+            return when (event.kind) {
+                "routine" -> parts.getOrNull(1)?.toLongOrNull()?.let(routineNames::get)
+                // "task:<id>[:<date>]" and "bonus:task:<id>[:<date>]"
+                else -> parts.firstNotNullOfOrNull { it.toLongOrNull() }?.let(taskNames::get)
+            }
+        }
+        val zone = ZoneId.systemDefault()
+        val daysWithPoints = events.mapTo(mutableSetOf()) { event ->
+            LogicalDay.dateAt(Instant.ofEpochMilli(event.occurredAt).atZone(zone).toLocalDateTime())
+        }
+        var cursor = LogicalDay.today()
+        if (cursor !in daysWithPoints) cursor = cursor.minusDays(1)
+        var streak = 0
+        while (cursor in daysWithPoints) {
+            streak++
+            cursor = cursor.minusDays(1)
+        }
+        ProgressLedger(events.take(8).map { RecentPoint(it, nameOf(it)) }, streak)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProgressLedger())
+
     val state = c.settings.settings.map { it.weekStartsMonday }.distinctUntilChanged().flatMapLatest { monday ->
         val zone = ZoneId.systemDefault()
         val today = LogicalDay.today()
@@ -131,6 +172,7 @@ class InsightsViewModel(c: AppContainer) : ViewModel() {
 fun InsightsScreen(nav: AppNavigator) {
     val vm = horivyaViewModel { c, _ -> InsightsViewModel(c) }
     val state by vm.state.collectAsStateWithLifecycle()
+    val ledger by vm.ledger.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val app = context.applicationContext as com.horivya.app.HorivyaApp
     val gamification by remember(state?.today, state?.week) {
@@ -170,7 +212,27 @@ fun InsightsScreen(nav: AppNavigator) {
                     )
                 }
             }
-            gamification?.let { points -> item { PointsCard(points) } }
+            gamification?.let { points -> item { PointsCard(points, ledger.streakDays) } }
+            item {
+                Text(
+                    stringResource(R.string.b100_progress_recent_points),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 8.dp, top = 12.dp),
+                )
+            }
+            if (ledger.recent.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.b100_progress_no_points),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                }
+            } else {
+                items(ledger.recent, key = { it.event.id }) { point -> RecentPointRow(point, s.today) }
+            }
             item { WeekCard(s) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -373,7 +435,7 @@ private fun RecentRow(row: TaskRow, today: LocalDate, onClick: () -> Unit) {
 
 /** Points, weekly goal and achievements from the real local ledger; points never go down. */
 @Composable
-private fun PointsCard(points: com.horivya.app.data.repo.GamificationSummary) {
+private fun PointsCard(points: com.horivya.app.data.repo.GamificationSummary, streakDays: Int) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -395,6 +457,11 @@ private fun PointsCard(points: com.horivya.app.data.repo.GamificationSummary) {
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
+            Text(
+                stringResource(R.string.b100_progress_week_goal),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             LinearProgressIndicator(
                 progress = { (points.weekPoints.toFloat() / points.weeklyGoal.coerceAtLeast(1)).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
@@ -403,11 +470,27 @@ private fun PointsCard(points: com.horivya.app.data.repo.GamificationSummary) {
                 drawStopIndicator = {},
             )
             Text(
-                stringResource(R.string.gamification_periods, points.todayPoints, points.weekPoints, points.monthPoints) +
-                    " · " + stringResource(R.string.gamification_breakdown, points.basePoints, points.bonusPoints),
+                stringResource(R.string.gamification_periods, points.todayPoints, points.weekPoints, points.monthPoints),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MiniStat(
+                    stringResource(R.string.b100_progress_total),
+                    stringResource(R.string.b100_progress_base_extra, points.basePoints, points.bonusPoints),
+                    Modifier.weight(1f),
+                )
+                MiniStat(
+                    stringResource(R.string.b100_progress_best_day),
+                    pluralStringResource(R.plurals.b100_progress_points_count, points.recordDay, points.recordDay),
+                    Modifier.weight(1f),
+                )
+                MiniStat(
+                    stringResource(R.string.b100_progress_streak),
+                    pluralStringResource(R.plurals.b100_progress_streak_days, streakDays, streakDays),
+                    Modifier.weight(1f),
+                )
+            }
             Text(stringResource(R.string.gamification_no_penalty), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.insights_achievements), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
@@ -438,6 +521,73 @@ private fun AchievementRow(label: String, earned: Boolean) {
         )
         if (!earned) {
             Text(stringResource(R.string.achievement_locked), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun MiniStat(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier.semantics(mergeDescendants = true) {}) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(
+            value,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** One real ledger entry: what earned it, when, and the +N it added (base + bonus). */
+@Composable
+private fun RecentPointRow(point: RecentPoint, today: LocalDate) {
+    val context = LocalContext.current
+    val event = point.event
+    val kindLabel = stringResource(
+        when (event.kind) {
+            "task" -> R.string.b100_progress_kind_task
+            "routine" -> R.string.b100_progress_kind_routine
+            "focus_bonus" -> R.string.b100_progress_kind_focus
+            else -> R.string.b100_progress_kind_other
+        },
+    )
+    val at = Instant.ofEpochMilli(event.occurredAt).atZone(ZoneId.systemDefault())
+    val whenText = "${Formatters.relativeDay(context, at.toLocalDate(), today)} ${Formatters.time(context, at.toLocalTime())}"
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 12.dp).heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Column(Modifier.padding(start = 14.dp).weight(1f)) {
+                Text(
+                    point.name ?: kindLabel,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    if (point.name != null) "$kindLabel · $whenText" else whenText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = CircleShape) {
+                Text(
+                    stringResource(R.string.b100_progress_plus, event.basePoints + event.bonusPoints),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                )
+            }
         }
     }
 }

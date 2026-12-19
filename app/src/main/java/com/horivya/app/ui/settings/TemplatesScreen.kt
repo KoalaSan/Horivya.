@@ -150,14 +150,10 @@ fun TemplatesScreen(nav: AppNavigator) {
         val all = templates ?: return@SettingsScaffold
         if (all.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(padding)) {
+                // No action button here: the extended FAB already says "New template".
                 EmptyState(
                     title = stringResource(R.string.templates_empty_title),
                     message = stringResource(R.string.templates_empty_message),
-                    action = {
-                        Button(onClick = { creating = true }) {
-                            Text(stringResource(R.string.templates_new))
-                        }
-                    },
                 )
             }
             return@SettingsScaffold

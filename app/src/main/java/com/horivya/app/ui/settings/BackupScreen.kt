@@ -1,5 +1,6 @@
 package com.horivya.app.ui.settings
 
+import android.content.Intent
 import android.content.res.Resources
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -22,13 +23,17 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FileUpload
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.SettingsBackupRestore
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -52,6 +57,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.horivya.app.AppContainer
@@ -71,6 +77,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -87,15 +94,50 @@ sealed interface BackupUiState {
     data class WriteFailed(val detail: String) : BackupUiState
     data class ImportFailed(val detail: String) : BackupUiState
     data class Exported(val counts: BackupCounts) : BackupUiState
-    data class Merged(val added: BackupCounts, val skipped: BackupCounts) : BackupUiState
-    data class Replaced(val counts: BackupCounts) : BackupUiState
+    data class Created(val name: String) : BackupUiState
+    data class Merged(val added: BackupCounts, val skipped: BackupCounts, val safetyName: String) : BackupUiState
+    data class Replaced(val counts: BackupCounts, val safetyName: String) : BackupUiState
+    data object Undone : BackupUiState
 
-    enum class Work { EXPORTING, CALENDAR, READING, IMPORTING }
+    enum class Work { EXPORTING, CALENDAR, READING, IMPORTING, CREATING }
 }
 
-class BackupViewModel(private val container: AppContainer, private val service: BackupService) : ViewModel() {
+class BackupViewModel(
+    private val container: AppContainer,
+    private val service: BackupService,
+    private val appContext: android.content.Context,
+) : ViewModel() {
     private val _state = MutableStateFlow<BackupUiState>(BackupUiState.Idle)
     val state: StateFlow<BackupUiState> = _state.asStateFlow()
+
+    /** Last-backup info, local copies and current counts shown at the top of the screen. */
+    data class Info(
+        val lastBackupAt: Long = 0,
+        val lastBackupSize: Long = 0,
+        val current: BackupCounts = BackupCounts(),
+        val local: List<BackupService.LocalBackup> = emptyList(),
+        val autoFrequency: String = "OFF",
+        val retention: Int = 5,
+    )
+
+    private val _info = MutableStateFlow(Info())
+    val info: StateFlow<Info> = _info.asStateFlow()
+
+    init { refresh() }
+
+    fun refresh() {
+        container.appScope.launch {
+            val s = container.settings.current()
+            _info.value = Info(
+                lastBackupAt = s.lastBackupAt,
+                lastBackupSize = s.lastBackupSize,
+                current = runCatching { service.currentCounts() }.getOrDefault(BackupCounts()),
+                local = service.localBackups(),
+                autoFrequency = s.backupAutoFrequency,
+                retention = s.backupRetention,
+            )
+        }
+    }
 
     /** Work runs in the app scope: leaving the screen must not stop an import halfway through its follow-up steps. */
     private fun run(work: BackupUiState.Work, block: suspend () -> BackupUiState) {
@@ -103,13 +145,14 @@ class BackupViewModel(private val container: AppContainer, private val service: 
         _state.value = BackupUiState.Working(work)
         container.appScope.launch {
             _state.value = try {
-                block()
+                block().also { refresh() }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 val detail = e.message ?: e.javaClass.simpleName
                 when (work) {
-                    BackupUiState.Work.EXPORTING, BackupUiState.Work.CALENDAR -> BackupUiState.WriteFailed(detail)
+                    BackupUiState.Work.EXPORTING, BackupUiState.Work.CALENDAR, BackupUiState.Work.CREATING ->
+                        BackupUiState.WriteFailed(detail)
                     BackupUiState.Work.READING -> BackupUiState.ReadFailed(BackupError.Unreadable(detail))
                     BackupUiState.Work.IMPORTING -> BackupUiState.ImportFailed(detail)
                 }
@@ -118,6 +161,47 @@ class BackupViewModel(private val container: AppContainer, private val service: 
     }
 
     fun export(uri: Uri) = run(BackupUiState.Work.EXPORTING) { BackupUiState.Exported(service.export(uri)) }
+
+    fun createNow() = run(BackupUiState.Work.CREATING) {
+        val retention = container.settings.current().backupRetention
+        BackupUiState.Created(service.createLocalBackup(BackupService.LocalBackup.Kind.MANUAL, retention).name)
+    }
+
+    fun openLocal(name: String) = run(BackupUiState.Work.READING) {
+        when (val result = service.readLocal(name)) {
+            is BackupReadResult.Failure -> BackupUiState.ReadFailed(result.error)
+            is BackupReadResult.Success -> BackupUiState.Preview(
+                file = result.file,
+                current = service.currentCounts(),
+                restoreSettings = result.file.settings != null,
+            )
+        }
+    }
+
+    fun deleteLocal(name: String) {
+        container.appScope.launch {
+            service.deleteLocalBackup(name)
+            refresh()
+        }
+    }
+
+    fun setAutoFrequency(value: String) {
+        _info.update { it.copy(autoFrequency = value) }
+        container.appScope.launch {
+            container.settings.setBackupAutoFrequency(value)
+            com.horivya.app.backup.AutoBackupWork.schedule(appContext)
+            refresh()
+        }
+    }
+
+    fun setRetention(value: Int) {
+        _info.update { it.copy(retention = value) }
+        container.appScope.launch {
+            container.settings.setBackupRetention(value)
+            refresh()
+        }
+    }
+
 
     /** Calendar export reports through [onDone] (a count) instead of replacing the screen state. */
     fun exportCalendar(uri: Uri, onDone: (Int) -> Unit) = run(BackupUiState.Work.CALENDAR) {
@@ -145,14 +229,22 @@ class BackupViewModel(private val container: AppContainer, private val service: 
     fun merge() {
         val p = _state.value as? BackupUiState.Preview ?: return
         run(BackupUiState.Work.IMPORTING) {
-            val plan = service.merge(p.file, p.restoreSettings)
-            BackupUiState.Merged(plan.added, plan.skipped)
+            val (plan, safety) = service.merge(p.file, p.restoreSettings)
+            BackupUiState.Merged(plan.added, plan.skipped, safety)
         }
     }
 
     fun replace() {
         val p = _state.value as? BackupUiState.Preview ?: return
-        run(BackupUiState.Work.IMPORTING) { BackupUiState.Replaced(service.replace(p.file, p.restoreSettings)) }
+        run(BackupUiState.Work.IMPORTING) {
+            val (counts, safety) = service.replace(p.file, p.restoreSettings)
+            BackupUiState.Replaced(counts, safety)
+        }
+    }
+
+    fun undoImport(safetyName: String) = run(BackupUiState.Work.IMPORTING) {
+        service.undoImport(safetyName)
+        BackupUiState.Undone
     }
 
     fun dismiss() {
@@ -164,11 +256,27 @@ class BackupViewModel(private val container: AppContainer, private val service: 
 fun BackupScreen(nav: AppNavigator) {
     val appContext = LocalContext.current.applicationContext
     val resources = LocalResources.current
-    val vm = horivyaViewModel { c, _ -> BackupViewModel(c, BackupService(appContext, c)) }
+    val vm = horivyaViewModel { c, _ -> BackupViewModel(c, BackupService(appContext, c), appContext) }
     val state by vm.state.collectAsStateWithLifecycle()
+    val info by vm.info.collectAsStateWithLifecycle()
     val snackbar = LocalSnackbarHost.current
     val scope = rememberCoroutineScope()
     var confirmReplace by rememberSaveable { mutableStateOf(false) }
+    var confirmDeleteLocal by rememberSaveable { mutableStateOf<String?>(null) }
+
+    fun shareLocal(name: String) {
+        val file = java.io.File(java.io.File(appContext.filesDir, "backups"), name)
+        val uri = FileProvider.getUriForFile(appContext, "${appContext.packageName}.fileprovider", file)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/json"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        appContext.startActivity(
+            Intent.createChooser(intent, resources.getString(R.string.backup_share_title))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) vm.export(uri)
@@ -211,7 +319,72 @@ fun BackupScreen(nav: AppNavigator) {
                 onToggleSettings = vm::setRestoreSettings,
                 onMerge = vm::merge,
                 onReplace = { confirmReplace = true },
+                onUndo = vm::undoImport,
+                onShare = ::shareLocal,
             )
+
+            LastBackupCard(info = info, busy = busy, onCreateNow = vm::createNow)
+
+            SettingsGroup(stringResource(R.string.backup_section_auto)) {
+                Text(
+                    stringResource(R.string.backup_auto_summary),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf(
+                        "OFF" to R.string.backup_auto_off,
+                        "DAILY" to R.string.backup_auto_daily,
+                        "WEEKLY" to R.string.backup_auto_weekly,
+                    ).forEach { (value, label) ->
+                        FilterChip(
+                            selected = info.autoFrequency == value,
+                            onClick = { vm.setAutoFrequency(value) },
+                            label = { Text(stringResource(label)) },
+                        )
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(stringResource(R.string.backup_retention), modifier = Modifier.weight(1f))
+                    listOf(3, 5, 10).forEach { n ->
+                        FilterChip(
+                            selected = info.retention == n,
+                            onClick = { vm.setRetention(n) },
+                            label = { Text(n.toString()) },
+                        )
+                    }
+                }
+            }
+
+            SettingsGroup(stringResource(R.string.backup_section_local)) {
+                if (info.local.isEmpty()) {
+                    Text(
+                        stringResource(R.string.backup_local_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                } else {
+                    info.local.forEachIndexed { index, local ->
+                        if (index > 0) SettingsDivider()
+                        LocalBackupRow(
+                            local = local,
+                            busy = busy,
+                            onRestore = { vm.openLocal(local.name) },
+                            onShare = { shareLocal(local.name) },
+                            onDelete = { confirmDeleteLocal = local.name },
+                        )
+                    }
+                }
+            }
 
             SettingsGroup(stringResource(R.string.backup_section_export)) {
                 ActionBlock(
@@ -223,6 +396,12 @@ fun BackupScreen(nav: AppNavigator) {
                         Text(stringResource(R.string.backup_export_button))
                     }
                 }
+                Text(
+                    stringResource(R.string.backup_no_key),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
                 SettingsDivider()
                 ActionBlock(
                     icon = Icons.Outlined.CalendarMonth,
@@ -276,6 +455,140 @@ fun BackupScreen(nav: AppNavigator) {
             dismissButton = { TextButton(onClick = { confirmReplace = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
+
+    confirmDeleteLocal?.let { name ->
+        val local = info.local.firstOrNull { it.name == name }
+        AlertDialog(
+            onDismissRequest = { confirmDeleteLocal = null },
+            shape = MaterialTheme.shapes.extraLarge,
+            icon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            title = { Text(stringResource(R.string.backup_delete_local_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.backup_delete_local_message,
+                        local?.let { formatInstant(it.createdAt) } ?: name,
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDeleteLocal = null
+                    vm.deleteLocal(name)
+                    scope.showMessage(snackbar, resources.getString(R.string.backup_deleted))
+                }) { Text(stringResource(R.string.backup_delete_local), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDeleteLocal = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun LastBackupCard(info: BackupViewModel.Info, busy: Boolean, onCreateNow: () -> Unit) {
+    val resources = LocalResources.current
+    val stale = info.lastBackupAt > 0 &&
+        System.currentTimeMillis() - info.lastBackupAt >= 14L * 24 * 60 * 60 * 1000
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Column(Modifier.padding(20.dp)) {
+            Header(
+                Icons.Outlined.SettingsBackupRestore,
+                stringResource(R.string.backup_last_title),
+                MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            Text(
+                when {
+                    info.lastBackupAt <= 0L -> stringResource(R.string.backup_last_never)
+                    else -> stringResource(
+                        R.string.backup_last_detail,
+                        formatInstant(info.lastBackupAt),
+                        formatSize(info.lastBackupSize),
+                    )
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            if (stale) {
+                Text(
+                    stringResource(R.string.backup_last_stale),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+            if (!info.current.isEmpty) {
+                Text(
+                    stringResource(R.string.backup_current_data, countsSummary(resources, info.current, 5)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onCreateNow, enabled = !busy) {
+                Text(stringResource(R.string.backup_create_now))
+            }
+            Text(
+                stringResource(R.string.backup_create_now_summary),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun LocalBackupRow(
+    local: BackupService.LocalBackup,
+    busy: Boolean,
+    onRestore: () -> Unit,
+    onShare: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val kind = stringResource(
+        when (local.kind) {
+            BackupService.LocalBackup.Kind.AUTO -> R.string.backup_kind_auto
+            BackupService.LocalBackup.Kind.MANUAL -> R.string.backup_kind_manual
+            BackupService.LocalBackup.Kind.PRE_IMPORT -> R.string.backup_kind_pre_import
+        },
+    )
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Text(formatInstant(local.createdAt), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            stringResource(R.string.backup_local_detail, kind, formatSize(local.sizeBytes), local.name),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+        Row(
+            Modifier.padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedButton(onClick = onRestore, enabled = !busy) {
+                Text(stringResource(R.string.backup_restore_local))
+            }
+            OutlinedButton(onClick = onShare, enabled = !busy) {
+                Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(6.dp))
+                Text(stringResource(R.string.backup_share))
+            }
+            TextButton(onClick = onDelete, enabled = !busy) {
+                Text(stringResource(R.string.backup_delete_local), color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
+private fun formatSize(bytes: Long): String = when {
+    bytes < 1024 -> "$bytes B"
+    bytes < 1024 * 1024 -> "${bytes / 1024} KB"
+    else -> String.format(java.util.Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
 }
 
 @Composable
@@ -298,6 +611,8 @@ private fun StatusCard(
     onToggleSettings: (Boolean) -> Unit,
     onMerge: () -> Unit,
     onReplace: () -> Unit,
+    onUndo: (String) -> Unit,
+    onShare: (String) -> Unit,
 ) {
     if (state is BackupUiState.Idle) return
     val resources = LocalResources.current
@@ -321,6 +636,7 @@ private fun StatusCard(
                                 BackupUiState.Work.CALENDAR -> R.string.backup_working_calendar
                                 BackupUiState.Work.READING -> R.string.backup_working_read
                                 BackupUiState.Work.IMPORTING -> R.string.backup_working_import
+                                BackupUiState.Work.CREATING -> R.string.backup_working_create
                             },
                         ),
                         style = MaterialTheme.typography.titleMedium,
@@ -339,8 +655,37 @@ private fun StatusCard(
                         color = onColor,
                         modifier = Modifier.padding(top = 4.dp),
                     )
+                    Text(
+                        stringResource(R.string.backup_preview_version, file.version),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = onColor,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
                     Spacer(Modifier.height(10.dp))
                     CountsList(file.counts, onColor)
+                    if (!state.current.isEmpty) {
+                        Text(
+                            stringResource(
+                                R.string.backup_preview_current,
+                                countsSummary(resources, state.current, Int.MAX_VALUE),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = onColor,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                    Text(
+                        stringResource(R.string.backup_safety_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = onColor,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    Text(
+                        stringResource(R.string.backup_no_key),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = onColor,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                     if (file.settings != null) {
                         Row(
                             Modifier
@@ -413,6 +758,32 @@ private fun StatusCard(
                     DismissRow(onDismiss, onColor)
                 }
 
+                is BackupUiState.Created -> {
+                    Header(Icons.Outlined.CheckCircle, stringResource(R.string.backup_created), onColor)
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedButton(onClick = { onShare(state.name) }) {
+                            Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.size(6.dp))
+                            Text(stringResource(R.string.backup_share))
+                        }
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close), color = onColor) }
+                    }
+                }
+
+                is BackupUiState.Undone -> {
+                    Header(Icons.Outlined.CheckCircle, stringResource(R.string.backup_undone_title), onColor)
+                    Text(
+                        stringResource(R.string.backup_undone),
+                        style = MaterialTheme.typography.bodyMedium, color = onColor, modifier = Modifier.padding(top = 6.dp),
+                    )
+                    DismissRow(onDismiss, onColor)
+                }
+
                 is BackupUiState.Merged -> {
                     Header(Icons.Outlined.CheckCircle, stringResource(R.string.backup_merged_title), onColor)
                     Text(
@@ -426,7 +797,7 @@ private fun StatusCard(
                             style = MaterialTheme.typography.bodyMedium, color = onColor, modifier = Modifier.padding(top = 6.dp),
                         )
                     }
-                    DismissRow(onDismiss, onColor)
+                    UndoRow(onUndo = { onUndo(state.safetyName) }, onDismiss = onDismiss, color = onColor)
                 }
 
                 is BackupUiState.Replaced -> {
@@ -436,7 +807,7 @@ private fun StatusCard(
                         else stringResource(R.string.backup_replaced, countsSummary(resources, state.counts, Int.MAX_VALUE)),
                         style = MaterialTheme.typography.bodyMedium, color = onColor, modifier = Modifier.padding(top = 6.dp),
                     )
-                    DismissRow(onDismiss, onColor)
+                    UndoRow(onUndo = { onUndo(state.safetyName) }, onDismiss = onDismiss, color = onColor)
                 }
 
                 BackupUiState.Idle -> {}
@@ -471,6 +842,19 @@ private fun DismissRow(onDismiss: () -> Unit, color: Color) {
 }
 
 @Composable
+private fun UndoRow(onUndo: () -> Unit, onDismiss: () -> Unit, color: Color) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OutlinedButton(onClick = onUndo) { Text(stringResource(R.string.backup_undo_import)) }
+        Spacer(Modifier.weight(1f))
+        TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close), color = color) }
+    }
+}
+
+@Composable
 private fun CountsList(counts: BackupCounts, color: Color) {
     val lines = countLines(LocalResources.current, counts)
     if (lines.isEmpty()) {
@@ -496,6 +880,8 @@ private fun countLines(r: Resources, c: BackupCounts): List<String> {
         line(R.plurals.backup_count_routine_steps, c.routineSteps),
         line(R.plurals.backup_count_templates, c.templates),
         line(R.plurals.backup_count_focus, c.focusSessions),
+        line(R.plurals.backup_count_points, c.points),
+        line(R.plurals.backup_count_availability, c.availabilityBlocks),
         line(R.plurals.backup_count_history, c.occurrenceLog + c.routineChecks),
         line(R.plurals.backup_count_suggestions, c.itemMemory),
     )

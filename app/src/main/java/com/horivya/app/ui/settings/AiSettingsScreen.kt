@@ -1,5 +1,10 @@
 package com.horivya.app.ui.settings
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.DataUsage
@@ -29,6 +35,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
@@ -46,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.horivya.app.HorivyaApp
 import com.horivya.app.R
@@ -75,6 +83,8 @@ fun AiSettingsScreen(nav: AppNavigator) {
     val scope = rememberCoroutineScope()
     var pageName by rememberSaveable { mutableStateOf(AiSettingsPage.HOME.name) }
     var showKey by remember { mutableStateOf(false) }
+    var revealKey by remember { mutableStateOf(false) }
+    var geminiKeyLinkError by remember { mutableStateOf(false) }
     var keyDraft by remember { mutableStateOf("") }
     var hasKey by remember { mutableStateOf(com.horivya.app.ai.GeminiSecureStore(context).read() != null) }
     var models by remember { mutableStateOf<List<GeminiModel>>(emptyList()) }
@@ -117,7 +127,19 @@ fun AiSettingsScreen(nav: AppNavigator) {
                 AiSettingsPage.GEMINI -> item {
                     SettingsGroup(stringResource(R.string.ai_settings_gemini)) {
                         Text(stringResource(if (hasKey) R.string.ai_settings_key_saved else R.string.ai_settings_key_missing), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Button(enabled = !busy, onClick = { showKey = true; keyDraft = "" }, modifier = Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.ai_settings_key)) }
+                        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(stringResource(R.string.gemini_key_steps_intro), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.gemini_key_step_sign_in), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.gemini_key_step_create), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.gemini_key_step_copy), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.gemini_key_step_paste), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Button(enabled = !busy, onClick = { geminiKeyLinkError = !openGeminiKeyPage(context) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                            Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                            Text(stringResource(R.string.gemini_key_get_free))
+                        }
+                        if (geminiKeyLinkError) Text(stringResource(R.string.gemini_key_open_failed), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.error)
+                        OutlinedButton(enabled = !busy, onClick = { showKey = true; keyDraft = ""; revealKey = false }, modifier = Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.ai_settings_key)) }
                         if (hasKey) TextButton(enabled = !busy, onClick = { secure.clear(); hasKey = false; authorizedModels = emptySet(); models = emptyList(); write { setGeminiEnabled(false); setAiAutomaticModel(false) } }, modifier = Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.ai_settings_remove_key)) }
                         SettingsItem(stringResource(R.string.ai_settings_load_models), message ?: stringResource(R.string.ai_settings_no_models), Icons.Outlined.Refresh, enabled = !busy, onClick = {
                             busy = true; message = null; scope.launch { when (val result = gateway.models()) { is GeminiResult.Ok -> { models = result.value; message = context.getString(R.string.ai_settings_models_count, models.size) }; is GeminiResult.Error -> message = result.localized(context) }; busy = false }
@@ -239,7 +261,7 @@ fun AiSettingsScreen(nav: AppNavigator) {
         }
     }
     if (showKey) {
-        AlertDialog(onDismissRequest = { showKey = false }, shape = MaterialTheme.shapes.extraLarge, title = { Text(stringResource(R.string.ai_settings_key)) }, text = { OutlinedTextField(keyDraft, { keyDraft = it }, label = { Text(stringResource(R.string.ai_settings_key_label)) }, visualTransformation = PasswordVisualTransformation(), singleLine = true) }, confirmButton = { TextButton(enabled = keyDraft.isNotBlank(), onClick = { secure.save(keyDraft); keyDraft = ""; hasKey = true; authorizedModels = secure.automaticModels(); models = emptyList(); write { setGeminiEnabled(true); setAiAutomaticModel(false) }; showKey = false }) { Text(stringResource(R.string.ai_settings_save_key)) } }, dismissButton = { TextButton(onClick = { showKey = false; keyDraft = "" }) { Text(stringResource(R.string.action_cancel)) } })
+        AlertDialog(onDismissRequest = { showKey = false; keyDraft = ""; revealKey = false }, shape = MaterialTheme.shapes.extraLarge, title = { Text(stringResource(R.string.ai_settings_key)) }, text = { OutlinedTextField(keyDraft, { keyDraft = it }, label = { Text(stringResource(R.string.ai_settings_key_label)) }, trailingIcon = { TextButton(onClick = { revealKey = !revealKey }) { Text(stringResource(if (revealKey) R.string.ai_hide_key else R.string.ai_show_key)) } }, visualTransformation = if (revealKey) VisualTransformation.None else PasswordVisualTransformation(), singleLine = true) }, confirmButton = { TextButton(enabled = keyDraft.isNotBlank(), onClick = { secure.save(keyDraft.trim()); keyDraft = ""; revealKey = false; hasKey = true; authorizedModels = secure.automaticModels(); models = emptyList(); write { setGeminiEnabled(true); setAiAutomaticModel(false) }; showKey = false }) { Text(stringResource(R.string.ai_settings_save_key)) } }, dismissButton = { TextButton(onClick = { showKey = false; keyDraft = ""; revealKey = false }) { Text(stringResource(R.string.action_cancel)) } })
     }
     if (verifyModels) {
         AlertDialog(onDismissRequest = { verifyModels = false }, shape = MaterialTheme.shapes.extraLarge, title = { Text(stringResource(R.string.ai_auto_model_verify)) }, text = {
@@ -289,4 +311,14 @@ private fun ChoiceRow(title: Int, options: List<Pair<String, Int>>, selected: St
             options.forEach { (value, label) -> TextButton(onClick = { onSelect(value) }) { Text(stringResource(label), color = if (value == selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) } }
         }
     }
+}
+
+/** Opens Google AI Studio so the user can create a free Gemini API key. Returns false when no app can handle the link. */
+private fun openGeminiKeyPage(context: Context): Boolean = try {
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")))
+    true
+} catch (e: ActivityNotFoundException) {
+    false
+} catch (e: SecurityException) {
+    false
 }
