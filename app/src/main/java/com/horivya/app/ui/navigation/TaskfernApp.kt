@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -191,6 +192,7 @@ fun HorivyaAppRoot(pendingDeepLink: Uri?, onDeepLinkHandled: () -> Unit) {
                         label = {
                             Text(
                                 stringResource(item.label),
+                                style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -208,7 +210,19 @@ fun HorivyaAppRoot(pendingDeepLink: Uri?, onDeepLinkHandled: () -> Unit) {
             containerColor = MaterialTheme.colorScheme.surface,
         ) {
             Scaffold(
-                snackbarHost = { SnackbarHost(snackbar) },
+                snackbarHost = {
+                    SnackbarHost(snackbar) { data ->
+                        Snackbar(
+                            snackbarData = data,
+                            shape = MaterialTheme.shapes.large,
+                            containerColor = MaterialTheme.colorScheme.inverseSurface,
+                            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                            actionColor = MaterialTheme.colorScheme.inversePrimary,
+                            dismissActionContentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                    }
+                },
                 contentWindowInsets = WindowInsets(0),
                 containerColor = MaterialTheme.colorScheme.surface,
             ) { padding ->
