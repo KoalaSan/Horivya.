@@ -66,6 +66,7 @@ import com.horivya.app.data.db.TaskRow
 import com.horivya.app.data.prefs.SettingsRepository
 import com.horivya.app.data.repo.TaskRepository
 import com.horivya.app.domain.recurrence.RecurrenceEngine
+import com.horivya.app.ui.common.AiQuickActions
 import com.horivya.app.ui.common.DatePickerSheet
 import com.horivya.app.ui.common.EmptyState
 import com.horivya.app.ui.common.Formatters
@@ -215,6 +216,16 @@ fun CalendarScreen(nav: AppNavigator) {
                         Text(stringResource(R.string.calendar_week))
                     }
                 }
+            }
+            item(key = "ai-actions") {
+                AiQuickActions(
+                    actions = listOf(
+                        R.string.ai_action_fill_gaps to R.string.ai_action_fill_gaps_prompt,
+                        R.string.ai_action_organise_week to R.string.ai_action_organise_week_prompt,
+                    ),
+                    onAsk = { nav.openAi(it) },
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
             }
             item(key = "grid") {
                 Box(
