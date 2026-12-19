@@ -207,6 +207,19 @@ class FocusController(
         if (s.lastFinished != null) save(s.copy(lastFinished = null))
     }
 
+    /** After reboot or a clock/zone change the phase alarm is gone: re-arm it, or finish if it already came due. */
+    suspend fun restoreAfterSystemChange() {
+        val s = _state.value
+        val ends = s.endsAt ?: run {
+            if (s.isActive) FocusNotification.showOngoing(context, s)
+            return
+        }
+        if (FocusRestore.isDue(ends, System.currentTimeMillis())) onTimerAlarm() else {
+            scheduler.scheduleFocusEnd(ends)
+            FocusNotification.showOngoing(context, s)
+        }
+    }
+
     /** Called by the alarm (or by the screen) when the current phase's time is up. */
     suspend fun onTimerAlarm() = mutex.withLock { onTimerAlarmLocked() }
 
