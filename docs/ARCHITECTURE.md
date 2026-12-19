@@ -75,7 +75,7 @@ com.horivya.app
 | `AlarmManager` (exact when allowed) | task and routine reminders, focus-timer end | user-chosen times |
 | `WorkManager` one-time work, re-enqueued daily | midnight rollover (widgets, trash purge), daily agenda | batched by the OS, survives reboot |
 | Broadcast receivers | boot, app update, time and time-zone change, exact-alarm permission change | rebuild alarms |
-| Network: one HTTPS request on app start, at most once a day, only if enabled | update check (GitHub Releases) | the only network use; no background polling |
+| Network: one HTTPS request on app start and every few hours in the background (WorkManager, connected only), only if enabled | update check (GitHub Releases) | the only network use; a notification announces each new version once |
 
 There is no foreground service and nothing runs continuously.
 

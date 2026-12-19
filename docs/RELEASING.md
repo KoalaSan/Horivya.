@@ -85,7 +85,8 @@ the intermediate ones are skipped. That newest run builds a commit that contains
 ## How the app finds new releases
 
 Installed apps with the update check turned on read the releases of `KoalaSan/Horivya.` (the default
-`horivya.updateRepo`) at most once a day. Release builds read `/releases/latest` and only offer stable releases;
+`horivya.updateRepo`) when the app opens and every few hours in the background (a notification announces a new
+version once; tapping it opens the app and the popup). Release builds read `/releases/latest` and only offer stable releases;
 alpha (debug) builds list recent releases and also offer `-alpha` pre-releases. They offer a release when its tag's
 last number (the versionCode) is higher than their own, show its release notes in the popup, and link **Download**
 to the first `.apk` asset (falling back to the release page). Alpha release notes live in
