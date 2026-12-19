@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -179,7 +180,7 @@ fun TodayScreen(nav: AppNavigator) {
                         },
                     )
                 }
-                items(state.overdue, key = { "o${it.task.id}" }) { row -> TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0) }
+                items(state.overdue, key = { "o${it.task.id}" }) { row -> TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0, Modifier.animateItem()) }
             }
 
             item(key = "today-h") {
@@ -190,6 +191,11 @@ fun TodayScreen(nav: AppNavigator) {
                     EmptyState(
                         title = stringResource(if (state.completedToday.isEmpty()) R.string.today_empty_title else R.string.today_all_done_title),
                         message = stringResource(if (state.completedToday.isEmpty()) R.string.today_empty_message else R.string.today_all_done_message),
+                        action = {
+                            Button(onClick = { nav.quickAdd(dueToday = true) }) {
+                                Text(stringResource(R.string.action_add_task))
+                            }
+                        },
                     )
                 }
             } else if (state.dueToday.isEmpty()) {
@@ -202,7 +208,7 @@ fun TodayScreen(nav: AppNavigator) {
                     )
                 }
             }
-            items(state.dueToday, key = { "t${it.task.id}" }) { row -> TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0) }
+            items(state.dueToday, key = { "t${it.task.id}" }) { row -> TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0, Modifier.animateItem()) }
 
             if (state.routines.isNotEmpty()) {
                 item(key = "routines-h") {
@@ -222,7 +228,7 @@ fun TodayScreen(nav: AppNavigator) {
                     })
                 }
                 items(state.plans.take(5), key = { "p${it.task.id}" }) { row ->
-                    TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0)
+                    TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0, Modifier.animateItem())
                 }
             }
 
@@ -239,7 +245,7 @@ fun TodayScreen(nav: AppNavigator) {
                         TextButton(onClick = { nav.openTaskList(SmartViewKey.IMPORTANT) }) { Text(stringResource(R.string.today_see_all)) }
                     })
                 }
-                items(state.important, key = { "i${it.task.id}" }) { row -> TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0) }
+                items(state.important, key = { "i${it.task.id}" }) { row -> TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0, Modifier.animateItem()) }
             }
 
             if (state.showCompleted && state.completedToday.isNotEmpty()) {
@@ -273,10 +279,11 @@ fun TodayScreen(nav: AppNavigator) {
 }
 
 @Composable
-private fun TodayTask(row: TaskRow, vm: TodayViewModel, nav: AppNavigator, selection: Set<Long>, streak: Int) {
+private fun TodayTask(row: TaskRow, vm: TodayViewModel, nav: AppNavigator, selection: Set<Long>, streak: Int, modifier: Modifier = Modifier) {
     val selecting = selection.isNotEmpty()
     TaskItem(
         row = row,
+        modifier = modifier,
         selected = row.task.id in selection,
         selectionMode = selecting,
         onToggle = { vm.toggle(row) },
@@ -433,14 +440,16 @@ private fun ReminderRow(row: TaskRow, onClick: () -> Unit) {
 private fun GamificationCard(points: com.horivya.app.data.repo.GamificationSummary) {
     Card(
         modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.gamification_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.gamification_points, points.totalPoints), style = MaterialTheme.typography.headlineSmall)
             LinearProgressIndicator(
                 progress = { (points.weekPoints.toFloat() / points.weeklyGoal.coerceAtLeast(1)).coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
+                drawStopIndicator = {},
             )
             Text(stringResource(R.string.gamification_breakdown, points.basePoints, points.bonusPoints), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.gamification_periods, points.todayPoints, points.weekPoints, points.monthPoints), style = MaterialTheme.typography.bodySmall)
