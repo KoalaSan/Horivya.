@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.0.6 «Habilidades de la IA» -->
+    <string name="skill106_title">Habilidades</string>
+    <string name="skill106_subtitle">Toca una y la IA la prepara para ti. Revisas antes de enviar.</string>
+    <string name="skill106_none_title">Sin habilidades activas</string>
+    <string name="skill106_none_desc">Activa las que quieras en Ajustes, en el grupo de la IA.</string>
+    <string name="skill106_open_settings">Abrir Ajustes</string>
+    <string name="skill106_settings_title">Habilidades de la IA</string>
+    <string name="skill106_settings_summary">Elige qué habilidades ofrece la pantalla de IA. Solo se ven las activas.</string>
+    <string name="skill106_kw">habilidades skills ia organizar semana compra estudio dia flojo saturado noche rutinas voz buscar</string>
+    <string name="skill106_more_summary">%1$d habilidades activas para organizarte con la IA</string>
+
+    <string name="skill106_organize_day">Organizar mi día</string>
+    <string name="skill106_organize_day_desc">Ordena hoy y te dice el siguiente paso</string>
+    <string name="skill106_organize_day_prompt">Organiza mi día de hoy: mira mis tareas reales, dime el siguiente paso concreto, ordena el resto por hora y prioridad, avísame si algo choca y propón huecos libres. Si ya existe una tarea parecida, no la dupliques: dímelo.</string>
+
+    <string name="skill106_week_review">Revisar mi semana</string>
+    <string name="skill106_week_review_desc">Objetivos, hecho y pendiente de la semana</string>
+    <string name="skill106_week_review_prompt">Revisa mi semana con datos reales: cómo van mis objetivos semanales, qué he terminado, qué queda pendiente y cómo van mis rutinas. Termina con tres próximos pasos concretos como máximo.</string>
+
+    <string name="skill106_smart_shopping">Compra inteligente</string>
+    <string name="skill106_smart_shopping_desc">Lista ordenada por pasillos, sin duplicados</string>
+    <string name="skill106_smart_shopping_prompt">Ayúdame con la compra: mira mis listas reales, ordena lo pendiente por pasillos, junta los duplicados subiendo la cantidad en vez de añadirlos dos veces y dime si falta algo básico según lo que suelo comprar. No inventes precios ni productos.</string>
+
+    <string name="skill106_study_plan">Plan de estudio</string>
+    <string name="skill106_study_plan_desc">Bloques cortos con descansos, sin choques</string>
+    <string name="skill106_study_plan_prompt">Hazme un plan de estudio: pregúntame la materia y para cuándo es si no lo sabes, divídela en bloques cortos con descansos, colócalos en huecos libres reales sin que choquen con nada y preséntame el plan completo para confirmarlo antes de guardarlo.</string>
+
+    <string name="skill106_low_day">Día flojo</string>
+    <string name="skill106_low_day_desc">Solo lo esencial hoy, el resto se mueve</string>
+
+    <string name="skill106_overwhelmed">Estoy saturado</string>
+    <string name="skill106_overwhelmed_desc">Calma y un solo siguiente paso</string>
+
+    <string name="skill106_night_review">Resumen de la noche</string>
+    <string name="skill106_night_review_desc">Cierra el día en 30 segundos</string>
+
+    <string name="skill106_routines">Mis rutinas</string>
+    <string name="skill106_routines_desc">Ver y ajustar tus rutinas</string>
+
+    <string name="skill106_voice_to_tasks">De nota de voz a tareas</string>
+    <string name="skill106_voice_to_tasks_desc">Dicta y lo convierte en propuesta</string>
+    <string name="skill106_voice_to_tasks_prompt">Convierte esta nota de voz en una propuesta de tareas con fecha cuando la diga, avísame si ya existe una parecida y no guardes nada sin que lo confirme: </string>
+
+    <string name="skill106_search_all">Buscar en todo</string>
+    <string name="skill106_search_all_desc">Tareas, rutinas y compra en un sitio</string>
+
+    <string name="skill106_similar_title">Ya tienes una parecida</string>
+    <string name="skill106_similar_desc">«%1$s» se parece a esta. Si es la misma, no hace falta duplicarla.</string>
+</resources>

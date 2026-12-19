@@ -390,7 +390,7 @@ private fun HorivyaNavHost(
         },
     ) {
         composable<Route.Today> { TodayScreen(navigator) }
-        composable<Route.Ai> { AiScreen(navigator::openFocus, navigator::openAiSettings, aiPrefill, aiVoice, onAiRequestConsumed) }
+        composable<Route.Ai> { AiScreen(navigator::openFocus, navigator::openAiSettings, aiPrefill, aiVoice, onAiRequestConsumed, navigator::openSearch, navigator::openNightReview, navigator::openRoutines) }
         composable<Route.More> { MoreScreen(navigator) }
         composable<Route.TasksHome> { TasksHomeScreen(navigator) }
         composable<Route.TaskList> { val r = it.toRoute<Route.TaskList>(); TaskListScreen(navigator, r.view, r.listId) }

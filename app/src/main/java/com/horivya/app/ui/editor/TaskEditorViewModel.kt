@@ -153,6 +153,19 @@ class TaskEditorViewModel(
         return ScheduleConflict.conflicts(taskId, d.dueTime, d.estimatedMinutes, sameDay)
     }
 
+    /**
+     * Otra tarea abierta con título parecido (1.0.6, task_management):
+     * avisar de posible duplicado sin bloquear el guardado.
+     */
+    suspend fun similarExistingTitle(): String? {
+        val title = _draft.value.title.trim()
+        if (title.length < 4) return null
+        val others = tasks.allTasks()
+            .filter { it.id != taskId && it.deletedAt == null && !it.isCompleted && !it.archived }
+            .map { it.title }
+        return com.horivya.app.domain.AiSkills.similarExisting(title, others)
+    }
+
     private val saveLock = Mutex()
 
     /** Writes the draft if it changed. Serialised, so a save can never land after a later completion or skip. */

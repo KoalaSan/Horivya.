@@ -112,6 +112,8 @@ data class Settings(
     val aiRequestLimit: Int = 20,
     val aiTokenLimit: Int = 20_000,
     val aiDisabledTools: String = "",
+    /** Habilidades de la IA desactivadas (CSV de ids, ver AiSkills). Vacío = todas activas. */
+    val aiDisabledSkills: String = "",
     val aiSendMemory: Boolean = false,
     val aiErrorLogging: Boolean = true,
     /** Automatic local backup: "OFF", "DAILY" or "WEEKLY". */
@@ -203,6 +205,7 @@ class SettingsRepository(private val context: Context) {
         val aiRequestLimit = intPreferencesKey("ai_request_limit")
         val aiTokenLimit = intPreferencesKey("ai_token_limit")
         val aiDisabledTools = stringPreferencesKey("ai_disabled_tools")
+        val aiDisabledSkills = stringPreferencesKey("ai_disabled_skills")
         val aiSendMemory = booleanPreferencesKey("ai_send_memory")
         val aiErrorLogging = booleanPreferencesKey("ai_error_logging")
         val backupAutoFrequency = stringPreferencesKey("backup_auto_frequency")
@@ -285,6 +288,7 @@ class SettingsRepository(private val context: Context) {
             aiRequestLimit = p[Keys.aiRequestLimit] ?: d.aiRequestLimit,
             aiTokenLimit = p[Keys.aiTokenLimit] ?: d.aiTokenLimit,
             aiDisabledTools = p[Keys.aiDisabledTools] ?: d.aiDisabledTools,
+            aiDisabledSkills = p[Keys.aiDisabledSkills] ?: d.aiDisabledSkills,
             aiSendMemory = p[Keys.aiSendMemory] ?: d.aiSendMemory,
             aiErrorLogging = p[Keys.aiErrorLogging] ?: d.aiErrorLogging,
             backupAutoFrequency = p[Keys.backupAutoFrequency]?.takeIf { it in setOf("OFF", "DAILY", "WEEKLY") } ?: d.backupAutoFrequency,
@@ -395,6 +399,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setAiRequestLimit(value: Int) = context.dataStore.edit { it[Keys.aiRequestLimit] = value.coerceIn(1, 200) }
     suspend fun setAiTokenLimit(value: Int) = context.dataStore.edit { it[Keys.aiTokenLimit] = value.coerceIn(1000, 1_000_000) }
     suspend fun setAiDisabledTools(value: Set<String>) = context.dataStore.edit { it[Keys.aiDisabledTools] = value.joinToString(",").take(2000) }
+    suspend fun setAiDisabledSkills(value: String) = context.dataStore.edit { it[Keys.aiDisabledSkills] = value.take(500) }
     suspend fun setAiSendMemory(value: Boolean) = context.dataStore.edit { it[Keys.aiSendMemory] = value }
     suspend fun setAiErrorLogging(value: Boolean) = context.dataStore.edit { it[Keys.aiErrorLogging] = value }
     suspend fun setBackupAutoFrequency(value: String) =
@@ -416,7 +421,7 @@ class SettingsRepository(private val context: Context) {
         preferences.remove(Keys.aiPersonality); preferences.remove(Keys.aiResponseStyle); preferences.remove(Keys.aiResponseLength); preferences.remove(Keys.aiCustomInstructions)
         preferences.remove(Keys.aiMemoryEnabled); preferences.remove(Keys.aiContextTurns); preferences.remove(Keys.aiAutonomy); preferences.remove(Keys.aiConfirmActions); preferences.remove(Keys.aiReadAloud); preferences.remove(Keys.aiAutoSendVoice); preferences.remove(Keys.aiVoiceTimeoutSeconds); preferences.remove(Keys.aiVoiceOfflinePreferred)
         preferences.remove(Keys.aiDefaultTaskMinutes); preferences.remove(Keys.aiBreakMinutes); preferences.remove(Keys.aiAutoReplan); preferences.remove(Keys.aiProtectedStart)
-        preferences.remove(Keys.aiProtectedEnd); preferences.remove(Keys.aiRequestLimit); preferences.remove(Keys.aiTokenLimit); preferences.remove(Keys.aiDisabledTools)
+        preferences.remove(Keys.aiProtectedEnd); preferences.remove(Keys.aiRequestLimit); preferences.remove(Keys.aiTokenLimit); preferences.remove(Keys.aiDisabledTools); preferences.remove(Keys.aiDisabledSkills)
         preferences.remove(Keys.aiSendMemory); preferences.remove(Keys.aiErrorLogging)
     }
 }

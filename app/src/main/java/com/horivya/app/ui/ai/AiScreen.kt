@@ -94,6 +94,9 @@ fun AiScreen(
     prefill: String? = null,
     startVoice: Boolean = false,
     onRequestConsumed: () -> Unit = {},
+    openSearch: () -> Unit = {},
+    openNightReview: () -> Unit = {},
+    openRoutines: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as HorivyaApp
@@ -115,6 +118,10 @@ fun AiScreen(
     var autoSendVoice by rememberSaveable { mutableStateOf(false) }
     var autoReadAloud by rememberSaveable { mutableStateOf(false) }
     var voiceInputOpen by remember { mutableStateOf(false) }
+    // Habilidad elegida (1.0.6): su guía especializada acompaña al envío y
+    // la nota de voz lleva su prompt delante de la transcripción.
+    var activeSkillId by rememberSaveable { mutableStateOf<String?>(null) }
+    var voicePromptPrefix by rememberSaveable { mutableStateOf("") }
     var speakingId by remember { mutableStateOf<Long?>(null) }
     val tts = remember { TextToSpeech(context) { status -> if (status == TextToSpeech.ERROR) speakingId = null } }
     androidx.compose.runtime.DisposableEffect(tts) { onDispose { tts.stop(); tts.shutdown() } }
@@ -128,7 +135,8 @@ fun AiScreen(
     }
     val chatList = rememberLazyListState()
     LaunchedEffect(conversationId, messages.lastOrNull()?.id, liveAnswer, streaming) {
-        val count = messages.size + if (streaming && pending == null || liveAnswer.isNotBlank()) 1 else 0
+        // +1 por la sección Habilidades, primer item de la lista cuando no se está generando.
+        val count = messages.size + (if (streaming) 0 else 1) + if (streaming && pending == null || liveAnswer.isNotBlank()) 1 else 0
         if (count > 0) chatList.scrollToItem(count - 1)
     }
     val secure = remember { GeminiSecureStore(context) }
@@ -162,6 +170,8 @@ fun AiScreen(
     fun send(recognizedText: String? = null) {
         val text = (recognizedText ?: draft).trim().take(4000)
         if (text.isBlank() || streaming || conversationId == 0L) return
+        val skill = com.horivya.app.domain.AiSkill.byId(activeSkillId.orEmpty())
+        activeSkillId = null
         val id = conversationId
         draft = ""
         streaming = true
@@ -216,7 +226,8 @@ fun AiScreen(
                             outcome
                         },
                         prepare = { request -> executor.prepare(request) },
-                        systemContext = aiSystemContext(settings),
+                        systemContext = aiSystemContext(settings) +
+                            (skill?.let { "\n" + com.horivya.app.domain.AiSkills.guidance(it) } ?: ""),
                         blockedTools = settings.aiDisabledTools.split(',').map(String::trim).filter(String::isNotBlank).toSet(),
                         allowWrites = settings.aiAutonomy != "CONSULTIVE",
                         maxRounds = 5,
@@ -444,6 +455,34 @@ fun AiScreen(
                 }
             }
             LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp), state = chatList, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (!streaming) {
+                    item(key = "skills106") {
+                        AiSkillsSection(
+                            activeSkills = com.horivya.app.domain.AiSkills.active(preferences?.aiDisabledSkills.orEmpty()),
+                            enabled = pending == null,
+                            onOpenSettings = openSettings,
+                            onSkill = { skill ->
+                                when (skill.action) {
+                                    com.horivya.app.domain.AiSkillAction.PROMPT -> {
+                                        activeSkillId = skill.id
+                                        aiSkillPromptRes(skill)?.let { draft = context.getString(it) }
+                                    }
+                                    com.horivya.app.domain.AiSkillAction.VOICE_NOTE -> {
+                                        activeSkillId = skill.id
+                                        voicePromptPrefix = aiSkillPromptRes(skill)?.let { context.getString(it) }.orEmpty()
+                                        if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) ==
+                                            android.content.pm.PackageManager.PERMISSION_GRANTED
+                                        ) voiceInputOpen = true
+                                        else microphone.launch(android.Manifest.permission.RECORD_AUDIO)
+                                    }
+                                    com.horivya.app.domain.AiSkillAction.NIGHT_REVIEW -> openNightReview()
+                                    com.horivya.app.domain.AiSkillAction.SEARCH -> openSearch()
+                                    com.horivya.app.domain.AiSkillAction.ROUTINES -> openRoutines()
+                                }
+                            },
+                        )
+                    }
+                }
                 items(messages, key = { it.id }) { message ->
                     MessageBubble(message, modifier = Modifier.animateItem(), speaking = speakingId == message.id, onSpeak = {
                         if (speakingId == message.id) { tts.stop(); speakingId = null }
@@ -536,7 +575,12 @@ fun AiScreen(
                 preferOffline = preferences?.aiVoiceOfflinePreferred ?: true,
                 languageTag = if (savedAppLanguage(context) == "en") "en-US" else "es-ES",
                 onDismiss = { voiceInputOpen = false },
-                onResult = { text -> voiceInputOpen = false; if (autoSendVoice) send(text) else draft = text }
+                onResult = { text ->
+                    voiceInputOpen = false
+                    val full = (voicePromptPrefix + text).trim()
+                    voicePromptPrefix = ""
+                    if (autoSendVoice) send(full) else draft = full
+                }
             )
         }
     }

@@ -191,6 +191,15 @@ fun MoreScreen(nav: AppNavigator) {
             MoreEntry(stringResource(R.string.rep102_title), stringResource(R.string.rep102_subtitle), Icons.Outlined.Assessment, nav::openReports),
             MoreEntry(stringResource(R.string.one104_title), stringResource(R.string.one104_subtitle), Icons.Outlined.LooksOne, nav::openOneStep),
             MoreEntry(stringResource(R.string.night104_title), stringResource(R.string.night104_subtitle), Icons.Outlined.Nightlight, nav::openNightReview),
+            MoreEntry(
+                stringResource(R.string.skill106_title),
+                if (settings == null) stringResource(R.string.skill106_subtitle)
+                else stringResource(
+                    R.string.skill106_more_summary,
+                    com.horivya.app.domain.AiSkills.active(settings!!.aiDisabledSkills).size,
+                ),
+                Icons.Filled.AutoAwesome,
+            ) { nav.openAi() },
         ),
         R.string.more101_section_organise to listOf(
             MoreEntry(

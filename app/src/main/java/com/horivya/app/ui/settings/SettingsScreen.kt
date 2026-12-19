@@ -228,6 +228,13 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     fun setQuietHoursEnabled(value: Boolean) = write { setQuietHoursEnabled(value) }
     /** Private mode: generic titles outside the app; widgets redraw at once. */
     fun setPrivateMode(value: Boolean) = write { setPrivateMode(value); c.widgets.refreshAll() }
+
+    /** Habilidades de la IA (1.0.6): solo las activas se ofrecen en la pantalla de IA. */
+    fun setAiSkillEnabled(skill: com.horivya.app.domain.AiSkill, enabled: Boolean) = write {
+        setAiDisabledSkills(
+            com.horivya.app.domain.AiSkills.withEnabled(current().aiDisabledSkills, skill, enabled),
+        )
+    }
     fun setQuietStartMinutes(value: Int) = write { setQuietStartMinutes(value) }
     fun setQuietEndMinutes(value: Int) = write { setQuietEndMinutes(value) }
     fun setEveningSummaryEnabled(value: Boolean) = write {
@@ -440,6 +447,15 @@ fun SettingsScreen(nav: AppNavigator) {
         reg("ai_key", secAi, stringResource(R.string.settings101_ai_key_on), stringResource(R.string.settings101_ai_key_off), "gemini clave api key token")
         reg("ai_free_key", secAi, stringResource(R.string.gemini_key_get_free))
         reg("ai_manage", secAi, stringResource(R.string.ai_settings), stringResource(R.string.settings101_ai_manage_summary))
+        reg("ai_skills", secAi, stringResource(R.string.skill106_settings_title), stringResource(R.string.skill106_settings_summary), stringResource(R.string.skill106_kw))
+        com.horivya.app.domain.AiSkills.all.forEach { skill ->
+            reg(
+                "ai_skill_" + skill.id, secAi,
+                stringResource(com.horivya.app.ui.ai.aiSkillTitleRes(skill)),
+                stringResource(com.horivya.app.ui.ai.aiSkillDescRes(skill)),
+                stringResource(R.string.skill106_kw),
+            )
+        }
         reg("calendar", secCalendar, stringResource(R.string.google_calendar_title))
         reg("notifications", secReminders, stringResource(R.string.settings_notifications))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -795,7 +811,7 @@ fun SettingsScreen(nav: AppNavigator) {
             }
 
             // ---- AI & Gemini -----------------------------------------------------------------------------------------
-            if (sectionShow("ai_key", "ai_free_key", "ai_manage")) item {
+            if (sectionShow("ai_key", "ai_free_key", "ai_manage", "ai_skills", *com.horivya.app.domain.AiSkills.all.map { "ai_skill_" + it.id }.toTypedArray())) item {
                 SettingsGroup(
                     stringResource(R.string.settings101_section_ai), icon = Icons.Outlined.AutoAwesome,
                     subtitle = stringResource(R.string.set104_sub_ai), collapsible = true,
@@ -845,6 +861,24 @@ fun SettingsScreen(nav: AppNavigator) {
                             stringResource(R.string.ai_settings),
                             stringResource(R.string.settings101_ai_manage_summary),
                         ) { nav.openAiSettings() }
+                    }
+                    if (show("ai_skills")) {
+                        SettingsItem(
+                            title = stringResource(R.string.skill106_settings_title),
+                            summary = stringResource(R.string.skill106_settings_summary),
+                            icon = Icons.Outlined.AutoAwesome,
+                        )
+                    }
+                    com.horivya.app.domain.AiSkills.all.forEach { skill ->
+                        if (show("ai_skill_" + skill.id)) {
+                            SettingsSwitch(
+                                title = stringResource(com.horivya.app.ui.ai.aiSkillTitleRes(skill)),
+                                summary = stringResource(com.horivya.app.ui.ai.aiSkillDescRes(skill)),
+                                icon = com.horivya.app.ui.ai.aiSkillIcon(skill),
+                                checked = com.horivya.app.domain.AiSkills.isEnabled(skill, s.aiDisabledSkills),
+                                onCheckedChange = { enabled -> vm.setAiSkillEnabled(skill, enabled) },
+                            )
+                        }
                     }
                 }
             }

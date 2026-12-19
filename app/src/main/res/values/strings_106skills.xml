@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.0.6 "AI skills" -->
+    <string name="skill106_title">Skills</string>
+    <string name="skill106_subtitle">Tap one and the AI gets it ready for you. You review before sending.</string>
+    <string name="skill106_none_title">No active skills</string>
+    <string name="skill106_none_desc">Turn on the ones you want in Settings, in the AI group.</string>
+    <string name="skill106_open_settings">Open Settings</string>
+    <string name="skill106_settings_title">AI skills</string>
+    <string name="skill106_settings_summary">Choose which skills the AI screen offers. Only active ones show.</string>
+    <string name="skill106_kw">skills ai organise organize week shopping study low day overwhelmed night routines voice search</string>
+    <string name="skill106_more_summary">%1$d active skills to organise yourself with the AI</string>
+
+    <string name="skill106_organize_day">Organise my day</string>
+    <string name="skill106_organize_day_desc">Orders today and gives your next step</string>
+    <string name="skill106_organize_day_prompt">Organise my day today: look at my real tasks, tell me the concrete next step, order the rest by time and priority, warn me about clashes and propose free slots. If a similar task already exists, do not duplicate it: tell me.</string>
+
+    <string name="skill106_week_review">Review my week</string>
+    <string name="skill106_week_review_desc">Weekly goals, done and pending</string>
+    <string name="skill106_week_review_prompt">Review my week with real data: how my weekly goals are going, what I finished, what is still pending and how my routines are doing. End with at most three concrete next steps.</string>
+
+    <string name="skill106_smart_shopping">Smart shopping</string>
+    <string name="skill106_smart_shopping_desc">List ordered by aisle, no duplicates</string>
+    <string name="skill106_smart_shopping_prompt">Help me with shopping: look at my real lists, order what is pending by aisle, merge duplicates by raising the quantity instead of adding them twice, and tell me if a basic is missing based on what I usually buy. Do not invent prices or products.</string>
+
+    <string name="skill106_study_plan">Study plan</string>
+    <string name="skill106_study_plan_desc">Short blocks with breaks, no clashes</string>
+    <string name="skill106_study_plan_prompt">Make me a study plan: ask me the subject and the deadline if you do not know them, split it into short blocks with breaks, place them in real free slots with no clashes, and show me the full plan to confirm before saving it.</string>
+
+    <string name="skill106_low_day">Low day</string>
+    <string name="skill106_low_day_desc">Only the essential today, the rest moves</string>
+
+    <string name="skill106_overwhelmed">I am overwhelmed</string>
+    <string name="skill106_overwhelmed_desc">Calm and one single next step</string>
+
+    <string name="skill106_night_review">Night summary</string>
+    <string name="skill106_night_review_desc">Close the day in 30 seconds</string>
+
+    <string name="skill106_routines">My routines</string>
+    <string name="skill106_routines_desc">See and adjust your routines</string>
+
+    <string name="skill106_voice_to_tasks">Voice note to tasks</string>
+    <string name="skill106_voice_to_tasks_desc">Dictate and it becomes a proposal</string>
+    <string name="skill106_voice_to_tasks_prompt">Turn this voice note into a proposal of tasks with dates when I say them, warn me if a similar one already exists, and save nothing without my confirmation: </string>
+
+    <string name="skill106_search_all">Search everything</string>
+    <string name="skill106_search_all_desc">Tasks, routines and shopping in one place</string>
+
+    <string name="skill106_similar_title">You already have a similar one</string>
+    <string name="skill106_similar_desc">"%1$s" looks like this one. If it is the same, there is no need to duplicate it.</string>
+</resources>

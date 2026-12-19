@@ -138,6 +138,12 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
     val undoLabel = stringResource(R.string.action_undo)
 
     var conflictList by remember { mutableStateOf<List<ScheduleConflict.Timed>>(emptyList()) }
+    var similarTitle by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(draft.title, loaded) {
+        if (!loaded) return@LaunchedEffect
+        kotlinx.coroutines.delay(400)
+        similarTitle = runCatching { vm.similarExistingTitle() }.getOrNull()
+    }
     var conflictWarnedFor by remember { mutableStateOf<String?>(null) }
     fun leaveNow() { vm.save(); nav.back() }
     fun leave() {
@@ -265,6 +271,15 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
                     colors = transparentFieldColors(),
                     modifier = Modifier.weight(1f),
                     isError = draft.title.isBlank(),
+                )
+            }
+            similarTitle?.let { similar ->
+                Text(
+                    stringResource(R.string.skill106_similar_title) + ": " +
+                        stringResource(R.string.skill106_similar_desc, similar),
+                    color = MaterialTheme.colorScheme.tertiary,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(start = 64.dp, end = 16.dp, top = 2.dp),
                 )
             }
             if (draft.title.isBlank()) {
