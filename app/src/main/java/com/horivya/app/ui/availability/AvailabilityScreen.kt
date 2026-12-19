@@ -195,7 +195,7 @@ private fun clock(minutes: Int) = "%02d:%02d".format(minutes / 60, minutes % 60)
 
 @Composable private fun AddBlockDialog(day: Int, onDismiss: () -> Unit, onAdd: (AvailabilityBlockEntity) -> Unit) {
     var label by remember { mutableStateOf("") }; var kind by remember { mutableStateOf(AvailabilityKinds.FREE) }; var category by remember { mutableStateOf("other") }; var start by remember { mutableStateOf("09:00") }; var end by remember { mutableStateOf("10:00") }; var date by remember { mutableStateOf("") }; var rotation by remember { mutableStateOf("") }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.availability_add_block)) }, text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    AlertDialog(onDismissRequest = onDismiss, shape = MaterialTheme.shapes.extraLarge, title = { Text(stringResource(R.string.availability_add_block)) }, text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(label, { label = it }, label = { Text(stringResource(R.string.availability_label)) }, singleLine = true)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf(AvailabilityKinds.FREE, AvailabilityKinds.FLEXIBLE, AvailabilityKinds.OCCUPIED, AvailabilityKinds.PROTECTED).forEach { value -> FilterChip(selected = kind == value, onClick = { kind = value }, label = { Text(kindName(value)) }) } }
         OutlinedTextField(category, { category = it }, label = { Text(stringResource(R.string.availability_category)) }, singleLine = true)
@@ -209,7 +209,7 @@ private fun clock(minutes: Int) = "%02d:%02d".format(minutes / 60, minutes % 60)
     var start by remember { mutableStateOf(clock(current.preferredStartMinute)) }
     var end by remember { mutableStateOf(clock(current.preferredEndMinute)) }
     var rest by remember { mutableStateOf(current.minimumBreakMinutes.toString()) }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.availability_preferences)) }, text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    AlertDialog(onDismissRequest = onDismiss, shape = MaterialTheme.shapes.extraLarge, title = { Text(stringResource(R.string.availability_preferences)) }, text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.availability_preferences_text))
         OutlinedTextField(start, { start = it }, label = { Text(stringResource(R.string.availability_preferred_start)) }, singleLine = true)
         OutlinedTextField(end, { end = it }, label = { Text(stringResource(R.string.availability_preferred_end)) }, singleLine = true)
