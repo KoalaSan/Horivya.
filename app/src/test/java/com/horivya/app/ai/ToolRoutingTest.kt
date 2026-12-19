@@ -65,4 +65,19 @@ class ToolRoutingTest {
             assertTrue(text, names.size == names.distinct().size)
         }
     }
+
+    @Test fun lifeOverviewAndReportAreRouted() {
+        for (text in listOf("Hazme un reporte de mi semana", "Give me a report of my month",
+            "¿Qué tengo sin terminar?", "What do I have unfinished?",
+            "¿Cuándo fue mi última copia en Drive?", "When was my last Drive backup?",
+            "Organiza mi semana", "Organize my week")) {
+            val names = ToolRegistry.relevant(text).map { it.name }
+            assertTrue(text, "get_life_overview" in names)
+            assertTrue(text, "get_report" in names)
+        }
+        // Read-only: neither tool writes, so neither needs confirmation.
+        assertTrue(ToolRegistry.get("get_life_overview")?.writes == false)
+        assertTrue(ToolRegistry.get("get_report")?.writes == false)
+        assertTrue(ToolRegistry.get("get_report")!!.valid(org.json.JSONObject().put("period", "week")))
+    }
 }
