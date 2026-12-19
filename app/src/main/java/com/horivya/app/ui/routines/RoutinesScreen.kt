@@ -2,12 +2,8 @@ package com.horivya.app.ui.routines
 
 import com.horivya.app.domain.LogicalDay
 import com.horivya.app.domain.WeekdayMask
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,7 +29,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.DoneAll
-import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.LibraryAdd
 import androidx.compose.material.icons.outlined.MoreVert
@@ -66,6 +61,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -95,7 +91,13 @@ import com.horivya.app.ui.common.Formatters
 import com.horivya.app.ui.common.SectionHeader
 import com.horivya.app.ui.common.TaskCheckbox
 import com.horivya.app.ui.common.listColor
+import com.horivya.app.ui.common.AnimatedExpand
+import com.horivya.app.ui.common.Motion
 import com.horivya.app.ui.common.horivyaViewModel
+import com.horivya.app.ui.common.motionTween
+import com.horivya.app.ui.common.pressScale
+import com.horivya.app.ui.common.rememberAnimationsEnabled
+import com.horivya.app.ui.common.staggeredEntrance
 import com.horivya.app.ui.navigation.AppNavigator
 import com.horivya.app.ui.shopping.TemplatePickerSheet
 import kotlinx.coroutines.flow.SharingStarted
@@ -244,13 +246,15 @@ fun RoutinesScreen(nav: AppNavigator) {
         },
         floatingActionButton = {
             if (state.loaded && !state.isEmpty) {
+                val fabInteraction = remember { MutableInteractionSource() }
                 ExtendedFloatingActionButton(
                     text = { Text(stringResource(R.string.routines_new)) },
                     icon = { Icon(Icons.Outlined.Add, null) },
                     expanded = fabExpanded,
                     onClick = { nav.editRoutine(0) },
+                    interactionSource = fabInteraction,
                     // Explicit label: TalkBack does not always see the text of an extended FAB.
-                    modifier = Modifier.fabLabel(R.string.routines_new),
+                    modifier = Modifier.pressScale(fabInteraction, pressedScale = 0.97f).fabLabel(R.string.routines_new),
                 )
             }
         },
@@ -265,14 +269,14 @@ fun RoutinesScreen(nav: AppNavigator) {
                     modifier = Modifier.align(Alignment.Center),
                     action = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Button(onClick = { nav.editRoutine(0) }) {
+                            Button(onClick = { nav.editRoutine(0) }, modifier = Modifier.heightIn(min = 48.dp)) {
                                 Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.routines_new))
                             }
                             if (templates.isNotEmpty()) {
-                                Spacer(Modifier.padding(4.dp))
-                                OutlinedButton(onClick = { showTemplates = true }) {
+                                Spacer(Modifier.height(8.dp))
+                                OutlinedButton(onClick = { showTemplates = true }, modifier = Modifier.heightIn(min = 48.dp)) {
                                     Icon(Icons.Outlined.LibraryAdd, null, Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Text(stringResource(R.string.routines_from_template))
@@ -289,7 +293,7 @@ fun RoutinesScreen(nav: AppNavigator) {
                     start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(),
                     bottom = padding.calculateBottomPadding() + 96.dp,
                 ),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item(key = "ai-actions") {
                     AiQuickActions(
@@ -298,11 +302,12 @@ fun RoutinesScreen(nav: AppNavigator) {
                             R.string.ai_action_new_routine to R.string.ai_action_new_routine_prompt,
                         ),
                         onAsk = { nav.openAi(it) },
+                        modifier = Modifier.animateItem().staggeredEntrance(0),
                     )
                 }
                 item(key = "summary") {
                     val doneCount = state.todayCards.count { it.complete }
-                    Column(Modifier.padding(horizontal = 4.dp).semantics(mergeDescendants = true) {}) {
+                    Column(Modifier.animateItem().staggeredEntrance(1).padding(horizontal = 4.dp).semantics(mergeDescendants = true) {}) {
                         Text(Formatters.longDate(state.today), style = MaterialTheme.typography.titleMedium)
                         Text(
                             when {
@@ -361,7 +366,7 @@ fun RoutinesScreen(nav: AppNavigator) {
                             weekStartsMonday = state.weekStartsMonday,
                             onSetPaused = { vm.setPaused(card.routine.id, it) },
                             onOpen = { nav.openRoutine(card.routine.id) },
-                            modifier = Modifier.animateItem().alpha(0.72f),
+                            modifier = Modifier.animateItem().alpha(0.85f),
                         )
                     }
                 }
@@ -399,10 +404,13 @@ private fun TodayRoutineCard(
     val expandLabel = stringResource(if (expanded) R.string.routines_collapse else R.string.routines_expand)
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier.fillMaxWidth()) {
         Column {
+            val headerInteraction = remember { MutableInteractionSource() }
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clickable(onClickLabel = expandLabel, onClick = onToggleExpanded)
+                    .pressScale(headerInteraction, pressedScale = 0.99f)
+                    .clickable(interactionSource = headerInteraction, indication = androidx.compose.material3.ripple(), onClickLabel = expandLabel, onClick = onToggleExpanded)
+                    .heightIn(min = 64.dp)
                     .padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -433,10 +441,15 @@ private fun TodayRoutineCard(
                     )
                 }
                 ActiveSwitch(card.routine, onSetPaused)
+                val chevron by animateFloatAsState(
+                    targetValue = if (expanded) 180f else 0f,
+                    animationSpec = motionTween(rememberAnimationsEnabled(), Motion.MediumMillis),
+                    label = "routineChevron",
+                )
                 Icon(
-                    if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null,
+                    Icons.Outlined.ExpandMore, null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(8.dp),
+                    modifier = Modifier.padding(8.dp).graphicsLayer { rotationZ = chevron },
                 )
             }
             Row(
@@ -454,7 +467,7 @@ private fun TodayRoutineCard(
                     )
                 }
             }
-            AnimatedVisibility(expanded, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+            AnimatedExpand(expanded) {
                 Column(Modifier.padding(bottom = 6.dp)) {
                     HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                     card.steps.forEach { s -> StepRow(s, onToggle = { onToggleStep(s.step) }) }
@@ -503,12 +516,18 @@ private fun TodayRoutineCard(
 fun StepRow(state: StepState, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val stateText = stringResource(if (state.checked) R.string.state_done else R.string.state_not_done)
-    val alphaAnim by animateFloatAsState(if (state.checked) 0.7f else 1f, label = "stepAlpha")
+    val alphaAnim by animateFloatAsState(
+        if (state.checked) 0.85f else 1f,
+        animationSpec = motionTween(rememberAnimationsEnabled(), Motion.FastMillis),
+        label = "stepAlpha",
+    )
+    val rowInteraction = remember { MutableInteractionSource() }
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .clickable(onClick = onToggle)
+            .pressScale(rowInteraction, pressedScale = 0.99f)
+            .clickable(interactionSource = rowInteraction, indication = androidx.compose.material3.ripple(), onClick = onToggle)
             .padding(start = 8.dp, end = 16.dp)
             .semantics(mergeDescendants = true) { stateDescription = stateText },
         verticalAlignment = Alignment.CenterVertically,
@@ -536,11 +555,13 @@ private fun CompactRoutineCard(
     modifier: Modifier = Modifier,
 ) {
     val color = listColor(card.routine.color)
+    val cardInteraction = remember { MutableInteractionSource() }
     Surface(
         onClick = onOpen,
+        interactionSource = cardInteraction,
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().pressScale(cardInteraction, pressedScale = 0.99f),
     ) {
         Row(Modifier.padding(start = 14.dp, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             RoutineBadge(card.routine.emoji, card.progress, color, size = 44.dp, stroke = 3.dp)

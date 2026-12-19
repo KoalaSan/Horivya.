@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -199,7 +200,7 @@ fun TaskCheckbox(
 @Composable
 private fun MetaChip(icon: androidx.compose.ui.graphics.vector.ImageVector?, text: String?, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (icon != null) Icon(icon, null, tint = color, modifier = Modifier.size(15.dp))
+        if (icon != null) Icon(icon, null, tint = color, modifier = Modifier.size(16.dp))
         if (text != null) {
             if (icon != null) Spacer(Modifier.width(4.dp))
             Text(text, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
@@ -256,7 +257,7 @@ fun TaskItem(
             border = BorderStroke(
                 if (selected) 1.5.dp else 1.dp,
                 if (selected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
             ),
             modifier = Modifier
                 .fillMaxWidth()
@@ -321,7 +322,7 @@ fun TaskItem(
                                             Icon(
                                                 Icons.Outlined.HourglassEmpty, null,
                                                 tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                                modifier = Modifier.size(13.dp),
+                                                modifier = Modifier.size(14.dp),
                                             )
                                             Spacer(Modifier.width(3.dp))
                                             Text(
@@ -435,7 +436,7 @@ fun StreakChip(count: Int, modifier: Modifier = Modifier) {
         modifier.semantics(mergeDescendants = true) { contentDescription = label },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Outlined.LocalFireDepartment, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(14.dp))
+        Icon(Icons.Outlined.LocalFireDepartment, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(2.dp))
         Text(count.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary, maxLines = 1)
     }
@@ -444,7 +445,7 @@ fun StreakChip(count: Int, modifier: Modifier = Modifier) {
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, count: Int? = null, color: Color = MaterialTheme.colorScheme.primary, trailing: (@Composable () -> Unit)? = null) {
     Row(
-        modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 12.dp, bottom = 4.dp).semantics(mergeDescendants = true) {},
+        modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 14.dp, bottom = 2.dp).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = MaterialTheme.typography.titleSmall, color = color)
@@ -453,7 +454,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, count: Int? = nu
             Box(
                 Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)
                     .motionContentSize()
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
             ) {
                 Text(count.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -473,20 +474,20 @@ fun EmptyState(
     action: (@Composable () -> Unit)? = null,
 ) {
     Column(
-        modifier.fillMaxWidth().staggeredEntrance(0).padding(horizontal = 32.dp, vertical = 40.dp),
+        modifier.fillMaxWidth().staggeredEntrance(0).padding(horizontal = 32.dp, vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.size(92.dp).clip(MaterialTheme.shapes.extraLarge).background(MaterialTheme.colorScheme.primaryContainer),
+            Modifier.size(80.dp).clip(MaterialTheme.shapes.extraLarge).background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
             Image(
                 painterResource(illustration), null,
                 colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimaryContainer),
-                modifier = Modifier.size(58.dp),
+                modifier = Modifier.size(50.dp),
             )
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(16.dp))
         Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 420.dp))
         Spacer(Modifier.height(8.dp))
         Text(
@@ -494,7 +495,7 @@ fun EmptyState(
             textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 420.dp),
         )
         if (action != null) {
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(16.dp))
             action()
         }
     }
@@ -519,7 +520,7 @@ fun ConfirmDialog(
             Button(
                 onClick = { onConfirm(); onDismiss() },
                 interactionSource = confirmInteraction,
-                modifier = Modifier.pressScale(confirmInteraction),
+                modifier = Modifier.heightIn(min = 48.dp).pressScale(confirmInteraction),
                 colors = if (destructive) {
                     ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
@@ -533,7 +534,7 @@ fun ConfirmDialog(
             TextButton(
                 onClick = onDismiss,
                 interactionSource = dismissInteraction,
-                modifier = Modifier.pressScale(dismissInteraction),
+                modifier = Modifier.heightIn(min = 48.dp).pressScale(dismissInteraction),
             ) { Text(stringResource(R.string.action_cancel)) }
         },
     )
@@ -558,12 +559,17 @@ fun DatePickerSheet(
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            Button(onClick = {
-                state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
-                onDismiss()
-            }) { Text(stringResource(R.string.action_done)) }
+            val interaction = remember { MutableInteractionSource() }
+            Button(
+                onClick = {
+                    state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
+                    onDismiss()
+                },
+                interactionSource = interaction,
+                modifier = Modifier.heightIn(min = 48.dp).pressScale(interaction),
+            ) { Text(stringResource(R.string.action_done)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_cancel)) } },
     ) { DatePicker(state = state) }
 }
 
@@ -581,9 +587,12 @@ fun TimePickerDialog(
         onDismissRequest = onDismiss,
         shape = MaterialTheme.shapes.extraLarge,
         confirmButton = {
-            Button(onClick = { onPick(LocalTime.of(state.hour, state.minute)); onDismiss() }) {
-                Text(stringResource(R.string.action_done))
-            }
+            val interaction = remember { MutableInteractionSource() }
+            Button(
+                onClick = { onPick(LocalTime.of(state.hour, state.minute)); onDismiss() },
+                interactionSource = interaction,
+                modifier = Modifier.heightIn(min = 48.dp).pressScale(interaction),
+            ) { Text(stringResource(R.string.action_done)) }
         },
         dismissButton = {
             Row {
@@ -631,8 +640,8 @@ fun AiQuickActions(actions: List<Pair<Int, Int>>, onAsk: (String) -> Unit, modif
                 AssistChip(
                     onClick = { onAsk(promptText) },
                     interactionSource = chipInteraction,
-                    modifier = Modifier.staggeredEntrance(index).pressScale(chipInteraction),
-                    label = { Text(stringResource(label)) },
+                    modifier = Modifier.heightIn(min = 48.dp).staggeredEntrance(index).pressScale(chipInteraction),
+                    label = { Text(stringResource(label), maxLines = 1) },
                     colors = AssistChipDefaults.assistChipColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         labelColor = MaterialTheme.colorScheme.onPrimaryContainer,

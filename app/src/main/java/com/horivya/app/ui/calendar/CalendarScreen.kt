@@ -3,7 +3,9 @@ package com.horivya.app.ui.calendar
 import com.horivya.app.domain.LogicalDay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +40,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -77,6 +80,10 @@ import com.horivya.app.ui.common.SectionHeader
 import com.horivya.app.ui.common.TaskItem
 import com.horivya.app.ui.common.currentLocale
 import com.horivya.app.ui.common.horivyaViewModel
+import com.horivya.app.ui.common.motionTween
+import com.horivya.app.ui.common.pressScale
+import com.horivya.app.ui.common.rememberAnimationsEnabled
+import com.horivya.app.ui.common.staggeredEntrance
 import com.horivya.app.ui.navigation.AppNavigator
 import com.horivya.app.ui.tasks.TaskActionsViewModel
 import com.horivya.app.ui.tasks.TaskEventsEffect
@@ -202,18 +209,24 @@ fun CalendarScreen(nav: AppNavigator) {
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { nav.quickAdd(dueDate = state.selected) }) {
+            val fabInteraction = remember { MutableInteractionSource() }
+            FloatingActionButton(
+                onClick = { nav.quickAdd(dueDate = state.selected) },
+                interactionSource = fabInteraction,
+                shape = MaterialTheme.shapes.large,
+                modifier = Modifier.pressScale(fabInteraction, pressedScale = 0.94f),
+            ) {
                 Icon(Icons.Filled.Add, stringResource(R.string.calendar_add_on_day))
             }
         },
     ) { padding ->
         LazyColumn(
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 96.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 96.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "mode") {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp)) {
+                SingleChoiceSegmentedButtonRow(Modifier.animateItem().staggeredEntrance(0).fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 4.dp, vertical = 4.dp)) {
                     SegmentedButton(selected = mode == CalendarMode.MONTH, onClick = { vm.mode.value = CalendarMode.MONTH }, shape = SegmentedButtonDefaults.itemShape(0, 2), colors = SegmentedButtonDefaults.colors(activeContainerColor = MaterialTheme.colorScheme.primaryContainer, activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer, inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                         Text(stringResource(R.string.calendar_month))
                     }
@@ -229,12 +242,12 @@ fun CalendarScreen(nav: AppNavigator) {
                         R.string.ai_action_organise_week to R.string.ai_action_organise_week_prompt,
                     ),
                     onAsk = { nav.openAi(it) },
-                    modifier = Modifier.padding(horizontal = 4.dp),
+                    modifier = Modifier.animateItem().staggeredEntrance(1).padding(horizontal = 4.dp),
                 )
             }
             item(key = "grid") {
                 Box(
-                    Modifier.pointerInput(mode) {
+                    Modifier.animateItem().staggeredEntrance(2).pointerInput(mode) {
                         var total = 0f
                         detectHorizontalDragGestures(
                             onDragStart = { total = 0f },
@@ -247,7 +260,7 @@ fun CalendarScreen(nav: AppNavigator) {
                 }
             }
             item(key = "day-h") {
-                SectionHeader(Formatters.longDate(state.selected), count = (state.dayRows.size + state.dayProjections.size).takeIf { it > 0 })
+                SectionHeader(Formatters.longDate(state.selected), Modifier.animateItem(), count = (state.dayRows.size + state.dayProjections.size).takeIf { it > 0 })
             }
             // Google Calendar events that day (renders nothing when not connected / none).
             item(key = "gcal") { GoogleEventsSection(app.container.googleCalendar, state.selected) }
@@ -255,12 +268,13 @@ fun CalendarScreen(nav: AppNavigator) {
                 item(key = "empty") {
                     val askAiPrompt = stringResource(R.string.calendar_ask_ai_prompt)
                     EmptyState(
+                        modifier = Modifier.animateItem(),
                         title = stringResource(R.string.calendar_day_empty_title),
                         message = stringResource(R.string.calendar_day_empty_message),
                         // The FAB already adds a task on this day; the empty state offers the AI instead
                         // of duplicating it (same fix as Hoy in 0.0.51).
                         action = {
-                            Button(onClick = { nav.openAi(askAiPrompt) }) {
+                            Button(onClick = { nav.openAi(askAiPrompt) }, modifier = Modifier.heightIn(min = 48.dp)) {
                                 Text(stringResource(R.string.calendar_ask_ai))
                             }
                         },
@@ -284,7 +298,7 @@ fun CalendarScreen(nav: AppNavigator) {
                 )
             }
             items(state.dayProjections, key = { "p${it.task.id}-${it.date}" }) { p ->
-                ProjectionRow(p, onClick = { nav.openTask(p.task.id) })
+                ProjectionRow(p, onClick = { nav.openTask(p.task.id) }, modifier = Modifier.animateItem())
             }
             if (state.dayRows.isNotEmpty()) {
                 item(key = "hint") {
@@ -292,7 +306,7 @@ fun CalendarScreen(nav: AppNavigator) {
                         stringResource(R.string.calendar_reschedule_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                        modifier = Modifier.animateItem().padding(horizontal = 8.dp, vertical = 6.dp),
                     )
                 }
             }
@@ -386,14 +400,21 @@ private fun DayCell(
         if (dueCount > 0) append(", ").append(dueText)
         if ((marks?.projected ?: 0) > 0) append(", ").append(repeatsText)
     }
+    val cellInteraction = remember { MutableInteractionSource() }
+    val cellColor by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+        animationSpec = motionTween(rememberAnimationsEnabled(), com.horivya.app.ui.common.Motion.FastMillis),
+        label = "dayCell",
+    )
     Box(
         modifier
             .then(if (tall) Modifier.heightIn(min = 60.dp) else Modifier)
             .padding(2.dp)
+            .pressScale(cellInteraction, pressedScale = 0.92f)
             .clip(MaterialTheme.shapes.medium)
-            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
+            .background(cellColor)
             .then(if (isToday && !selected) Modifier.border(1.5.dp, primary, MaterialTheme.shapes.medium) else Modifier)
-            .clickable(onClick = onClick)
+            .clickable(interactionSource = cellInteraction, indication = ripple(), onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = desc; this.selected = selected },
         contentAlignment = Alignment.Center,
     ) {
@@ -404,7 +425,7 @@ private fun DayCell(
                 fontWeight = if (isToday || selected) FontWeight.Bold else FontWeight.Normal,
                 color = when {
                     selected -> MaterialTheme.colorScheme.onPrimaryContainer
-                    !inMonth -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                    !inMonth -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                     else -> MaterialTheme.colorScheme.onSurface
                 },
             )
@@ -422,12 +443,14 @@ private fun DayCell(
 }
 
 @Composable
-private fun ProjectionRow(p: Projection, onClick: () -> Unit) {
+private fun ProjectionRow(p: Projection, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val interaction = remember { MutableInteractionSource() }
     Row(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onClick)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier.fillMaxWidth().pressScale(interaction, pressedScale = 0.99f).clip(MaterialTheme.shapes.medium)
+            .clickable(interactionSource = interaction, indication = ripple(), onClick = onClick)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f), MaterialTheme.shapes.medium)
+            .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Outlined.Repeat, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))

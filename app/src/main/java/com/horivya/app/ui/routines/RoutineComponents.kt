@@ -6,7 +6,6 @@ import com.horivya.app.domain.DayState
 import com.horivya.app.domain.HistoryDay
 import android.content.Context
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +42,9 @@ import androidx.compose.ui.unit.dp
 import com.horivya.app.R
 import com.horivya.app.data.db.RoutineEntity
 import com.horivya.app.ui.common.Formatters
+import com.horivya.app.ui.common.Motion
+import com.horivya.app.ui.common.motionTween
+import com.horivya.app.ui.common.rememberAnimationsEnabled
 import com.horivya.app.ui.theme.LocalHorivyaColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -77,8 +78,12 @@ fun ProgressRing(
     stroke: Dp = 4.dp,
     content: @Composable () -> Unit,
 ) {
-    val animated by animateFloatAsState(progress.coerceIn(0f, 1f), tween(450), label = "ring")
-    val track = color.copy(alpha = 0.16f)
+    val animated by animateFloatAsState(
+        progress.coerceIn(0f, 1f),
+        motionTween(rememberAnimationsEnabled(), Motion.SlowMillis),
+        label = "ring",
+    )
+    val track = color.copy(alpha = 0.22f)
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
             val w = stroke.toPx()
@@ -143,7 +148,7 @@ fun HistoryGrid(
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 week.forEach { day ->
                     val description = historyDescription(context, day)
-                    val shape = RoundedCornerShape(8.dp)
+                    val shape = MaterialTheme.shapes.extraSmall
                     val base = Modifier.weight(1f).aspectRatio(1f).clip(shape).semantics { contentDescription = description }
                     val cell = when (day.state) {
                         DayState.DONE -> base.background(color)
@@ -178,7 +183,7 @@ fun HistoryGrid(
 
 @Composable
 private fun LegendDot(fill: Color, label: String, outline: Color? = null) {
-    val shape = RoundedCornerShape(4.dp)
+    val shape = MaterialTheme.shapes.extraSmall
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(12.dp).clip(shape).background(fill)
@@ -212,7 +217,7 @@ fun contentOn(color: Color): Color {
 fun RoutineBadge(emoji: String, progress: Float, color: Color, size: Dp, stroke: Dp, modifier: Modifier = Modifier) {
     ProgressRing(progress = progress, color = color, size = size, stroke = stroke, modifier = modifier) {
         Box(
-            Modifier.size(size - stroke * 2 - 6.dp).clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.10f)),
+            Modifier.size(size - stroke * 2 - 6.dp).clip(androidx.compose.foundation.shape.CircleShape).background(color.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -228,16 +233,16 @@ fun RoutineBadge(emoji: String, progress: Float, color: Color, size: Dp, stroke:
 fun StatTile(value: String, label: String, modifier: Modifier = Modifier) {
     Column(
         modifier
-            .clip(MaterialTheme.shapes.medium)
+            .clip(MaterialTheme.shapes.large)
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {}
             .padding(horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
         Text(value, style = MaterialTheme.typography.titleLarge)
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
     }
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gdrive103_denied_title">Google ha bloqueado el inicio de sesión (403)</string>
+    <string name="gdrive103_denied_body">Tranquilo, tu cuenta está bien. Horivya sigue en pruebas en Google Cloud, así que Google solo deja entrar a las cuentas añadidas como usuarios de prueba, y la tuya aún no está en esa lista.</string>
+    <string name="gdrive103_denied_steps">Para arreglarlo:\n1. Abre Google Cloud con el botón de abajo e inicia sesión con la misma cuenta.\n2. Entra en Audiencia y luego en Usuarios de prueba.\n3. Toca Añadir usuarios y añade tu correo de Google.\n4. Guarda, vuelve aquí y toca Conectar otra vez.</string>
+    <string name="gdrive103_denied_open_console">Abrir Google Cloud: Audiencia</string>
+    <string name="gdrive103_denied_use_folder">Usar una carpeta de Drive</string>
+    <string name="gdrive103_denied_folder_note">Sin iniciar sesión: eliges tu carpeta de Drive una vez y Horivya guarda ahí tus copias desde ya.</string>
+    <string name="gdrive103_denied_dismiss">Ocultar esta ayuda</string>
+</resources>

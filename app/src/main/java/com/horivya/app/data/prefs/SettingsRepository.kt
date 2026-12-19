@@ -24,6 +24,9 @@ enum class ContrastLevel { NORMAL, HIGH }
 enum class TextSize(val scale: Float) { SMALL(0.92f), NORMAL(1f), LARGE(1.12f), EXTRA_LARGE(1.25f) }
 enum class DensityMode(val scale: Float) { COMPACT(0.92f), NORMAL(1f), COMFORTABLE(1.08f) }
 
+/** Pomodoro companion shown in Focus; drawn in Canvas, no assets. */
+enum class FocusCharacter { TOMI, NUBI, BUHO, KOALA, GATO }
+
 enum class TaskSort { SMART, DUE_DATE, PRIORITY, CREATED, TITLE, MANUAL }
 
 data class Settings(
@@ -63,6 +66,7 @@ data class Settings(
     val showShoppingPrices: Boolean = false,
     val currencySymbol: String = "",
     val focusMinutes: Int = 25,
+    val focusCharacter: FocusCharacter = FocusCharacter.TOMI,
     val trashRetentionDays: Int = 30,
     val onboardingDone: Boolean = false,
     val templatesSeeded: Boolean = false,
@@ -204,6 +208,7 @@ class SettingsRepository(private val context: Context) {
         val lastBackupAt = longPreferencesKey("last_backup_at")
         val lastBackupSize = longPreferencesKey("last_backup_size")
         val lastBackupReminderAt = longPreferencesKey("last_backup_reminder_at")
+        val focusCharacter = stringPreferencesKey("focus_character")
     }
 
     val settings: Flow<Settings> = context.dataStore.data.map { p ->
@@ -238,6 +243,7 @@ class SettingsRepository(private val context: Context) {
             showShoppingPrices = p[Keys.showPrices] ?: d.showShoppingPrices,
             currencySymbol = p[Keys.currency] ?: d.currencySymbol,
             focusMinutes = p[Keys.focusMinutes] ?: d.focusMinutes,
+            focusCharacter = p[Keys.focusCharacter]?.let { runCatching { FocusCharacter.valueOf(it) }.getOrNull() } ?: d.focusCharacter,
             trashRetentionDays = p[Keys.trashDays] ?: d.trashRetentionDays,
             onboardingDone = p[Keys.onboarding] ?: d.onboardingDone,
             templatesSeeded = p[Keys.templatesSeeded] ?: d.templatesSeeded,
@@ -301,6 +307,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setContrast(value: ContrastLevel) = context.dataStore.edit { it[Keys.contrast] = value.name }
     suspend fun setTextSize(value: TextSize) = context.dataStore.edit { it[Keys.textSize] = value.name }
     suspend fun setDensityMode(value: DensityMode) = context.dataStore.edit { it[Keys.densityMode] = value.name }
+    suspend fun setFocusCharacter(value: FocusCharacter) = context.dataStore.edit { it[Keys.focusCharacter] = value.name }
     suspend fun setUserName(name: String) = context.dataStore.edit { it[Keys.userName] = name.trim().take(40) }
     suspend fun setDefaultReminderMinutes(minutes: Int) =
         context.dataStore.edit { it[Keys.defaultReminder] = minutes.coerceIn(0, 24 * 60 - 1) }

@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -67,6 +67,8 @@ import com.horivya.app.HorivyaApp
 import com.horivya.app.R
 import com.horivya.app.domain.LogicalDay
 import com.horivya.app.ui.common.AiQuickActions
+import com.horivya.app.ui.common.pressScale
+import com.horivya.app.ui.common.staggeredEntrance
 import com.horivya.app.ui.common.SectionHeader
 import com.horivya.app.ui.navigation.AppNavigator
 import java.time.DayOfWeek
@@ -221,10 +223,10 @@ fun MoreScreen(nav: AppNavigator) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item(key = "header") {
-                Column(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
+                Column(Modifier.animateItem().staggeredEntrance(0).padding(horizontal = 4.dp, vertical = 4.dp)) {
                     Text(
                         stringResource(R.string.more_ai_slogan),
                         style = MaterialTheme.typography.headlineSmall,
@@ -239,7 +241,7 @@ fun MoreScreen(nav: AppNavigator) {
                     )
                 }
             }
-            item(key = "ai-hero") { AiHeroCard(nav) }
+            item(key = "ai-hero") { AiHeroCard(nav, Modifier.animateItem().staggeredEntrance(1)) }
             item(key = "ai-quick") {
                 AiQuickActions(
                     // «Organízamelo» is the hero button, so the chips are the other quick starts.
@@ -249,15 +251,15 @@ fun MoreScreen(nav: AppNavigator) {
                         R.string.ai_action_overdue to R.string.ai_action_overdue_prompt,
                     ),
                     onAsk = { nav.openAi(it) },
-                    modifier = Modifier.padding(top = 2.dp),
+                    modifier = Modifier.animateItem().staggeredEntrance(2).padding(top = 2.dp),
                 )
             }
             sections.forEach { (sectionTitle, entries) ->
                 item(key = "section-$sectionTitle") {
-                    SectionHeader(stringResource(sectionTitle))
+                    SectionHeader(stringResource(sectionTitle), Modifier.animateItem())
                 }
                 items(entries, key = { "entry-${it.title}" }) { entry ->
-                    MoreEntryCard(entry)
+                    MoreEntryCard(entry, Modifier.animateItem())
                 }
             }
         }
@@ -266,15 +268,17 @@ fun MoreScreen(nav: AppNavigator) {
 
 /** The protagonist: tap anywhere for the chat, the mic for voice, the big button to organise the day. */
 @Composable
-private fun AiHeroCard(nav: AppNavigator) {
+private fun AiHeroCard(nav: AppNavigator, modifier: Modifier = Modifier) {
     val organisePrompt = stringResource(R.string.today_ai_organize_prompt)
+    val heroInteraction = remember { MutableInteractionSource() }
     Card(
         onClick = { nav.openAi() },
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        interactionSource = heroInteraction,
+        modifier = modifier.fillMaxWidth().pressScale(heroInteraction, pressedScale = 0.99f),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
     ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(48.dp).clip(CircleShape)
@@ -297,12 +301,14 @@ private fun AiHeroCard(nav: AppNavigator) {
                     Text(
                         stringResource(R.string.today_ai_subtitle),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                 }
+                val micInteraction = remember { MutableInteractionSource() }
                 FilledIconButton(
                     onClick = { nav.openAi(voice = true) },
-                    modifier = Modifier.size(52.dp),
+                    interactionSource = micInteraction,
+                    modifier = Modifier.size(48.dp).pressScale(micInteraction, pressedScale = 0.94f),
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -316,13 +322,15 @@ private fun AiHeroCard(nav: AppNavigator) {
                 }
             }
             Spacer(Modifier.height(4.dp))
+            val organiseInteraction = remember { MutableInteractionSource() }
             Button(
                 onClick = { nav.openAi(organisePrompt) },
+                interactionSource = organiseInteraction,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
-                modifier = Modifier.fillMaxWidth().height(52.dp),
+                modifier = Modifier.fillMaxWidth().height(48.dp).pressScale(organiseInteraction, pressedScale = 0.98f),
             ) {
                 Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
@@ -333,19 +341,21 @@ private fun AiHeroCard(nav: AppNavigator) {
 }
 
 @Composable
-private fun MoreEntryCard(entry: MoreEntry) {
+private fun MoreEntryCard(entry: MoreEntry, modifier: Modifier = Modifier) {
+    val interaction = remember { MutableInteractionSource() }
     Card(
         onClick = entry.onClick,
-        modifier = Modifier.fillMaxWidth(),
+        interactionSource = interaction,
+        modifier = modifier.fillMaxWidth().pressScale(interaction, pressedScale = 0.99f),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(horizontal = 16.dp, vertical = 14.dp),
+            Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                Modifier.size(48.dp).clip(CircleShape)
+                Modifier.size(44.dp).clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
@@ -355,7 +365,7 @@ private fun MoreEntryCard(entry: MoreEntry) {
                     modifier = Modifier.size(24.dp),
                 )
             }
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     entry.title,

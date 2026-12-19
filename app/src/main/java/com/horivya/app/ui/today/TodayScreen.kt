@@ -34,7 +34,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -203,7 +203,7 @@ fun TodayScreen(nav: AppNavigator) {
             contentPadding = PaddingValues(
                 start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 112.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "header") { TodayHeader(state, Modifier.animateItem().staggeredEntrance(0)) }
@@ -253,7 +253,7 @@ fun TodayScreen(nav: AppNavigator) {
             if (state.overdue.isNotEmpty()) {
                 item(key = "overdue-h") {
                     SectionHeader(
-                        stringResource(R.string.today100_overdue_section), count = state.overdue.size, color = LocalHorivyaColors.current.overdue,
+                        stringResource(R.string.today100_overdue_section), Modifier.animateItem(), count = state.overdue.size, color = LocalHorivyaColors.current.overdue,
                         trailing = {
                             TextButton(onClick = vm::moveOverdueToToday) { Text(stringResource(R.string.today_move_to_today)) }
                         },
@@ -266,7 +266,7 @@ fun TodayScreen(nav: AppNavigator) {
             item(key = "gcal") { GoogleEventsSection(app.container.googleCalendar, state.date) }
 
             item(key = "today-h") {
-                SectionHeader(stringResource(R.string.today), count = state.dueToday.size.takeIf { it > 0 })
+                SectionHeader(stringResource(R.string.today), Modifier.animateItem(), count = state.dueToday.size.takeIf { it > 0 })
             }
             if (state.dueToday.isEmpty() && state.overdue.isEmpty()) {
                 item(key = "empty") {
@@ -291,7 +291,7 @@ fun TodayScreen(nav: AppNavigator) {
 
             if (state.routines.isNotEmpty()) {
                 item(key = "routines-h") {
-                    SectionHeader(stringResource(R.string.nav_routines))
+                    SectionHeader(stringResource(R.string.nav_routines), Modifier.animateItem())
                 }
                 item(key = "routines") {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(horizontal = 2.dp)) {
@@ -304,7 +304,7 @@ fun TodayScreen(nav: AppNavigator) {
 
             if (state.plans.isNotEmpty()) {
                 item(key = "plans-h") {
-                    SectionHeader(stringResource(R.string.view_plans), count = state.plans.size, trailing = {
+                    SectionHeader(stringResource(R.string.view_plans), Modifier.animateItem(), count = state.plans.size, trailing = {
                         TextButton(onClick = { nav.openTaskList(SmartViewKey.PLANS) }) { Text(stringResource(R.string.today_see_all)) }
                     })
                 }
@@ -314,7 +314,7 @@ fun TodayScreen(nav: AppNavigator) {
             }
 
             if (state.upcomingReminders.isNotEmpty()) {
-                item(key = "rem-h") { SectionHeader(stringResource(R.string.today_upcoming_reminders)) }
+                item(key = "rem-h") { SectionHeader(stringResource(R.string.today_upcoming_reminders), Modifier.animateItem()) }
                 items(state.upcomingReminders, key = { "r${it.task.id}" }) { row ->
                     ReminderRow(row, onClick = { nav.openTask(row.task.id) }, modifier = Modifier.animateItem())
                 }
@@ -322,7 +322,7 @@ fun TodayScreen(nav: AppNavigator) {
 
             if (state.important.isNotEmpty()) {
                 item(key = "imp-h") {
-                    SectionHeader(stringResource(R.string.view_important), trailing = {
+                    SectionHeader(stringResource(R.string.view_important), Modifier.animateItem(), trailing = {
                         TextButton(onClick = { nav.openTaskList(SmartViewKey.IMPORTANT) }) { Text(stringResource(R.string.today_see_all)) }
                     })
                 }
@@ -413,7 +413,7 @@ private fun AiHeroCard(nav: AppNavigator, modifier: Modifier = Modifier) {
         onClick = { nav.openAi() },
         interactionSource = heroInteraction,
         modifier = modifier.fillMaxWidth().pressScale(heroInteraction, pressedScale = 0.99f),
-        shape = RoundedCornerShape(24.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -437,7 +437,7 @@ private fun AiHeroCard(nav: AppNavigator, modifier: Modifier = Modifier) {
                     Text(
                         stringResource(R.string.today_ai_subtitle),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -446,7 +446,7 @@ private fun AiHeroCard(nav: AppNavigator, modifier: Modifier = Modifier) {
                 FilledIconButton(
                     onClick = { nav.openAi(voice = true) },
                     interactionSource = micInteraction,
-                    modifier = Modifier.size(44.dp).pressScale(micInteraction, pressedScale = 0.94f),
+                    modifier = Modifier.size(48.dp).pressScale(micInteraction, pressedScale = 0.94f),
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -472,11 +472,11 @@ private fun AiHeroCard(nav: AppNavigator, modifier: Modifier = Modifier) {
                     androidx.compose.material3.AssistChip(
                         onClick = { nav.openAi(promptText) },
                         interactionSource = chipInteraction,
-                        modifier = Modifier.staggeredEntrance(index + 3).pressScale(chipInteraction),
+                        modifier = Modifier.heightIn(min = 48.dp).staggeredEntrance(index + 3).pressScale(chipInteraction),
                         label = { Text(stringResource(label), maxLines = 1) },
                         colors = androidx.compose.material3.AssistChipDefaults.assistChipColors(
-                            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
-                            labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            labelColor = MaterialTheme.colorScheme.onSurface,
                         ),
                         border = null,
                     )
@@ -490,7 +490,7 @@ private fun AiHeroCard(nav: AppNavigator, modifier: Modifier = Modifier) {
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
-                modifier = Modifier.fillMaxWidth().height(44.dp).pressScale(organizeInteraction, pressedScale = 0.98f),
+                modifier = Modifier.fillMaxWidth().height(48.dp).pressScale(organizeInteraction, pressedScale = 0.98f),
             ) {
                 Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
@@ -523,7 +523,8 @@ private fun AiSuggestionCard(overdueTitle: String, nav: AppNavigator, onDismiss:
                     color = MaterialTheme.colorScheme.onTertiaryContainer,
                 )
             }
-            TextButton(onClick = { nav.openAi(prompt) }) {
+            val actionInteraction = remember { MutableInteractionSource() }
+            TextButton(onClick = { nav.openAi(prompt) }, interactionSource = actionInteraction, modifier = Modifier.heightIn(min = 48.dp).pressScale(actionInteraction)) {
                 Text(stringResource(R.string.today_suggestion_action))
             }
             IconButton(onClick = onDismiss) {
@@ -777,7 +778,7 @@ private fun RoutineChip(r: RoutineSummary, onClick: () -> Unit, modifier: Modifi
             contentDescription = "${r.name}, ${r.done} / ${r.total}" + if (r.streak >= 2) ", $streakText" else ""
         },
     ) {
-        Column(Modifier.padding(14.dp)) {
+        Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(r.emoji, style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.width(8.dp))
@@ -821,9 +822,9 @@ private fun ReminderRow(row: TaskRow, onClick: () -> Unit, modifier: Modifier = 
     val interaction = remember { MutableInteractionSource() }
     Row(
         modifier.fillMaxWidth().pressScale(interaction, pressedScale = 0.99f)
-            .clip(MaterialTheme.shapes.large)
+            .clip(MaterialTheme.shapes.medium)
             .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow).padding(horizontal = 16.dp, vertical = 12.dp),
+            .background(MaterialTheme.colorScheme.surfaceContainerLow).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Outlined.Alarm, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
@@ -903,13 +904,16 @@ private fun GamificationCard(points: com.horivya.app.data.repo.GamificationSumma
 
 @Composable
 private fun NoticeCard(text: String, action: String, onAction: () -> Unit, modifier: Modifier = Modifier) {
-    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
+    Card(modifier = modifier, shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.NotificationsOff, null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
             Spacer(Modifier.width(12.dp))
             Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.weight(1f))
+            val actionInteraction = remember { MutableInteractionSource() }
             TextButton(
                 onClick = onAction,
+                interactionSource = actionInteraction,
+                modifier = Modifier.heightIn(min = 48.dp).pressScale(actionInteraction),
                 colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onTertiaryContainer),
             ) { Text(action, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) }
         }

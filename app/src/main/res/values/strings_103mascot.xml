@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.0.3 Pomodoro companions: names, traits and per-character messages. -->
+<resources>
+    <string name="masc103_name_tomi">Tomi</string>
+    <string name="masc103_name_nubi">Nubi</string>
+    <string name="masc103_name_buho">Buho</string>
+    <string name="masc103_name_koala">Koala</string>
+    <string name="masc103_name_gato">Gato</string>
+    <string name="masc103_trait_tomi">The cheerful tomato</string>
+    <string name="masc103_trait_nubi">The dreamy cloud</string>
+    <string name="masc103_trait_buho">The wise owl</string>
+    <string name="masc103_trait_koala">Slow and cosy</string>
+    <string name="masc103_trait_gato">The playful tabby</string>
+    <string name="masc103_choose_character">Who keeps you company?</string>
+    <string name="masc103_drag_hint">Drag %1$s to turn them</string>
+    <string name="masc103_desc_idle">%1$s is waiting calmly</string>
+    <string name="masc103_desc_focusing">%1$s is focusing with you</string>
+    <string name="masc103_desc_break">%1$s is resting with eyes closed</string>
+    <string name="masc103_desc_completed">%1$s is celebrating: phase complete</string>
+    <string name="masc103_desc_paused">%1$s is asleep while the timer is paused</string>
+    <string name="masc103_tomi_idle">I am Tomi. Pick a time and we start together.</string>
+    <string name="masc103_tomi_focus">You are doing great. One thing at a time.</string>
+    <string name="masc103_tomi_focus_half">Halfway there. Keep your rhythm.</string>
+    <string name="masc103_tomi_focus_end">Almost there. Finish this stretch.</string>
+    <string name="masc103_tomi_break">Breathe, stretch and look far away for a bit.</string>
+    <string name="masc103_tomi_paused">Paused. I will wait for you here.</string>
+    <string name="masc103_tomi_pending">Phase complete. Ready for the next one?</string>
+    <string name="masc103_nubi_idle">I am Nubi. Float in, pick a time and drift with me.</string>
+    <string name="masc103_nubi_focus">Soft and steady, like a cloud crossing the sky.</string>
+    <string name="masc103_nubi_focus_half">Half the sky behind us. Keep floating.</string>
+    <string name="masc103_nubi_focus_end">Nearly there. The sun is peeking out.</string>
+    <string name="masc103_nubi_break">Rest on me a while. Dream something nice.</string>
+    <string name="masc103_nubi_paused">Paused. I will nap right here.</string>
+    <string name="masc103_nubi_pending">Phase complete. Shall we drift to the next one?</string>
+    <string name="masc103_buho_idle">I am Buho. Wisdom begins with choosing a time.</string>
+    <string name="masc103_buho_focus">Eyes on the task. I watch over your focus.</string>
+    <string name="masc103_buho_focus_half">Halfway. A wise pace is a steady pace.</string>
+    <string name="masc103_buho_focus_end">The end is in sight. Finish with care.</string>
+    <string name="masc103_buho_break">Rest your eyes. Even owls blink and breathe.</string>
+    <string name="masc103_buho_paused">Paused. I will keep watch in silence.</string>
+    <string name="masc103_buho_pending">Phase complete. The next one awaits your decision.</string>
+    <string name="masc103_koala_idle">I am Koala. No rush: pick a time and settle in.</string>
+    <string name="masc103_koala_focus">Slow and cosy wins the phase. One leaf at a time.</string>
+    <string name="masc103_koala_focus_half">Halfway already. See? No hurry needed.</string>
+    <string name="masc103_koala_focus_end">Almost done. Then we hug the break.</string>
+    <string name="masc103_koala_break">Break time. Stretch, snack, breathe.</string>
+    <string name="masc103_koala_paused">Paused. Perfect moment for a tiny nap.</string>
+    <string name="masc103_koala_pending">Phase complete. Ready when you are, no rush.</string>
+    <string name="masc103_gato_idle">I am Gato. Pick a time and let us pounce on it.</string>
+    <string name="masc103_gato_focus">Locked on, like a cat watching a laser dot.</string>
+    <string name="masc103_gato_focus_half">Halfway. My tail says you are doing great.</string>
+    <string name="masc103_gato_focus_end">Almost caught it. One last pounce.</string>
+    <string name="masc103_gato_break">Break. Stretch like a cat and shake it off.</string>
+    <string name="masc103_gato_paused">Paused. I will curl up and wait.</string>
+    <string name="masc103_gato_pending">Phase complete. Ready to chase the next one?</string>
+</resources>

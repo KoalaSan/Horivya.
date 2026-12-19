@@ -307,6 +307,7 @@ class BackupService(private val context: Context, private val container: AppCont
             if (s.textSize != current.textSize) repo.setTextSize(s.textSize)
             if (s.densityMode != current.densityMode) repo.setDensityMode(s.densityMode)
             if (s.animationsEnabled != current.animationsEnabled) repo.setAnimationsEnabled(s.animationsEnabled)
+            if (s.focusCharacter != current.focusCharacter) repo.setFocusCharacter(s.focusCharacter)
             if (s.userName != current.userName) repo.setUserName(s.userName)
             if (s.defaultReminderMinutes != current.defaultReminderMinutes) repo.setDefaultReminderMinutes(s.defaultReminderMinutes)
             if (s.autoReminder != current.autoReminder) repo.setAutoReminder(s.autoReminder)

@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -67,6 +69,7 @@ import com.horivya.app.ui.common.EmptyState
 import com.horivya.app.ui.common.Formatters
 import com.horivya.app.ui.common.SectionHeader
 import com.horivya.app.ui.common.TaskItem
+import com.horivya.app.ui.common.pressScale
 import com.horivya.app.ui.common.priorityLabel
 import com.horivya.app.ui.common.horivyaViewModel
 import com.horivya.app.ui.navigation.AppNavigator
@@ -272,12 +275,18 @@ fun TaskListScreen(nav: AppNavigator, view: String, listId: Long) {
         },
         floatingActionButton = {
             if (vm.isOpenMode && !selecting) {
-                FloatingActionButton(onClick = {
-                    nav.quickAdd(
-                        listId = if (view == SmartViewKey.LIST) listId else null,
-                        dueToday = view == SmartViewKey.TODAY,
-                    )
-                }) { Icon(Icons.Filled.Add, stringResource(R.string.action_add_task)) }
+                val fabInteraction = remember { MutableInteractionSource() }
+                FloatingActionButton(
+                    onClick = {
+                        nav.quickAdd(
+                            listId = if (view == SmartViewKey.LIST) listId else null,
+                            dueToday = view == SmartViewKey.TODAY,
+                        )
+                    },
+                    interactionSource = fabInteraction,
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier.pressScale(fabInteraction, pressedScale = 0.94f),
+                ) { Icon(Icons.Filled.Add, stringResource(R.string.action_add_task)) }
             }
         },
     ) { padding ->
@@ -318,7 +327,7 @@ fun TaskListScreen(nav: AppNavigator, view: String, listId: Long) {
                         stringResource(R.string.tasks_trash_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.animateItem().padding(horizontal = 8.dp, vertical = 4.dp),
                     )
                 }
             }
@@ -328,16 +337,16 @@ fun TaskListScreen(nav: AppNavigator, view: String, listId: Long) {
                         val overdue = key == SectionKey.Bucket(TaskFilters.Bucket.OVERDUE) ||
                             (key is SectionKey.Day && key.date?.isBefore(LogicalDay.today()) == true && vm.isOpenMode)
                         SectionHeader(
-                            sectionLabel(key), count = rows.size,
+                            sectionLabel(key), Modifier.animateItem(), count = rows.size,
                             color = if (overdue) LocalHorivyaColors.current.overdue else MaterialTheme.colorScheme.primary,
                         )
                     }
                 }
                 items(rows, key = { it.task.id }) { row ->
                     when {
-                        vm.isTrash -> TrashRow(row, onRestore = { vm.restore(row) }, onDelete = { vm.deleteForever(row) })
-                        vm.isArchived -> TrashRow(row, onRestore = { vm.unarchive(row) }, onDelete = null, restoreIsUnarchive = true, onOpen = { nav.openTask(row.task.id) })
-                        reorder -> ReorderRow(row, onUp = { vm.move(row, -1) }, onDown = { vm.move(row, 1) })
+                        vm.isTrash -> TrashRow(row, onRestore = { vm.restore(row) }, onDelete = { vm.deleteForever(row) }, modifier = Modifier.animateItem())
+                        vm.isArchived -> TrashRow(row, onRestore = { vm.unarchive(row) }, onDelete = null, restoreIsUnarchive = true, onOpen = { nav.openTask(row.task.id) }, modifier = Modifier.animateItem())
+                        reorder -> ReorderRow(row, onUp = { vm.move(row, -1) }, onDown = { vm.move(row, 1) }, modifier = Modifier.animateItem())
                         else -> TaskItem(
                             row = row,
                             modifier = Modifier.animateItem(),
@@ -416,12 +425,16 @@ private fun TrashRow(
     onDelete: (() -> Unit)?,
     restoreIsUnarchive: Boolean = false,
     onOpen: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     androidx.compose.material3.Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = MaterialTheme.shapes.medium,
         onClick = onOpen ?: {},
         enabled = onOpen != null,
+        interactionSource = interaction,
+        modifier = modifier.fillMaxWidth().then(if (onOpen != null) Modifier.pressScale(interaction, pressedScale = 0.99f) else Modifier),
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(row.task.title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -439,8 +452,8 @@ private fun TrashRow(
 }
 
 @Composable
-private fun ReorderRow(row: TaskRow, onUp: () -> Unit, onDown: () -> Unit) {
-    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.medium) {
+private fun ReorderRow(row: TaskRow, onUp: () -> Unit, onDown: () -> Unit, modifier: Modifier = Modifier) {
+    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.medium, modifier = modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(row.task.title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             IconButton(onClick = onUp) { Icon(Icons.Outlined.KeyboardArrowUp, stringResource(R.string.tasks_move_up)) }
@@ -456,19 +469,22 @@ private fun FilterSheet(
     onChange: (TaskFilters.Refinement) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.tasks_filter), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                if (current.isActive) TextButton(onClick = { onChange(TaskFilters.Refinement()) }) { Text(stringResource(R.string.action_clear)) }
+                if (current.isActive) TextButton(onClick = { onChange(TaskFilters.Refinement()) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_clear)) }
             }
             Spacer(Modifier.height(12.dp))
             Text(stringResource(R.string.action_priority), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(3, 2, 1, 0).forEach { p ->
+                    val chipInteraction = remember { MutableInteractionSource() }
                     FilterChip(
                         selected = p in current.priorities,
                         onClick = { onChange(current.copy(priorities = if (p in current.priorities) current.priorities - p else current.priorities + p)) },
+                        interactionSource = chipInteraction,
+                        modifier = Modifier.heightIn(min = 48.dp).pressScale(chipInteraction),
                         label = { Text(priorityLabel(p)) },
                     )
                 }
@@ -478,20 +494,23 @@ private fun FilterSheet(
                 Text(stringResource(R.string.tasks_tags), style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     tags.forEach { t ->
+                        val chipInteraction = remember { MutableInteractionSource() }
                         FilterChip(
                             selected = t in current.tags,
                             onClick = { onChange(current.copy(tags = if (t in current.tags) current.tags - t else current.tags + t)) },
+                            interactionSource = chipInteraction,
+                            modifier = Modifier.heightIn(min = 48.dp).pressScale(chipInteraction),
                             label = { Text("#$t") },
                         )
                     }
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.tasks_filter_reminder), modifier = Modifier.weight(1f))
                 Switch(checked = current.onlyWithReminder, onCheckedChange = { onChange(current.copy(onlyWithReminder = it)) })
             }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.tasks_filter_recurring), modifier = Modifier.weight(1f))
                 Switch(checked = current.onlyRecurring, onCheckedChange = { onChange(current.copy(onlyRecurring = it)) })
             }

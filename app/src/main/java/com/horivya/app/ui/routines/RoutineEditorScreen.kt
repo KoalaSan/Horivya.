@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -51,7 +50,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -83,6 +85,7 @@ import com.horivya.app.R
 import com.horivya.app.ui.common.Formatters
 import com.horivya.app.ui.common.TimePickerDialog
 import com.horivya.app.ui.common.horivyaViewModel
+import com.horivya.app.ui.common.pressScale
 import com.horivya.app.ui.navigation.AppNavigator
 import com.horivya.app.ui.shopping.ColorDots
 import kotlinx.coroutines.delay
@@ -177,14 +180,17 @@ fun RoutineEditorScreen(nav: AppNavigator, routineId: Long) {
         },
         bottomBar = {
             Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+                val saveInteraction = remember { MutableInteractionSource() }
                 Button(
                     onClick = ::save,
                     enabled = loaded,
+                    interactionSource = saveInteraction,
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 10.dp)
-                        .height(52.dp),
+                        .height(52.dp)
+                        .pressScale(saveInteraction, pressedScale = 0.98f),
                 ) { Text(stringResource(if (vm.isNew) R.string.routines_create else R.string.action_save)) }
             }
         },
@@ -272,9 +278,12 @@ fun RoutineEditorScreen(nav: AppNavigator, routineId: Long) {
             EditorSection(stringResource(R.string.routines_days))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 WeekdayMask.Preset.entries.forEach { preset ->
+                    val chipInteraction = remember { MutableInteractionSource() }
                     FilterChip(
                         selected = WeekdayMask.preset(form.weekdays) == preset,
                         onClick = { vm.setWeekdays(preset.mask) },
+                        interactionSource = chipInteraction,
+                        modifier = Modifier.heightIn(min = 48.dp).pressScale(chipInteraction),
                         label = {
                             Text(
                                 stringResource(
@@ -294,12 +303,14 @@ fun RoutineEditorScreen(nav: AppNavigator, routineId: Long) {
                 WeekdayMask.week(weekStartsMonday).forEach { day ->
                     val on = WeekdayMask.contains(form.weekdays, day)
                     val name = dayFullName(day)
+                    val dayInteraction = remember { MutableInteractionSource() }
                     Box(
                         Modifier
-                            .size(44.dp)
+                            .size(48.dp)
+                            .pressScale(dayInteraction, pressedScale = 0.92f)
                             .clip(CircleShape)
                             .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .clickable { vm.setWeekdays(WeekdayMask.toggle(form.weekdays, day)) }
+                            .clickable(interactionSource = dayInteraction, indication = ripple()) { vm.setWeekdays(WeekdayMask.toggle(form.weekdays, day)) }
                             .semantics {
                                 role = Role.Checkbox
                                 selected = on
@@ -326,10 +337,13 @@ fun RoutineEditorScreen(nav: AppNavigator, routineId: Long) {
 
             // Reminder time
             EditorSection(stringResource(R.string.routines_time))
+            val timeInteraction = remember { MutableInteractionSource() }
             Surface(
                 shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 onClick = { showTimePicker = true },
+                interactionSource = timeInteraction,
+                modifier = Modifier.fillMaxWidth().pressScale(timeInteraction, pressedScale = 0.99f),
             ) {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.Alarm, null, tint = MaterialTheme.colorScheme.primary)
@@ -375,13 +389,15 @@ fun RoutineEditorScreen(nav: AppNavigator, routineId: Long) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 EMOJI_CHOICES.forEach { e ->
                     val chosen = form.emoji == e
+                    val emojiInteraction = remember { MutableInteractionSource() }
                     Box(
                         Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .size(48.dp)
+                            .pressScale(emojiInteraction, pressedScale = 0.92f)
+                            .clip(MaterialTheme.shapes.small)
                             .background(if (chosen) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-                            .then(if (chosen) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)) else Modifier)
-                            .clickable { vm.setEmoji(e) }
+                            .then(if (chosen) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small) else Modifier)
+                            .clickable(interactionSource = emojiInteraction, indication = ripple()) { vm.setEmoji(e) }
                             .semantics {
                                 role = Role.RadioButton
                                 selected = chosen
@@ -446,7 +462,7 @@ private fun EditorSection(title: String) {
         title,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 4.dp, top = 22.dp, bottom = 8.dp),
+        modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 8.dp),
     )
 }
 

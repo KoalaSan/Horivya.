@@ -2,6 +2,8 @@ package com.horivya.app.ui.settings
 
 import com.horivya.app.domain.LogicalDay
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -26,8 +29,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,6 +67,9 @@ import com.horivya.app.focus.FocusStatsMath
 import com.horivya.app.ui.common.EmptyState
 import com.horivya.app.ui.common.Formatters
 import com.horivya.app.ui.common.horivyaViewModel
+import com.horivya.app.ui.common.pressScale
+import com.horivya.app.ui.common.rememberAnimatedFraction
+import com.horivya.app.ui.common.staggeredEntrance
 import com.horivya.app.ui.navigation.AppNavigator
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -220,24 +229,26 @@ fun InsightsScreen(nav: AppNavigator) {
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp, start = 16.dp, end = 16.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item {
+            item(key = "intro") {
                 Text(
                     stringResource(R.string.insights_intro),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp),
+                    modifier = Modifier.animateItem().staggeredEntrance(0).padding(horizontal = 8.dp),
                 )
             }
-            item {
+            item(key = "reports") {
+                val reportsInteraction = remember { MutableInteractionSource() }
                 androidx.compose.material3.FilledTonalButton(
                     onClick = nav::openReports,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    interactionSource = reportsInteraction,
+                    modifier = Modifier.animateItem().staggeredEntrance(1).fillMaxWidth().heightIn(min = 52.dp).pressScale(reportsInteraction, pressedScale = 0.98f),
                 ) { Text(stringResource(R.string.rep102_title)) }
             }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            item(key = "stats") {
+                Row(Modifier.animateItem().staggeredEntrance(2), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     StatTile(stringResource(R.string.insights_done_today), s.completedToday.toString(), Modifier.weight(1f))
                     StatTile(stringResource(R.string.insights_open), s.open.toString(), Modifier.weight(1f))
                     StatTile(
@@ -247,30 +258,30 @@ fun InsightsScreen(nav: AppNavigator) {
                     )
                 }
             }
-            gamification?.let { points -> item { PointsCard(points, ledger.streakDays) } }
-            item {
+            gamification?.let { points -> item(key = "points") { Box(Modifier.animateItem().staggeredEntrance(3)) { PointsCard(points, ledger.streakDays) } } }
+            item(key = "recent-points-h") {
                 Text(
                     stringResource(R.string.b100_progress_recent_points),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = 8.dp, top = 12.dp),
+                    modifier = Modifier.animateItem().padding(start = 8.dp, top = 12.dp),
                 )
             }
             if (ledger.recent.isEmpty()) {
-                item {
+                item(key = "no-points") {
                     Text(
                         stringResource(R.string.b100_progress_no_points),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp),
+                        modifier = Modifier.animateItem().padding(horizontal = 8.dp),
                     )
                 }
             } else {
-                items(ledger.recent, key = { it.event.id }) { point -> RecentPointRow(point, s.today) }
+                items(ledger.recent, key = { it.event.id }) { point -> RecentPointRow(point, s.today, Modifier.animateItem()) }
             }
-            item { WeekCard(s) }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            item(key = "week") { Box(Modifier.animateItem()) { WeekCard(s) } }
+            item(key = "life-stats") {
+                Row(Modifier.animateItem(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     StatTile(
                         label = stringResource(R.string.insights_routines),
                         value = if (s.routines.scheduledDays == 0) "–"
@@ -287,54 +298,56 @@ fun InsightsScreen(nav: AppNavigator) {
                     )
                 }
             }
-            item { FocusProgressCard(focusProgress) }
-            item {
+            item(key = "focus") { Box(Modifier.animateItem()) { FocusProgressCard(focusProgress) } }
+            item(key = "streaks-h") {
                 Text(
                     stringResource(R.string.insights_streaks),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = 8.dp, top = 12.dp),
+                    modifier = Modifier.animateItem().padding(start = 8.dp, top = 12.dp),
                 )
             }
             if (s.streaks.isEmpty()) {
-                item {
+                item(key = "streaks-empty") {
                     Text(
                         stringResource(R.string.insights_streaks_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp),
+                        modifier = Modifier.animateItem().padding(horizontal = 8.dp),
                     )
                 }
             } else {
                 items(s.streaks, key = { (if (it.isRoutine) "r" else "t") + it.id }) { e ->
-                    StreakRow(e, onClick = { if (e.isRoutine) nav.openRoutine(e.id) else nav.openTask(e.id) })
+                    StreakRow(e, onClick = { if (e.isRoutine) nav.openRoutine(e.id) else nav.openTask(e.id) }, modifier = Modifier.animateItem())
                 }
             }
-            item {
+            item(key = "recent-h") {
                 Text(
                     stringResource(R.string.insights_recent),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = 8.dp, top = 12.dp),
+                    modifier = Modifier.animateItem().padding(start = 8.dp, top = 12.dp),
                 )
             }
             if (s.recent.isEmpty()) {
-                item {
+                item(key = "recent-empty") {
                     EmptyState(
+                        modifier = Modifier.animateItem(),
                         title = stringResource(R.string.insights_recent_empty_title),
                         message = stringResource(R.string.insights_recent_empty),
                     )
                 }
             } else {
-                items(s.recent, key = { it.task.id }) { row -> RecentRow(row, s.today, onClick = { nav.openTask(row.task.id) }) }
+                items(s.recent, key = { it.task.id }) { row -> RecentRow(row, s.today, onClick = { nav.openTask(row.task.id) }, modifier = Modifier.animateItem()) }
             }
         }
     }
 }
 
 @Composable
-private fun StreakRow(e: StreakEntry, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+private fun StreakRow(e: StreakEntry, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val interaction = remember { MutableInteractionSource() }
+    Surface(onClick = onClick, interactionSource = interaction, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier.fillMaxWidth().pressScale(interaction, pressedScale = 0.99f)) {
         androidx.compose.foundation.layout.Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
@@ -447,10 +460,10 @@ private fun FocusRecentRow(item: FocusRecent) {
 @Composable
 private fun StatTile(label: String, value: String, modifier: Modifier = Modifier, caption: String? = null) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier) {
-        Column(Modifier.padding(16.dp).semantics(mergeDescendants = true) {}) {
+        Column(Modifier.padding(14.dp).semantics(mergeDescendants = true) {}) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-            Spacer(Modifier.height(6.dp))
-            Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(4.dp))
+            Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             if (caption != null) {
                 Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -472,7 +485,10 @@ private fun WeekCard(s: InsightsState) {
     val max = (s.perDay.maxOrNull() ?: 0).coerceAtLeast(1)
     val todayIndex = s.week.indexOf(s.today)
     val primary = MaterialTheme.colorScheme.primary
-    val muted = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+    val muted = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+    var grown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { grown = true }
+    val grow = rememberAnimatedFraction(if (grown) 1f else 0f, label = "weekBars")
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
 
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
@@ -495,7 +511,7 @@ private fun WeekCard(s: InsightsState) {
                         )
                     }
                 }
-                Canvas(Modifier.fillMaxWidth().height(112.dp).padding(vertical = 4.dp)) {
+                Canvas(Modifier.fillMaxWidth().height(96.dp).padding(vertical = 4.dp)) {
                     val slot = size.width / 7f
                     val barWidth = (slot * 0.46f).coerceAtMost(28.dp.toPx())
                     val radius = CornerRadius(barWidth / 2f, barWidth / 2f)
@@ -503,7 +519,7 @@ private fun WeekCard(s: InsightsState) {
                         val left = slot * i + (slot - barWidth) / 2f
                         drawRoundRect(track, Offset(left, 0f), Size(barWidth, size.height), radius)
                         if (n > 0) {
-                            val h = (size.height * n / max).coerceAtLeast(barWidth)
+                            val h = (size.height * n / max * grow).coerceAtLeast(barWidth * grow)
                             drawRoundRect(
                                 if (i == todayIndex) primary else muted,
                                 Offset(left, size.height - h),
@@ -532,18 +548,20 @@ private fun WeekCard(s: InsightsState) {
 }
 
 @Composable
-private fun RecentRow(row: TaskRow, today: LocalDate, onClick: () -> Unit) {
+private fun RecentRow(row: TaskRow, today: LocalDate, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val t = row.task
     val whenText = t.completedAt?.let {
         val at = Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault())
         "${Formatters.relativeDay(context, at.toLocalDate(), today)} ${Formatters.time(context, at.toLocalTime())}"
     }
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
-        shape = MaterialTheme.shapes.medium,
+        interactionSource = interaction,
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().pressScale(interaction, pressedScale = 0.99f),
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -562,7 +580,7 @@ private fun RecentRow(row: TaskRow, today: LocalDate, onClick: () -> Unit) {
 @Composable
 private fun PointsCard(points: com.horivya.app.data.repo.GamificationSummary, streakDays: Int) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -587,8 +605,12 @@ private fun PointsCard(points: com.horivya.app.data.repo.GamificationSummary, st
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            val weekFraction = rememberAnimatedFraction(
+                (points.weekPoints.toFloat() / points.weeklyGoal.coerceAtLeast(1)).coerceIn(0f, 1f),
+                label = "insightsWeekGoal",
+            )
             LinearProgressIndicator(
-                progress = { (points.weekPoints.toFloat() / points.weeklyGoal.coerceAtLeast(1)).coerceIn(0f, 1f) },
+                progress = { weekFraction },
                 modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -633,8 +655,8 @@ private fun PointsCard(points: com.horivya.app.data.repo.GamificationSummary, st
 private fun AchievementRow(label: String, earned: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
-            Icons.Outlined.CheckCircle, null,
-            tint = if (earned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+            if (earned) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked, null,
+            tint = if (earned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
             modifier = Modifier.size(20.dp),
         )
         Spacer(Modifier.width(10.dp))
@@ -666,7 +688,7 @@ private fun MiniStat(label: String, value: String, modifier: Modifier = Modifier
 
 /** One real ledger entry: what earned it, when, and the +N it added (base + bonus). */
 @Composable
-private fun RecentPointRow(point: RecentPoint, today: LocalDate) {
+private fun RecentPointRow(point: RecentPoint, today: LocalDate, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val event = point.event
     val kindLabel = stringResource(
@@ -682,7 +704,7 @@ private fun RecentPointRow(point: RecentPoint, today: LocalDate) {
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Row(
             Modifier.padding(horizontal = 16.dp, vertical = 12.dp).heightIn(min = 48.dp),

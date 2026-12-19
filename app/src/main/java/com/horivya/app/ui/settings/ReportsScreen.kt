@@ -2,6 +2,7 @@ package com.horivya.app.ui.settings
 
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,7 +34,11 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +59,9 @@ import com.horivya.app.R
 import com.horivya.app.domain.LogicalDay
 import com.horivya.app.ui.common.EmptyState
 import com.horivya.app.ui.common.horivyaViewModel
+import com.horivya.app.ui.common.pressScale
+import com.horivya.app.ui.common.rememberAnimatedFraction
+import com.horivya.app.ui.common.staggeredEntrance
 import com.horivya.app.ui.navigation.AppNavigator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -140,18 +149,18 @@ fun ReportsScreen(nav: AppNavigator) {
                 top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp,
                 start = 16.dp, end = 16.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item {
+            item(key = "intro") {
                 Text(
                     stringResource(R.string.rep102_intro),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp),
+                    modifier = Modifier.animateItem().staggeredEntrance(0).padding(horizontal = 8.dp),
                 )
             }
-            item {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            item(key = "period") {
+                SingleChoiceSegmentedButtonRow(Modifier.animateItem().staggeredEntrance(1).fillMaxWidth().heightIn(min = 48.dp)) {
                     SegmentedButton(
                         selected = period == ReportPeriod.WEEK,
                         onClick = { vm.period.value = ReportPeriod.WEEK },
@@ -176,23 +185,24 @@ fun ReportsScreen(nav: AppNavigator) {
             }
             val r = report ?: return@LazyColumn
             if (r.isEmpty) {
-                item {
+                item(key = "empty") {
                     EmptyState(
+                        modifier = Modifier.animateItem(),
                         title = stringResource(R.string.rep102_empty_title),
                         message = stringResource(R.string.rep102_empty_msg),
                     )
                 }
             } else {
-                item { HeroCard(r) }
-                item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                item(key = "hero") { Box(Modifier.animateItem().staggeredEntrance(2)) { HeroCard(r) } }
+                item(key = "tiles-1") {
+                    Row(Modifier.animateItem().staggeredEntrance(3), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         ReportTile(stringResource(R.string.rep102_completed), r.completed.toString(), Modifier.weight(1f))
                         ReportTile(stringResource(R.string.rep102_pending), r.pending.toString(), Modifier.weight(1f))
                         ReportTile(stringResource(R.string.rep102_overdue), r.overdue.toString(), Modifier.weight(1f))
                     }
                 }
-                item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                item(key = "tiles-2") {
+                    Row(Modifier.animateItem().staggeredEntrance(4), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         ReportTile(
                             stringResource(R.string.rep102_unfinished), r.unfinished.toString(), Modifier.weight(1f),
                         )
@@ -206,8 +216,8 @@ fun ReportsScreen(nav: AppNavigator) {
                         )
                     }
                 }
-                item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                item(key = "tiles-3") {
+                    Row(Modifier.animateItem().staggeredEntrance(5), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         ReportTile(
                             stringResource(R.string.rep102_routines),
                             if (r.routines.scheduledDays == 0) "–"
@@ -225,25 +235,29 @@ fun ReportsScreen(nav: AppNavigator) {
                         )
                     }
                 }
-                item { LoadCard(r, locale) }
-                item { PatternsCard(r, locale) }
-                if (r.topLists.isNotEmpty()) item { TopListsCard(r) }
-                item { PlanCard(r) }
+                item(key = "load") { Box(Modifier.animateItem()) { LoadCard(r, locale) } }
+                item(key = "patterns") { Box(Modifier.animateItem()) { PatternsCard(r, locale) } }
+                if (r.topLists.isNotEmpty()) item(key = "top-lists") { Box(Modifier.animateItem()) { TopListsCard(r) } }
+                item(key = "plan") { Box(Modifier.animateItem()) { PlanCard(r) } }
             }
-            item {
+            item(key = "actions") {
                 val summary = reportSummary(r, locale)
                 val aiPrompt = stringResource(R.string.rep102_ai_prompt)
                 val shareTitle = stringResource(R.string.rep102_share_title)
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.animateItem(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val aiInteraction = remember { MutableInteractionSource() }
                     Button(
                         onClick = { nav.openAi(aiPrompt + summary, false) },
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        interactionSource = aiInteraction,
+                        modifier = Modifier.fillMaxWidth().height(52.dp).pressScale(aiInteraction, pressedScale = 0.98f),
                     ) {
                         Icon(Icons.Outlined.AutoAwesome, contentDescription = null, Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.rep102_ask_ai))
                     }
+                    val shareInteraction = remember { MutableInteractionSource() }
                     FilledTonalButton(
+                        interactionSource = shareInteraction,
                         onClick = {
                             val intent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
@@ -251,7 +265,7 @@ fun ReportsScreen(nav: AppNavigator) {
                             }
                             context.startActivity(Intent.createChooser(intent, shareTitle))
                         },
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        modifier = Modifier.fillMaxWidth().height(52.dp).pressScale(shareInteraction, pressedScale = 0.98f),
                     ) {
                         Icon(Icons.Outlined.Share, contentDescription = null, Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
@@ -270,7 +284,7 @@ private fun HeroCard(r: LifeReport) {
         color = MaterialTheme.colorScheme.primaryContainer,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(20.dp)) {
+        Column(Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     Icons.AutoMirrored.Outlined.TrendingUp, contentDescription = null,
@@ -285,7 +299,7 @@ private fun HeroCard(r: LifeReport) {
             }
             Text(
                 r.completionPercent?.let { "$it%" } ?: "–",
-                style = MaterialTheme.typography.displayMedium,
+                style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.padding(top = 8.dp),
@@ -297,10 +311,11 @@ private fun HeroCard(r: LifeReport) {
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
             r.completionPercent?.let { percent ->
+                val fraction = rememberAnimatedFraction(percent / 100f, label = "reportPercent")
                 LinearProgressIndicator(
-                    progress = { percent / 100f },
+                    progress = { fraction },
                     modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(8.dp)
-                        .clip(RoundedCornerShape(4.dp)),
+                        .clip(CircleShape),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 )
@@ -312,10 +327,10 @@ private fun HeroCard(r: LifeReport) {
 @Composable
 private fun ReportTile(label: String, value: String, modifier: Modifier = Modifier, caption: String? = null) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier) {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(14.dp)) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-            Spacer(Modifier.height(6.dp))
-            Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(4.dp))
+            Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             if (caption != null) {
                 Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -341,8 +356,11 @@ private fun LoadCard(r: LifeReport, locale: Locale) {
         val description = r.days.indices.joinToString(", ") { i ->
             "${r.days[i].dayOfMonth}: ${r.loadPerDay[i]}"
         }
+        var grown by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { grown = true }
+        val grow = rememberAnimatedFraction(if (grown) 1f else 0f, label = "loadBars")
         Row(
-            Modifier.fillMaxWidth().height(110.dp)
+            Modifier.fillMaxWidth().height(96.dp)
                 .clearAndSetSemantics { contentDescription = description },
             horizontalArrangement = Arrangement.spacedBy(3.dp),
             verticalAlignment = Alignment.Bottom,
@@ -355,8 +373,8 @@ private fun LoadCard(r: LifeReport, locale: Locale) {
                 ) {
                     Box(
                         Modifier.fillMaxWidth()
-                            .height((64f * r.loadPerDay[i] / max).dp.coerceAtLeast(3.dp))
-                            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                            .height((56f * r.loadPerDay[i] / max * grow).dp.coerceAtLeast(3.dp * grow))
+                            .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
                             .background(MaterialTheme.colorScheme.primary),
                     )
                     Spacer(Modifier.height(4.dp))
@@ -437,9 +455,10 @@ private fun TopListsCard(r: LifeReport) {
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(10.dp))
+                val fraction = rememberAnimatedFraction(count.toFloat() / max, label = "topList")
                 LinearProgressIndicator(
-                    progress = { count.toFloat() / max },
-                    modifier = Modifier.width(90.dp).height(7.dp).clip(RoundedCornerShape(4.dp)),
+                    progress = { fraction },
+                    modifier = Modifier.width(90.dp).height(7.dp).clip(CircleShape),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 )
@@ -456,7 +475,7 @@ private fun PlanCard(r: LifeReport) {
         r.plan.forEachIndexed { index, item ->
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 Box(
-                    Modifier.size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+                    Modifier.size(26.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

@@ -40,6 +40,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -73,6 +75,8 @@ import com.horivya.app.ui.common.SectionHeader
 import com.horivya.app.ui.common.listColor
 import com.horivya.app.ui.common.showUndo
 import com.horivya.app.ui.common.horivyaViewModel
+import com.horivya.app.ui.common.pressScale
+import com.horivya.app.ui.common.staggeredEntrance
 import com.horivya.app.ui.navigation.AppNavigator
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -262,17 +266,17 @@ fun RoutineDetailScreen(nav: AppNavigator, routineId: Long) {
             ) {
                 item(key = "header") {
                     Column(
-                        Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
+                        Modifier.animateItem().staggeredEntrance(0).fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         RoutineBadge(
                             routine.emoji,
                             if (state.total == 0) 0f else state.done.toFloat() / state.total,
                             color,
-                            size = 120.dp,
-                            stroke = 9.dp,
+                            size = 104.dp,
+                            stroke = 8.dp,
                         )
-                        Spacer(Modifier.height(14.dp))
+                        Spacer(Modifier.height(12.dp))
                         Text(routine.name, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
                         Spacer(Modifier.height(2.dp))
                         Text(
@@ -297,7 +301,7 @@ fun RoutineDetailScreen(nav: AppNavigator, routineId: Long) {
                         NoticeCard(
                             icon = { Icon(Icons.Outlined.PauseCircle, null) },
                             text = stringResource(R.string.routines_paused_notice),
-                            action = { TextButton(onClick = { vm.setPaused(false) }) { Text(stringResource(R.string.routines_resume)) } },
+                            action = { TextButton(onClick = { vm.setPaused(false) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.routines_resume)) } },
                         )
                     }
                 } else if (!runsToday) {
@@ -310,13 +314,15 @@ fun RoutineDetailScreen(nav: AppNavigator, routineId: Long) {
                 }
                 item(key = "actions") {
                     Row(
-                        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        Modifier.animateItem().staggeredEntrance(1).fillMaxWidth().padding(vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
+                        val checkInteraction = remember { MutableInteractionSource() }
                         FilledTonalButton(
                             onClick = vm::checkAll,
                             enabled = state.total > 0 && !state.complete,
-                            modifier = Modifier.weight(1f),
+                            interactionSource = checkInteraction,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).pressScale(checkInteraction),
                         ) {
                             Icon(Icons.Outlined.DoneAll, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
@@ -331,7 +337,7 @@ fun RoutineDetailScreen(nav: AppNavigator, routineId: Long) {
                                 }
                             },
                             enabled = state.done > 0,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         ) {
                             Icon(Icons.Outlined.RestartAlt, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
@@ -339,9 +345,9 @@ fun RoutineDetailScreen(nav: AppNavigator, routineId: Long) {
                         }
                     }
                 }
-                item(key = "steps-header") { SectionHeader(stringResource(R.string.routines_steps_today)) }
+                item(key = "steps-header") { SectionHeader(stringResource(R.string.routines_steps_today), Modifier.animateItem()) }
                 item(key = "steps") {
-                    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.animateItem()) {
                         Column(Modifier.padding(vertical = 4.dp)) {
                             if (state.steps.isEmpty()) {
                                 Text(
@@ -355,9 +361,9 @@ fun RoutineDetailScreen(nav: AppNavigator, routineId: Long) {
                         }
                     }
                 }
-                item(key = "history-header") { SectionHeader(stringResource(R.string.routines_history)) }
+                item(key = "history-header") { SectionHeader(stringResource(R.string.routines_history), Modifier.animateItem()) }
                 item(key = "stats") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.animateItem(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         StatTile(
                             value = state.currentStreak.toString(),
                             label = stringResource(R.string.routines_streak_current),
@@ -379,7 +385,7 @@ fun RoutineDetailScreen(nav: AppNavigator, routineId: Long) {
                     Surface(
                         shape = MaterialTheme.shapes.large,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        modifier = Modifier.padding(top = 10.dp),
+                        modifier = Modifier.animateItem().padding(top = 10.dp),
                     ) {
                         HistoryGrid(
                             rows = state.historyRows,
@@ -395,7 +401,7 @@ fun RoutineDetailScreen(nav: AppNavigator, routineId: Long) {
                         stringResource(R.string.routines_streak_help),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                        modifier = Modifier.animateItem().padding(horizontal = 8.dp, vertical = 10.dp),
                     )
                 }
             }

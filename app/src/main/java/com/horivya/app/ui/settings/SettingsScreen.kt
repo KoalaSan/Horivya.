@@ -135,6 +135,7 @@ import com.horivya.app.ai.GeminiSecureStore
 import com.horivya.app.data.prefs.Accent
 import com.horivya.app.data.prefs.ContrastLevel
 import com.horivya.app.data.prefs.DensityMode
+import com.horivya.app.data.prefs.FocusCharacter
 import com.horivya.app.data.prefs.TextSize
 import com.horivya.app.data.prefs.SettingsRepository
 import com.horivya.app.data.prefs.ThemeMode
@@ -185,6 +186,7 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     fun setShowShoppingPrices(value: Boolean) = write { setShowShoppingPrices(value) }
     fun setCurrencySymbol(value: String) = write { setCurrencySymbol(value) }
     fun setFocusMinutes(value: Int) = write { setFocusMinutes(value) }
+    fun setFocusCharacter(value: FocusCharacter) = write { setFocusCharacter(value) }
     fun setDayStartMinutes(value: Int) = write { setDayStartMinutes(value) }
     fun restartOnboarding() = write { setOnboardingDone(false) }
 
@@ -307,7 +309,7 @@ private fun relativeTime(millis: Long): String = DateUtils.getRelativeTimeSpanSt
     DateUtils.MINUTE_IN_MILLIS,
 ).toString()
 
-private enum class SettingsDialog { NAME, GOALS, REMINDER_TIME, AGENDA_TIME, CURRENCY, FOCUS, DAY_START, SNOOZE, REPEAT, QUIET_START, QUIET_END, EVENING_TIME }
+private enum class SettingsDialog { NAME, GOALS, REMINDER_TIME, AGENDA_TIME, CURRENCY, FOCUS, CHARACTER, DAY_START, SNOOZE, REPEAT, QUIET_START, QUIET_END, EVENING_TIME }
 
 @Composable
 fun SettingsScreen(nav: AppNavigator) {
@@ -436,6 +438,7 @@ fun SettingsScreen(nav: AppNavigator) {
         reg("prices", secShoppingFocus, stringResource(R.string.settings_prices), stringResource(R.string.settings_prices_summary))
         reg("currency", secShoppingFocus, stringResource(R.string.settings_currency), s.currencySymbol)
         reg("focus_length", secShoppingFocus, stringResource(R.string.settings_focus_length))
+        reg("focus_character", secShoppingFocus, stringResource(R.string.settings103_character_title), stringResource(R.string.settings103_character_kw))
         reg("focus_open", secShoppingFocus, stringResource(R.string.focus_title), stringResource(R.string.settings_focus_summary))
         reg("widgets_intro", secWidgets, stringResource(R.string.settings_section_widgets))
         WidgetPinning.entries.forEachIndexed { i, w ->
@@ -1197,7 +1200,7 @@ fun SettingsScreen(nav: AppNavigator) {
             }
 
             // ---- Shopping & focus ------------------------------------------------------------------------------------
-            if (sectionShow("prices", "currency", "focus_length", "focus_open")) item {
+            if (sectionShow("prices", "currency", "focus_length", "focus_character", "focus_open")) item {
                 SettingsGroup(stringResource(R.string.settings101_section_shopping_focus), icon = Icons.Outlined.ShoppingBag) {
                     if (show("prices")) {
                         SettingsSwitch(
@@ -1224,6 +1227,15 @@ fun SettingsScreen(nav: AppNavigator) {
                             summary = resources.getQuantityString(R.plurals.settings_minutes, s.focusMinutes, s.focusMinutes),
                             icon = Icons.Outlined.Timer,
                             onClick = { dialog = SettingsDialog.FOCUS },
+                            trailing = { Chevron() },
+                        )
+                    }
+                    if (show("focus_character")) {
+                        SettingsItem(
+                            title = stringResource(R.string.settings103_character_title),
+                            summary = stringResource(focusCharacterNameRes(s.focusCharacter)),
+                            icon = Icons.Outlined.SelfImprovement,
+                            onClick = { dialog = SettingsDialog.CHARACTER },
                             trailing = { Chevron() },
                         )
                     }
@@ -1477,6 +1489,13 @@ fun SettingsScreen(nav: AppNavigator) {
                     onDismiss = { dialog = null },
                 )
             }
+            SettingsDialog.CHARACTER -> ChoiceDialog(
+                title = stringResource(R.string.settings103_character_title),
+                options = FocusCharacter.entries.map { it to resources.getString(focusCharacterNameRes(it)) },
+                selected = s.focusCharacter,
+                onSelect = vm::setFocusCharacter,
+                onDismiss = { dialog = null },
+            )
             SettingsDialog.SNOOZE -> ChoiceDialog(
                 title = stringResource(R.string.alerts102_snooze_title),
                 options = com.horivya.app.domain.NotificationPolicy.snoozeChoices.map {
@@ -1827,4 +1846,13 @@ private fun ThemePreview() {
             }
         }
     }
+}
+
+/** Localized display name for each Pomodoro companion. */
+private fun focusCharacterNameRes(character: FocusCharacter): Int = when (character) {
+    FocusCharacter.TOMI -> R.string.settings103_character_tomi
+    FocusCharacter.NUBI -> R.string.settings103_character_nubi
+    FocusCharacter.BUHO -> R.string.settings103_character_buho
+    FocusCharacter.KOALA -> R.string.settings103_character_koala
+    FocusCharacter.GATO -> R.string.settings103_character_gato
 }

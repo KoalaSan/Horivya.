@@ -3,6 +3,7 @@ package com.horivya.app.ui.tasks
 import com.horivya.app.domain.LogicalDay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Archive
@@ -71,6 +73,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -91,6 +94,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -105,6 +109,8 @@ import com.horivya.app.data.repo.TaskRepository
 import com.horivya.app.ui.common.AiQuickActions
 import com.horivya.app.ui.common.TaskItem
 import com.horivya.app.ui.common.listColor
+import com.horivya.app.ui.common.pressScale
+import com.horivya.app.ui.common.staggeredEntrance
 import com.horivya.app.ui.common.horivyaViewModel
 import com.horivya.app.ui.navigation.AppNavigator
 import com.horivya.app.ui.navigation.SmartViewKey
@@ -196,14 +202,20 @@ fun TasksHomeScreen(nav: AppNavigator) {
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { nav.quickAdd() }) { Icon(Icons.Filled.Add, stringResource(R.string.action_add_task)) }
+            val fabInteraction = remember { MutableInteractionSource() }
+            FloatingActionButton(
+                onClick = { nav.quickAdd() },
+                interactionSource = fabInteraction,
+                shape = MaterialTheme.shapes.large,
+                modifier = Modifier.pressScale(fabInteraction, pressedScale = 0.94f),
+            ) { Icon(Icons.Filled.Add, stringResource(R.string.action_add_task)) }
         },
     ) { padding ->
         LazyVerticalGrid(
             columns = GridCells.Adaptive(160.dp),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 4.dp, bottom = padding.calculateBottomPadding() + 96.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }, key = "ai-actions") {
@@ -214,16 +226,18 @@ fun TasksHomeScreen(nav: AppNavigator) {
                         R.string.ai_action_overdue to R.string.ai_action_overdue_prompt,
                     ),
                     onAsk = { nav.openAi(it) },
+                    modifier = Modifier.animateItem().staggeredEntrance(0),
                 )
             }
             item(span = { GridItemSpan(maxLineSpan) }, key = "search") {
-                SearchPill(query = query, onQuery = { query = it })
+                SearchPill(query = query, onQuery = { query = it }, modifier = Modifier.animateItem().staggeredEntrance(1))
             }
             item(span = { GridItemSpan(maxLineSpan) }, key = "list-chips") {
                 ListChips(
                     lists = state.lists,
                     selectedListId = selectedListId,
                     onSelect = { selectedListId = it },
+                    modifier = Modifier.animateItem().staggeredEntrance(2),
                 )
             }
             // Grouped open tasks: live title search + chip filter, grouped by real list.
@@ -267,6 +281,7 @@ fun TasksHomeScreen(nav: AppNavigator) {
             groups.forEach { (list, rows) ->
                 item(span = { GridItemSpan(maxLineSpan) }, key = "group-${list?.list?.id ?: 0}") {
                     GroupHeader(
+                        modifier = Modifier.animateItem(),
                         name = list?.list?.name ?: stringResource(R.string.tasks100_no_list),
                         colorIndex = list?.list?.color,
                         pending = rows.size,
@@ -290,6 +305,7 @@ fun TasksHomeScreen(nav: AppNavigator) {
             }
 
             item(span = { GridItemSpan(maxLineSpan) }, key = "smart-views") {
+                Box(Modifier.animateItem()) {
                 // Compact: one sideways row of chips instead of a full grid of tiles.
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 2.dp)) {
                     lazyItems(smartViews, key = { it.key }) { v ->
@@ -297,21 +313,24 @@ fun TasksHomeScreen(nav: AppNavigator) {
                         val label = stringResource(v.label)
                         val tint = if (v.key == SmartViewKey.OVERDUE && count > 0) LocalHorivyaColors.current.overdue
                         else MaterialTheme.colorScheme.primary
+                        val chipInteraction = remember { MutableInteractionSource() }
                         AssistChip(
                             onClick = { nav.openTaskList(v.key) },
+                            interactionSource = chipInteraction,
                             label = { Text(if (count > 0) "$label · $count" else label, maxLines = 1) },
                             leadingIcon = { Icon(v.icon, null, tint = tint, modifier = Modifier.size(18.dp)) },
-                            modifier = Modifier.heightIn(min = 48.dp)
+                            modifier = Modifier.animateItem().heightIn(min = 48.dp).pressScale(chipInteraction)
                                 .semantics(mergeDescendants = true) { contentDescription = "$label, $count" },
                         )
                     }
                 }
+                }
             }
 
             item(span = { GridItemSpan(maxLineSpan) }, key = "lists-h") {
-                Row(Modifier.padding(top = 14.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.animateItem().padding(top = 14.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.tasks_my_lists), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { creating = true }) {
+                    TextButton(onClick = { creating = true }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Icon(Icons.Filled.Add, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(stringResource(R.string.tasks_new_list))
@@ -324,7 +343,7 @@ fun TasksHomeScreen(nav: AppNavigator) {
                         stringResource(R.string.tasks_lists_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp),
+                        modifier = Modifier.animateItem().padding(horizontal = 4.dp),
                     )
                 }
             }
@@ -335,16 +354,18 @@ fun TasksHomeScreen(nav: AppNavigator) {
                     onEdit = { editing = l.list },
                     onToggleFavorite = { vm.updateList(l.list.copy(favorite = !l.list.favorite)) },
                     onDelete = { deleting = l.list },
+                    modifier = Modifier.animateItem(),
                 )
             }
 
             if (state.tags.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }, key = "tags") {
-                    Column(Modifier.padding(top = 10.dp)) {
+                    Column(Modifier.animateItem().padding(top = 10.dp)) {
                         Text(stringResource(R.string.tasks_tags), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            state.tags.forEach { tag ->
-                                AssistChip(onClick = { nav.openTaskList(SmartViewKey.TAG_PREFIX + tag) }, label = { Text("#$tag") })
+                            state.tags.forEachIndexed { index, tag ->
+                                val chipInteraction = remember { MutableInteractionSource() }
+                                AssistChip(onClick = { nav.openTaskList(SmartViewKey.TAG_PREFIX + tag) }, interactionSource = chipInteraction, modifier = Modifier.heightIn(min = 48.dp).staggeredEntrance(index).pressScale(chipInteraction), label = { Text("#$tag") })
                             }
                         }
                     }
@@ -352,7 +373,7 @@ fun TasksHomeScreen(nav: AppNavigator) {
             }
 
             item(span = { GridItemSpan(maxLineSpan) }, key = "more") {
-                Column(Modifier.padding(top = 12.dp)) {
+                Column(Modifier.animateItem().padding(top = 12.dp)) {
                     MoreRow(Icons.Outlined.CheckCircle, stringResource(R.string.view_completed)) { nav.openTaskList(SmartViewKey.COMPLETED) }
                     MoreRow(Icons.Outlined.History, stringResource(R.string.view_trash)) { nav.openTaskList(SmartViewKey.TRASH) }
                     MoreRow(Icons.Outlined.Archive, stringResource(R.string.view_archived)) { nav.openTaskList(SmartViewKey.ARCHIVED) }
@@ -381,7 +402,7 @@ private fun foldForSearch(text: String): String =
     Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD).replace(combiningMarks, "")
 
 @Composable
-private fun SearchPill(query: String, onQuery: (String) -> Unit) {
+private fun SearchPill(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier) {
     OutlinedTextField(
         value = query,
         onValueChange = onQuery,
@@ -402,30 +423,34 @@ private fun SearchPill(query: String, onQuery: (String) -> Unit) {
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
         ),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
     )
 }
 
 @Composable
-private fun ListChips(lists: List<TaskListWithCount>, selectedListId: Long?, onSelect: (Long?) -> Unit) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 2.dp)) {
+private fun ListChips(lists: List<TaskListWithCount>, selectedListId: Long?, onSelect: (Long?) -> Unit, modifier: Modifier = Modifier) {
+    LazyRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 2.dp)) {
         item(key = "chip-all") {
+            val allInteraction = remember { MutableInteractionSource() }
             FilterChip(
                 selected = selectedListId == null,
                 onClick = { onSelect(null) },
+                interactionSource = allInteraction,
                 label = { Text(stringResource(R.string.tasks100_all)) },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                     selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ),
-                modifier = Modifier.heightIn(min = 48.dp),
+                modifier = Modifier.animateItem().heightIn(min = 48.dp).pressScale(allInteraction),
             )
         }
         lazyItems(lists, key = { "chip-${it.list.id}" }) { l ->
             val colour = listColor(l.list.color)
+            val chipInteraction = remember { MutableInteractionSource() }
             FilterChip(
                 selected = selectedListId == l.list.id,
                 onClick = { onSelect(if (selectedListId == l.list.id) null else l.list.id) },
+                interactionSource = chipInteraction,
                 label = { Text(l.list.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = {
                     Box(Modifier.size(12.dp).clip(CircleShape).background(colour))
@@ -433,17 +458,18 @@ private fun ListChips(lists: List<TaskListWithCount>, selectedListId: Long?, onS
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = colour.copy(alpha = 0.22f),
                 ),
-                modifier = Modifier.heightIn(min = 48.dp),
+                modifier = Modifier.animateItem().heightIn(min = 48.dp).pressScale(chipInteraction),
             )
         }
     }
 }
 
 @Composable
-private fun GroupHeader(name: String, colorIndex: Int?, pending: Int, onClick: (() -> Unit)?) {
+private fun GroupHeader(name: String, colorIndex: Int?, pending: Int, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
+    val interaction = remember { MutableInteractionSource() }
     Row(
-        Modifier.fillMaxWidth()
-            .then(if (onClick != null) Modifier.clip(CircleShape).clickable(onClick = onClick) else Modifier)
+        modifier.fillMaxWidth()
+            .then(if (onClick != null) Modifier.pressScale(interaction, pressedScale = 0.99f).clip(MaterialTheme.shapes.medium).clickable(interactionSource = interaction, indication = ripple(), onClick = onClick) else Modifier)
             .heightIn(min = 48.dp)
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -479,18 +505,20 @@ private fun TasksEmptyCard(title: String, message: String, actionLabel: String, 
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             Text(
                 message,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(4.dp))
-            FilledTonalButton(onClick = onAction, modifier = Modifier.heightIn(min = 48.dp)) {
+            val actionInteraction = remember { MutableInteractionSource() }
+            FilledTonalButton(onClick = onAction, interactionSource = actionInteraction, modifier = Modifier.heightIn(min = 48.dp).pressScale(actionInteraction)) {
                 Text(actionLabel)
             }
         }
@@ -498,10 +526,13 @@ private fun TasksEmptyCard(title: String, message: String, actionLabel: String, 
 }
 
 @Composable
-private fun ListRow(l: TaskListWithCount, onClick: () -> Unit, onEdit: () -> Unit, onToggleFavorite: () -> Unit, onDelete: () -> Unit) {
+private fun ListRow(l: TaskListWithCount, onClick: () -> Unit, onEdit: () -> Unit, onToggleFavorite: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
     var menu by remember { mutableStateOf(false) }
+    val interaction = remember { MutableInteractionSource() }
     Card(
         onClick = onClick,
+        interactionSource = interaction,
+        modifier = modifier.fillMaxWidth().pressScale(interaction, pressedScale = 0.99f),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         shape = MaterialTheme.shapes.large,
     ) {
@@ -536,13 +567,17 @@ private fun ListRow(l: TaskListWithCount, onClick: () -> Unit, onEdit: () -> Uni
 
 @Composable
 private fun MoreRow(icon: ImageVector, label: String, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
     Row(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().pressScale(interaction, pressedScale = 0.99f).clip(MaterialTheme.shapes.medium)
+            .clickable(interactionSource = interaction, indication = ripple(), onClick = onClick)
+            .heightIn(min = 56.dp).padding(horizontal = 8.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(16.dp))
-        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -566,8 +601,9 @@ fun ListEditDialog(initial: TaskListEntity?, onDismiss: () -> Unit, onSave: (Str
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     palette.forEachIndexed { i, c ->
                         val colourDescription = stringResource(R.string.accessibility_colour, i + 1)
+                        val dotInteraction = remember { MutableInteractionSource() }
                         Box(
-                            Modifier.size(48.dp).clip(CircleShape).clickable { color = i }
+                            Modifier.size(48.dp).pressScale(dotInteraction, pressedScale = 0.92f).clip(CircleShape).clickable(interactionSource = dotInteraction, indication = ripple(bounded = false)) { color = i }
                                 .semantics {
                                     role = androidx.compose.ui.semantics.Role.RadioButton
                                     selected = i == color
@@ -603,7 +639,7 @@ private fun DeleteListDialog(list: TaskListEntity, onDismiss: () -> Unit, onDele
         text = {
             Column {
                 Text(stringResource(R.string.tasks_delete_list_message))
-                Row(Modifier.fillMaxWidth().clickable { keep = !keep }.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { keep = !keep }.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = keep, onCheckedChange = { keep = it })
                     Text(stringResource(R.string.tasks_delete_list_keep))
                 }

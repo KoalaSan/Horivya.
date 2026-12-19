@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings103_character_title">Compañero del Pomodoro</string>
+    <string name="settings103_character_kw">personaje mascota tomate nube búho koala gato foco</string>
+    <string name="settings103_character_tomi">Tomi el tomate</string>
+    <string name="settings103_character_nubi">Nubi la nube</string>
+    <string name="settings103_character_buho">Búho</string>
+    <string name="settings103_character_koala">Koala</string>
+    <string name="settings103_character_gato">Gato</string>
+</resources>

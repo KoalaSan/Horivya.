@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -45,6 +47,8 @@ import com.horivya.app.ui.common.EmptyState
 import com.horivya.app.ui.common.SectionHeader
 import com.horivya.app.ui.common.TaskItem
 import com.horivya.app.ui.common.horivyaViewModel
+import com.horivya.app.ui.common.pressScale
+import com.horivya.app.ui.common.staggeredEntrance
 import com.horivya.app.ui.navigation.AppNavigator
 import com.horivya.app.ui.navigation.SmartViewKey
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -114,20 +118,26 @@ fun SearchScreen(nav: AppNavigator) {
             if (list == null) {
                 if (tags.isNotEmpty()) {
                     item(key = "tags") {
-                        Column {
+                        Column(Modifier.animateItem().staggeredEntrance(0)) {
                             SectionHeader(stringResource(R.string.tasks_tags))
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                tags.forEach { t -> AssistChip(onClick = { nav.openTaskList(SmartViewKey.TAG_PREFIX + t) }, label = { Text("#$t") }) }
+                                tags.forEachIndexed { index, t ->
+                                    val chipInteraction = remember { MutableInteractionSource() }
+                                    AssistChip(onClick = { nav.openTaskList(SmartViewKey.TAG_PREFIX + t) }, interactionSource = chipInteraction, modifier = Modifier.heightIn(min = 48.dp).staggeredEntrance(index).pressScale(chipInteraction), label = { Text("#$t") })
+                                }
                             }
                         }
                     }
                 }
                 if (recent.isNotEmpty()) {
                     item(key = "recent") {
-                        Column {
+                        Column(Modifier.animateItem().staggeredEntrance(1)) {
                             SectionHeader(stringResource(R.string.search_recent_titles))
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                recent.forEach { t -> AssistChip(onClick = { vm.query.value = t }, label = { Text(t, maxLines = 1) }) }
+                                recent.forEachIndexed { index, t ->
+                                    val chipInteraction = remember { MutableInteractionSource() }
+                                    AssistChip(onClick = { vm.query.value = t }, interactionSource = chipInteraction, modifier = Modifier.heightIn(min = 48.dp).staggeredEntrance(index).pressScale(chipInteraction), label = { Text(t, maxLines = 1) })
+                                }
                             }
                         }
                     }
@@ -137,9 +147,10 @@ fun SearchScreen(nav: AppNavigator) {
                     EmptyState(
                         title = stringResource(R.string.search_no_results, query.trim()),
                         message = stringResource(R.string.search_try_other),
-                        modifier = Modifier.padding(top = 24.dp),
+                        modifier = Modifier.animateItem().padding(top = 24.dp),
                         action = {
-                            Button(onClick = { vm.query.value = "" }) {
+                            val clearInteraction = remember { MutableInteractionSource() }
+                            Button(onClick = { vm.query.value = "" }, interactionSource = clearInteraction, modifier = Modifier.heightIn(min = 48.dp).pressScale(clearInteraction)) {
                                 Text(stringResource(R.string.action_clear))
                             }
                         },

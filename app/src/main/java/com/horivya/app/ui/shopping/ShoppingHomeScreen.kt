@@ -1,6 +1,6 @@
 package com.horivya.app.ui.shopping
 
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -56,6 +56,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -99,6 +100,9 @@ import com.horivya.app.ui.common.TaskCheckbox
 import com.horivya.app.ui.common.fabLabel
 import com.horivya.app.ui.common.horivyaViewModel
 import com.horivya.app.ui.common.listColor
+import com.horivya.app.ui.common.pressScale
+import com.horivya.app.ui.common.rememberAnimatedFraction
+import com.horivya.app.ui.common.staggeredEntrance
 import com.horivya.app.ui.common.showMessage
 import com.horivya.app.ui.common.showUndo
 import com.horivya.app.ui.navigation.AppNavigator
@@ -278,13 +282,15 @@ fun ShoppingHomeScreen(nav: AppNavigator) {
         },
         floatingActionButton = {
             if (!lists.isNullOrEmpty()) {
+                val fabInteraction = remember { MutableInteractionSource() }
                 ExtendedFloatingActionButton(
                     text = { Text(stringResource(R.string.shopping_new_list)) },
                     icon = { Icon(Icons.Outlined.Add, null) },
                     expanded = fabExpanded,
                     onClick = { creating = true },
+                    interactionSource = fabInteraction,
                     // Explicit label: TalkBack does not always see the text of an extended FAB.
-                    modifier = Modifier.fabLabel(R.string.shopping_new_list),
+                    modifier = Modifier.pressScale(fabInteraction, pressedScale = 0.97f).fabLabel(R.string.shopping_new_list),
                 )
             }
         },
@@ -300,7 +306,7 @@ fun ShoppingHomeScreen(nav: AppNavigator) {
                     start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 4.dp,
                     bottom = padding.calculateBottomPadding() + 96.dp,
                 ),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item(key = "ai-actions") {
                     AiQuickActions(
@@ -309,6 +315,7 @@ fun ShoppingHomeScreen(nav: AppNavigator) {
                             R.string.ai_action_missing to R.string.ai_action_missing_prompt,
                         ),
                         onAsk = { nav.openAi(it) },
+                        modifier = Modifier.animateItem().staggeredEntrance(0),
                     )
                 }
                 item(key = "quick-add") {
@@ -317,20 +324,23 @@ fun ShoppingHomeScreen(nav: AppNavigator) {
                         onTextChange = { entry = it },
                         onSubmit = ::submitEntry,
                         listName = active?.list?.name ?: stringResource(R.string.ai_default_shopping_list),
+                        modifier = Modifier.animateItem().staggeredEntrance(1),
                     )
                 }
                 if (current.size > 1) {
                     item(key = "list-picker") {
                         Row(
-                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            Modifier.animateItem().staggeredEntrance(2).fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             current.forEach { row ->
+                                val chipInteraction = remember { MutableInteractionSource() }
                                 FilterChip(
                                     selected = row.list.id == activeId,
                                     onClick = { selectedId = row.list.id },
+                                    interactionSource = chipInteraction,
                                     label = { Text(row.list.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                    modifier = Modifier.heightIn(min = 48.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp).pressScale(chipInteraction),
                                 )
                             }
                         }
@@ -338,11 +348,14 @@ fun ShoppingHomeScreen(nav: AppNavigator) {
                 }
                 if (active != null) {
                     item(key = "active-header") {
+                        val headerInteraction = remember { MutableInteractionSource() }
                         Row(
                             Modifier
+                                .animateItem()
                                 .fillMaxWidth()
+                                .pressScale(headerInteraction, pressedScale = 0.99f)
                                 .clip(MaterialTheme.shapes.large)
-                                .clickable { nav.openShoppingList(active.list.id) }
+                                .clickable(interactionSource = headerInteraction, indication = ripple()) { nav.openShoppingList(active.list.id) }
                                 .heightIn(min = 48.dp)
                                 .padding(horizontal = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -374,6 +387,7 @@ fun ShoppingHomeScreen(nav: AppNavigator) {
                 when {
                     current.isEmpty() -> item(key = "empty") {
                         EmptyState(
+                            modifier = Modifier.animateItem(),
                             title = stringResource(R.string.shopping_empty_title),
                             message = stringResource(R.string.shopping_empty_message),
                             illustration = R.drawable.ic_cart,
@@ -402,7 +416,7 @@ fun ShoppingHomeScreen(nav: AppNavigator) {
                             stringResource(R.string.b100_shop_list_empty),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.animateItem().padding(horizontal = 8.dp, vertical = 4.dp),
                         )
                     }
                     else -> {
@@ -415,7 +429,7 @@ fun ShoppingHomeScreen(nav: AppNavigator) {
                                     stringResource(R.string.b100_shop_all_in_basket),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(horizontal = 8.dp),
+                                    modifier = Modifier.animateItem().padding(horizontal = 8.dp),
                                 )
                             }
                         }
@@ -528,8 +542,8 @@ fun ShoppingHomeScreen(nav: AppNavigator) {
 
 /** Fast entry at the top of the screen: type, tap + (or the keyboard action), keep shopping. */
 @Composable
-private fun QuickAddBar(text: String, onTextChange: (String) -> Unit, onSubmit: () -> Unit, listName: String) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+private fun QuickAddBar(text: String, onTextChange: (String) -> Unit, onSubmit: () -> Unit, listName: String, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
             value = text,
             onValueChange = onTextChange,
@@ -541,11 +555,13 @@ private fun QuickAddBar(text: String, onTextChange: (String) -> Unit, onSubmit: 
             modifier = Modifier.weight(1f).heightIn(min = 56.dp),
         )
         Spacer(Modifier.width(8.dp))
+        val addInteraction = remember { MutableInteractionSource() }
         Button(
             onClick = onSubmit,
             enabled = text.isNotBlank(),
+            interactionSource = addInteraction,
             shape = MaterialTheme.shapes.large,
-            modifier = Modifier.heightIn(min = 56.dp).widthIn(min = 56.dp),
+            modifier = Modifier.heightIn(min = 56.dp).widthIn(min = 56.dp).pressScale(addInteraction, pressedScale = 0.94f),
         ) {
             Icon(Icons.Outlined.Add, stringResource(R.string.b100_shop_quick_add, listName))
         }
@@ -616,10 +632,12 @@ private fun HomeShoppingItemRow(
             Spacer(Modifier.width(4.dp))
             if (intQuantity != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    val minusInteraction = remember { MutableInteractionSource() }
                     IconButton(
                         onClick = { onQuantity(intQuantity - 1) },
                         enabled = intQuantity > 1,
-                        modifier = Modifier.size(48.dp),
+                        interactionSource = minusInteraction,
+                        modifier = Modifier.size(48.dp).pressScale(minusInteraction, pressedScale = 0.9f),
                     ) {
                         Icon(Icons.Outlined.Remove, stringResource(R.string.b100_shop_decrease, item.name))
                     }
@@ -633,10 +651,12 @@ private fun HomeShoppingItemRow(
                         modifier = Modifier.widthIn(min = 28.dp)
                             .semantics { contentDescription = quantityDescription },
                     )
+                    val plusInteraction = remember { MutableInteractionSource() }
                     IconButton(
                         onClick = { onQuantity(intQuantity + 1) },
                         enabled = intQuantity < 999,
-                        modifier = Modifier.size(48.dp),
+                        interactionSource = plusInteraction,
+                        modifier = Modifier.size(48.dp).pressScale(plusInteraction, pressedScale = 0.9f),
                     ) {
                         Icon(Icons.Outlined.Add, stringResource(R.string.b100_shop_increase, item.name))
                     }
@@ -670,17 +690,19 @@ private fun ShoppingListCard(
 ) {
     val color = listColor(row.list.color)
     val inCart = row.total - row.remaining
-    val progress by animateFloatAsState(if (row.total == 0) 0f else inCart.toFloat() / row.total, label = "listProgress")
+    val progress = rememberAnimatedFraction(if (row.total == 0) 0f else inCart.toFloat() / row.total, label = "listProgress")
     val allDone = row.total > 0 && row.remaining == 0
     var menu by remember { mutableStateOf(false) }
 
+    val cardInteraction = remember { MutableInteractionSource() }
     Surface(
         onClick = onOpen,
+        interactionSource = cardInteraction,
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().pressScale(cardInteraction, pressedScale = 0.99f),
     ) {
-        Column(Modifier.padding(start = 16.dp, top = 14.dp, bottom = 16.dp, end = 4.dp)) {
+        Column(Modifier.padding(start = 16.dp, top = 12.dp, bottom = 14.dp, end = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(44.dp).clip(CircleShape).background(color.copy(alpha = 0.16f)),

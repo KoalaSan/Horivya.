@@ -112,7 +112,13 @@ private fun lightScheme(seed: Color): ColorScheme = lightColorScheme(
     outline = Color(0xFF717973),
     outlineVariant = Color(0xFFB7C0B8),
     error = Color(0xFFB3261E),
+    onError = Color.White,
     errorContainer = Color(0xFFF9DEDC),
+    onErrorContainer = Color(0xFF410E0B),
+    inverseSurface = tone(seed, 0.18f, 0.25f),
+    inverseOnSurface = tone(seed, 0.95f, 0.15f),
+    inversePrimary = tone(seed, 0.78f, 0.55f),
+    surfaceTint = tone(seed, 0.30f),
 )
 
 private fun darkScheme(seed: Color, amoled: Boolean): ColorScheme {
@@ -143,17 +149,28 @@ private fun darkScheme(seed: Color, amoled: Boolean): ColorScheme {
         outline = Color(0xFF8B938C),
         outlineVariant = Color(0xFF414943),
         error = Color(0xFFF2B8B5),
+        onError = Color(0xFF690005),
         errorContainer = Color(0xFF8C1D18),
+        onErrorContainer = Color(0xFFF9DEDC),
+        inverseSurface = tone(seed, 0.88f, 0.15f),
+        inverseOnSurface = tone(seed, 0.15f, 0.25f),
+        inversePrimary = tone(seed, 0.35f),
+        surfaceTint = tone(seed, 0.72f, 0.55f),
     )
     return if (amoled) base.amoled() else base
 }
 
-/** Dynamic colour can pair a peach primary with a navy secondary; selections must follow the primary. */
+/** Dynamic colour can pair a peach primary with a navy secondary/tertiary; accents follow the primary. */
 private fun ColorScheme.harmonised(): ColorScheme = copy(
     secondary = primary,
     onSecondary = onPrimary,
     secondaryContainer = primaryContainer,
     onSecondaryContainer = onPrimaryContainer,
+    tertiary = primary,
+    onTertiary = onPrimary,
+    tertiaryContainer = primaryContainer,
+    onTertiaryContainer = onPrimaryContainer,
+    surfaceTint = primary,
 )
 
 /** True black backgrounds for OLED screens; containers stay just above black so cards remain visible. */
@@ -195,8 +212,8 @@ val HorivyaTypography = Typography().let { t ->
 }
 
 val HorivyaShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(10.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(18.dp),
     large = RoundedCornerShape(24.dp),
     extraLarge = RoundedCornerShape(32.dp),

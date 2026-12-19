@@ -1,11 +1,7 @@
 package com.horivya.app.ui.shopping
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,7 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -63,6 +58,9 @@ import androidx.compose.ui.unit.dp
 import com.horivya.app.R
 import com.horivya.app.data.db.ItemMemoryEntity
 import com.horivya.app.data.repo.ShoppingRepository
+import com.horivya.app.ui.common.AnimatedExpand
+import com.horivya.app.ui.common.motionContentSize
+import com.horivya.app.ui.common.pressScale
 
 /**
  * The quick-entry bar pinned to the bottom of a shopping list, above the keyboard. Enter adds the item and keeps the
@@ -92,20 +90,16 @@ fun ShoppingEntryBar(
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         shadowElevation = 8.dp,
     ) {
         Column(
             Modifier
                 .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                 .padding(top = 10.dp, bottom = 10.dp)
-                .animateContentSize(),
+                .motionContentSize(),
         ) {
-            AnimatedVisibility(
-                visible = duplicate != null,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
-            ) {
+            AnimatedExpand(visible = duplicate != null) {
                 duplicate?.let {
                     DuplicateBanner(it, onMerge, onAddAnyway, onDismissDuplicate, Modifier.padding(horizontal = 12.dp).padding(bottom = 8.dp))
                 }
@@ -135,11 +129,13 @@ fun ShoppingEntryBar(
                         val label = if (typing && parsed.quantity.isNotEmpty()) {
                             ShoppingLogic.quantityLabel(parsed.quantity, parsed.unit.ifEmpty { memory.unit }) + " " + memory.name
                         } else memory.name
+                        val chipInteraction = remember { MutableInteractionSource() }
                         SuggestionChip(
                             onClick = { onPickMemory(memory) },
+                            interactionSource = chipInteraction,
                             label = { Text(label, maxLines = 1) },
                             icon = { Icon(Icons.Outlined.Add, null, Modifier.size(16.dp)) },
-                            modifier = Modifier.animateItem(),
+                            modifier = Modifier.animateItem().heightIn(min = 48.dp).pressScale(chipInteraction),
                         )
                     }
                 }
@@ -155,7 +151,7 @@ fun ShoppingEntryBar(
                         {
                             Surface(
                                 color = MaterialTheme.colorScheme.secondaryContainer,
-                                shape = RoundedCornerShape(10.dp),
+                                shape = MaterialTheme.shapes.small,
                                 modifier = Modifier.padding(end = 8.dp),
                             ) {
                                 Text(
@@ -169,7 +165,7 @@ fun ShoppingEntryBar(
                     } else null,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = { if (typing) onSubmit() else focusManager.clearFocus() }),
-                    shape = RoundedCornerShape(26.dp),
+                    shape = MaterialTheme.shapes.extraLarge,
                     colors = TextFieldDefaults.colors(
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent,
@@ -180,7 +176,8 @@ fun ShoppingEntryBar(
                     modifier = Modifier.weight(1f).focusRequester(focusRequester),
                 )
                 Spacer(Modifier.width(8.dp))
-                FilledIconButton(onClick = onSubmit, enabled = typing, modifier = Modifier.size(52.dp)) {
+                val addInteraction = remember { MutableInteractionSource() }
+                FilledIconButton(onClick = onSubmit, enabled = typing, interactionSource = addInteraction, modifier = Modifier.size(52.dp).pressScale(addInteraction, pressedScale = 0.94f)) {
                     Icon(Icons.Outlined.Add, stringResource(R.string.shopping_add_item))
                 }
             }
@@ -224,16 +221,16 @@ private fun DuplicateBanner(
             }
             Spacer(Modifier.height(4.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onAddAnyway) { Text(stringResource(R.string.shopping_duplicate_add_anyway)) }
+                TextButton(onClick = onAddAnyway, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.shopping_duplicate_add_anyway)) }
                 val merged = prompt.merged
                 if (merged != null) {
                     Spacer(Modifier.width(4.dp))
-                    Button(onClick = onMerge) {
+                    Button(onClick = onMerge, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.shopping_duplicate_merge, ShoppingLogic.quantityLabel(merged.first, merged.second)))
                     }
                 } else {
                     Spacer(Modifier.width(4.dp))
-                    Button(onClick = onDismiss) { Text(stringResource(R.string.shopping_duplicate_keep)) }
+                    Button(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.shopping_duplicate_keep)) }
                 }
                 Spacer(Modifier.width(8.dp))
             }

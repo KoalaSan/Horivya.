@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings103_character_title">Pomodoro companion</string>
+    <string name="settings103_character_kw">character mascot tomato cloud owl koala cat focus</string>
+    <string name="settings103_character_tomi">Tomi the tomato</string>
+    <string name="settings103_character_nubi">Nubi the cloud</string>
+    <string name="settings103_character_buho">Búho the owl</string>
+    <string name="settings103_character_koala">Koala</string>
+    <string name="settings103_character_gato">Gato the cat</string>
+</resources>

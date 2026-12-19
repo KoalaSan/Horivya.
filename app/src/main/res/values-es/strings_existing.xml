@@ -447,7 +447,7 @@
     <string name="routines_title">Rutinas</string>
     <string name="routines_new">nueva rutina</string>
     <string name="routines_from_template">De una plantilla</string>
-    <string name="routines_no_templates">Aún no hay plantillas de rutina. Crea uno en Plantillas para iniciar una rutina con un solo toque.</string>
+    <string name="routines_no_templates">Aún no hay plantillas de rutina. Crea una en Plantillas para iniciar una rutina con un solo toque.</string>
     <string name="routines_empty_title">Construya un ritmo diario tranquilo</string>
     <string name="routines_empty_message">Una rutina es una lista de verificación reutilizable para una parte del día, como comenzar por la mañana o relajarse por la noche. Marque los pasos cada día; El mañana comienza de nuevo y tu historia muestra cómo va.</string>
     <string name="routines_section_today">Hoy</string>
@@ -596,7 +596,7 @@
     <string name="shopping_list_options">Opciones para %1$s</string>
     <string name="shopping_from_template">De una plantilla</string>
     <string name="shopping_manage_templates">Administrar plantillas</string>
-    <string name="shopping_no_templates">Aún no hay plantillas de compras. Cree uno en Plantillas para iniciar una lista con un solo toque.</string>
+    <string name="shopping_no_templates">Aún no hay plantillas de compras. Crea una en Plantillas para iniciar una lista con un solo toque.</string>
     <string name="shopping_empty_title">Aún no hay listas de la compra</string>
     <string name="shopping_empty_message">Haga una lista de la compra, la farmacia o cualquier cosa que compre con frecuencia. Horivya recuerda lo que compras para que la siguiente lista sea más rápida.</string>
     <string name="shopping_card_empty">Nada en la lista</string>

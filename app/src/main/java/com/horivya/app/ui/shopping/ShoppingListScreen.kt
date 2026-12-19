@@ -3,6 +3,7 @@ package com.horivya.app.ui.shopping
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +23,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -30,7 +30,6 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Payments
@@ -93,7 +92,13 @@ import com.horivya.app.ui.common.ConfirmDialog
 import com.horivya.app.ui.common.EmptyState
 import com.horivya.app.ui.common.Formatters
 import com.horivya.app.ui.common.TaskCheckbox
+import androidx.compose.ui.graphics.graphicsLayer
+import com.horivya.app.ui.common.Motion
 import com.horivya.app.ui.common.listColor
+import com.horivya.app.ui.common.motionTween
+import com.horivya.app.ui.common.pressScale
+import com.horivya.app.ui.common.rememberAnimatedFraction
+import com.horivya.app.ui.common.rememberAnimationsEnabled
 import com.horivya.app.ui.common.showMessage
 import com.horivya.app.ui.common.showUndo
 import com.horivya.app.ui.common.horivyaViewModel
@@ -339,7 +344,7 @@ fun ShoppingListScreen(nav: AppNavigator, listId: Long) {
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 12.dp, end = 12.dp,
+                start = 16.dp, end = 16.dp,
                 top = padding.calculateTopPadding(),
                 bottom = padding.calculateBottomPadding() + 16.dp,
             ),
@@ -427,7 +432,7 @@ fun ShoppingListScreen(nav: AppNavigator, listId: Long) {
 private fun SummaryCard(state: ShoppingListUiState, color: Color, modifier: Modifier = Modifier) {
     val g = state.grouped
     val inCart = g.inCart.size
-    val progress by animateFloatAsState(if (g.total == 0) 0f else inCart.toFloat() / g.total, label = "cartProgress")
+    val progress = rememberAnimatedFraction(if (g.total == 0) 0f else inCart.toFloat() / g.total, label = "cartProgress")
     Column(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp).semantics(mergeDescendants = true) {}) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
@@ -503,7 +508,8 @@ private fun AllInCartCard(onClear: () -> Unit, modifier: Modifier = Modifier) {
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = onClear) { Text(stringResource(R.string.shopping_clear_cart_short)) }
+            val clearInteraction = remember { MutableInteractionSource() }
+            TextButton(onClick = onClear, interactionSource = clearInteraction, modifier = Modifier.heightIn(min = 48.dp).pressScale(clearInteraction)) { Text(stringResource(R.string.shopping_clear_cart_short)) }
         }
     }
 }
@@ -516,19 +522,32 @@ private fun AisleHeader(category: String, count: Int, modifier: Modifier = Modif
     ) {
         Text(categoryLabel(category), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(8.dp))
-        Text(count.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = CircleShape) {
+            Text(
+                count.toString(), style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            )
+        }
     }
 }
 
 @Composable
 private fun CartHeader(count: Int, expanded: Boolean, onToggle: () -> Unit, onClear: () -> Unit, modifier: Modifier = Modifier) {
     val toggleLabel = stringResource(if (expanded) R.string.shopping_hide_cart else R.string.shopping_show_cart)
+    val headerInteraction = remember { MutableInteractionSource() }
+    val chevron by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = motionTween(rememberAnimationsEnabled(), Motion.MediumMillis),
+        label = "cartChevron",
+    )
     Row(
         modifier
             .fillMaxWidth()
             .padding(top = 14.dp)
+            .pressScale(headerInteraction, pressedScale = 0.99f)
             .clip(MaterialTheme.shapes.medium)
-            .clickable(onClickLabel = toggleLabel, onClick = onToggle)
+            .clickable(interactionSource = headerInteraction, indication = androidx.compose.material3.ripple(), onClickLabel = toggleLabel, onClick = onToggle)
             .heightIn(min = 48.dp)
             .padding(start = 8.dp, end = 4.dp)
             .semantics { heading() },
@@ -539,11 +558,12 @@ private fun CartHeader(count: Int, expanded: Boolean, onToggle: () -> Unit, onCl
         Text(count.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(4.dp))
         Icon(
-            if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp),
+            Icons.Outlined.ExpandMore, null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = chevron },
         )
         Spacer(Modifier.weight(1f))
-        TextButton(onClick = onClear) { Text(stringResource(R.string.shopping_clear_cart_short)) }
+        TextButton(onClick = onClear, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.shopping_clear_cart_short)) }
     }
 }
 
@@ -565,15 +585,18 @@ private fun ShoppingItemRow(
     val deleteLabel = stringResource(R.string.action_delete)
 
     val content: @Composable () -> Unit = {
+        val rowInteraction = remember { MutableInteractionSource() }
         Surface(
             onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.ToggleOn)
                 onToggle()
             },
+            interactionSource = rowInteraction,
             shape = MaterialTheme.shapes.medium,
             color = if (item.checked) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
             modifier = Modifier
                 .fillMaxWidth()
+                .pressScale(rowInteraction, pressedScale = 0.99f)
                 .semantics {
                     customActions = listOf(
                         CustomAccessibilityAction(editLabel) { onEdit(); true },
@@ -602,7 +625,7 @@ private fun ShoppingItemRow(
                         // Aisle pill, same as the Compra tab (category is persisted, AI grouping writes it).
                         Surface(
                             color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = RoundedCornerShape(999.dp),
+                            shape = CircleShape,
                             modifier = Modifier.padding(top = 4.dp),
                         ) {
                             Text(
@@ -619,7 +642,7 @@ private fun ShoppingItemRow(
                     Spacer(Modifier.width(8.dp))
                     Surface(
                         color = if (item.checked) Color.Transparent else MaterialTheme.colorScheme.secondaryContainer,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = MaterialTheme.shapes.small,
                     ) {
                         Text(
                             qty,

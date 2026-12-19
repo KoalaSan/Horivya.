@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gdrive103_denied_title">Google blocked the sign-in (403)</string>
+    <string name="gdrive103_denied_body">Do not worry: your account is fine. Horivya is still in testing in Google Cloud, so Google only lets in accounts added as test users. Yours is not on that list yet.</string>
+    <string name="gdrive103_denied_steps">To fix it:\n1. Open Google Cloud with the button below and sign in with the same account.\n2. Go to Audience, then Test users.\n3. Tap Add users and add your Google email.\n4. Save, come back here and tap Connect again.</string>
+    <string name="gdrive103_denied_open_console">Open Google Cloud: Audience</string>
+    <string name="gdrive103_denied_use_folder">Use a Drive folder instead</string>
+    <string name="gdrive103_denied_folder_note">No sign-in needed: you pick your Drive folder once and Horivya saves your backups there right away.</string>
+    <string name="gdrive103_denied_dismiss">Hide this help</string>
+</resources>

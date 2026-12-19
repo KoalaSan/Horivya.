@@ -10,7 +10,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.horivya.app.R
 import com.horivya.app.data.db.AiConversationEntity
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.horivya.app.data.repo.AiConversationRepository
+import com.horivya.app.ui.common.pressScale
 import kotlinx.coroutines.launch
 
 @Composable
@@ -30,11 +32,11 @@ internal fun ConversationLibrary(
         var memory by remember(row.id) { mutableStateOf(row.summary) }
         AlertDialog(onDismissRequest = { editing = null }, shape = MaterialTheme.shapes.extraLarge, title = { Text(stringResource(if (deleting) R.string.ai_delete_chat else R.string.ai_edit_chat)) },
             text = {
-                if (deleting) Text(row.title) else Column {
-                    OutlinedTextField(title, { title = it.take(120) }, label = { Text(stringResource(R.string.ai_chat_title)) })
-                    OutlinedTextField(memory, { memory = it.take(500) }, label = { Text(stringResource(R.string.ai_chat_memory)) })
-                    Text(stringResource(R.string.ai_chat_memory_hint))
-                    TextButton(onClick = { deleting = true }) { Text(stringResource(R.string.ai_delete_chat)) }
+                if (deleting) Text(row.title) else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(title, { title = it.take(120) }, label = { Text(stringResource(R.string.ai_chat_title)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(memory, { memory = it.take(500) }, label = { Text(stringResource(R.string.ai_chat_memory)) }, modifier = Modifier.fillMaxWidth())
+                    Text(stringResource(R.string.ai_chat_memory_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = { deleting = true }, modifier = Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.ai_delete_chat)) }
                 }
             },
             confirmButton = { TextButton(onClick = { scope.launch {
@@ -47,22 +49,46 @@ internal fun ConversationLibrary(
     }
     AlertDialog(onDismissRequest = onDismiss, shape = MaterialTheme.shapes.extraLarge, title = { Text(stringResource(R.string.ai_conversations)) },
         text = {
-            Column {
-                OutlinedTextField(query, { query = it }, singleLine = true, label = { Text(stringResource(R.string.ai_chat_search)) })
-                FilterChip(selected = archived, onClick = { archived = !archived }, label = { Text(stringResource(R.string.ai_archived_chats)) })
-                LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                    items(rows.filter { it.archived == archived && it.title.contains(query, ignoreCase = true) }, key = { it.id }) { item ->
-                        Column {
-                            TextButton(onClick = { scope.launch {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(query, { query = it }, singleLine = true, label = { Text(stringResource(R.string.ai_chat_search)) }, modifier = Modifier.fillMaxWidth())
+                val archivedInteraction = remember { MutableInteractionSource() }
+                FilterChip(selected = archived, onClick = { archived = !archived }, interactionSource = archivedInteraction, modifier = Modifier.heightIn(min = 48.dp).pressScale(archivedInteraction), label = { Text(stringResource(R.string.ai_archived_chats)) })
+                val visible = rows.filter { it.archived == archived && it.title.contains(query, ignoreCase = true) }
+                if (visible.isEmpty()) {
+                    Text(
+                        stringResource(R.string.design103_no_chats),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 16.dp),
+                    )
+                }
+                LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(visible, key = { it.id }) { item ->
+                        val rowInteraction = remember { MutableInteractionSource() }
+                        Surface(
+                            onClick = { scope.launch {
                                 if (item.archived) repo.setArchived(item.id, false)
                                 onSelect(item.id)
-                            } }) { Text(item.title.ifBlank { stringResource(R.string.ai_new_conversation) }) }
-                            Row {
-                                TextButton(onClick = { deleting = false; editing = item }) { Text(stringResource(R.string.ai_edit_chat)) }
-                                TextButton(onClick = { scope.launch {
-                                    repo.setArchived(item.id, !item.archived)
-                                    if (!item.archived) onRemoved(item.id)
-                                } }) { Text(stringResource(if (item.archived) R.string.ai_restore_chat else R.string.ai_archive_chat)) }
+                            } },
+                            interactionSource = rowInteraction,
+                            shape = MaterialTheme.shapes.medium,
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            modifier = Modifier.animateItem().fillMaxWidth().pressScale(rowInteraction, pressedScale = 0.99f),
+                        ) {
+                            Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 4.dp)) {
+                                Text(
+                                    item.title.ifBlank { stringResource(R.string.ai_new_conversation) },
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    maxLines = 2,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                )
+                                Row {
+                                    TextButton(onClick = { deleting = false; editing = item }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ai_edit_chat)) }
+                                    TextButton(onClick = { scope.launch {
+                                        repo.setArchived(item.id, !item.archived)
+                                        if (!item.archived) onRemoved(item.id)
+                                    } }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(if (item.archived) R.string.ai_restore_chat else R.string.ai_archive_chat)) }
+                                }
                             }
                         }
                     }

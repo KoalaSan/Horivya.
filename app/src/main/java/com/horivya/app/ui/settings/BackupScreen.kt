@@ -378,6 +378,7 @@ fun BackupScreen(nav: AppNavigator) {
     var confirmDeleteLocal by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmGoogleDisconnect by rememberSaveable { mutableStateOf(false) }
     var confirmGoogleDeleteAll by rememberSaveable { mutableStateOf(false) }
+    var showDeniedHelp by rememberSaveable { mutableStateOf(false) }
 
     fun googleErrorMessage(kind: String?): String = when (kind) {
         null -> resources.getString(R.string.gdrive_uploaded)
@@ -426,6 +427,7 @@ fun BackupScreen(nav: AppNavigator) {
         ActivityResultContracts.StartIntentSenderForResult(),
     ) { result ->
         vm.googleFinishConnect(result.data) { kind ->
+            if (kind == "DENIED") showDeniedHelp = true
             scope.showMessage(snackbar, googleErrorMessage(kind))
         }
     }
@@ -434,7 +436,10 @@ fun BackupScreen(nav: AppNavigator) {
             onResolution = { pending ->
                 googleAuthLauncher.launch(IntentSenderRequest.Builder(pending.intentSender).build())
             },
-            onDone = { kind -> scope.showMessage(snackbar, googleErrorMessage(kind)) },
+            onDone = { kind ->
+                if (kind == "DENIED") showDeniedHelp = true
+                scope.showMessage(snackbar, googleErrorMessage(kind))
+            },
         )
     }
 
@@ -579,6 +584,51 @@ fun BackupScreen(nav: AppNavigator) {
                             TextButton(onClick = { confirmGoogleDisconnect = true }, enabled = !busy) {
                                 Text(stringResource(R.string.gdrive_disconnect), color = MaterialTheme.colorScheme.error)
                             }
+                        }
+                    }
+
+                    if (showDeniedHelp) {
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            stringResource(R.string.gdrive103_denied_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        Text(
+                            stringResource(R.string.gdrive103_denied_body),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                        Text(
+                            stringResource(R.string.gdrive103_denied_steps),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Button(
+                            onClick = {
+                                runCatching {
+                                    appContext.startActivity(
+                                        Intent(
+                                            Intent.ACTION_VIEW,
+                                            Uri.parse("https://console.cloud.google.com/auth/audience"),
+                                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                    )
+                                }
+                            },
+                        ) { Text(stringResource(R.string.gdrive103_denied_open_console)) }
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(onClick = { driveFolderLauncher.launch(null) }) {
+                            Text(stringResource(R.string.gdrive103_denied_use_folder))
+                        }
+                        Text(
+                            stringResource(R.string.gdrive103_denied_folder_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                        TextButton(onClick = { showDeniedHelp = false }) {
+                            Text(stringResource(R.string.gdrive103_denied_dismiss))
                         }
                     }
                     if (info.google.connected) {

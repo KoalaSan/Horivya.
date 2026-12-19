@@ -9,9 +9,11 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,6 +63,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -83,6 +86,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -102,6 +106,7 @@ import androidx.lifecycle.viewModelScope
 import com.horivya.app.AppContainer
 import com.horivya.app.R
 import com.horivya.app.data.db.FocusSessionEntity
+import com.horivya.app.data.prefs.FocusCharacter
 import com.horivya.app.domain.LogicalDay
 import com.horivya.app.focus.FocusInterruptionController
 import com.horivya.app.focus.FocusOptions
@@ -115,6 +120,7 @@ import com.horivya.app.focus.FocusStatsMath
 import com.horivya.app.reminders.Notifications
 import com.horivya.app.ui.common.AiQuickActions
 import com.horivya.app.ui.common.Formatters
+import com.horivya.app.ui.common.LocalAnimationsEnabled
 import com.horivya.app.ui.common.LocalSnackbarHost
 import com.horivya.app.ui.common.horivyaViewModel
 import com.horivya.app.ui.common.showMessage
@@ -168,6 +174,14 @@ class FocusViewModel(private val c: AppContainer, private val taskId: Long) : Vi
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val animationsEnabled = c.settings.settings.map { it.animationsEnabled }.distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    /** The Pomodoro companion chosen in the selector; persisted in settings. */
+    val focusCharacter: StateFlow<FocusCharacter> = c.settings.settings.map { it.focusCharacter }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FocusCharacter.TOMI)
+
+    fun setFocusCharacter(character: FocusCharacter) {
+        c.appScope.launch { c.settings.setFocusCharacter(character) }
+    }
 
     val linkedTask: StateFlow<LinkedTask?> = (if (taskId > 0) c.tasks.observeRow(taskId) else emptyFlow())
         .map { row -> row?.task?.takeIf { it.deletedAt == null }?.let { LinkedTask(it.id, it.title, it.isCompleted, it.estimatedMinutes) } }
@@ -301,6 +315,7 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
     val prefs by vm.focusPrefs.collectAsStateWithLifecycle()
     val defaultMinutes by vm.defaultMinutes.collectAsStateWithLifecycle()
     val animationsEnabled by vm.animationsEnabled.collectAsStateWithLifecycle()
+    val character by vm.focusCharacter.collectAsStateWithLifecycle()
     val linked by vm.linkedTask.collectAsStateWithLifecycle()
     val pendingTasks by vm.pendingTasks.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
@@ -376,17 +391,16 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
         focus.isRunning -> TomatoMood.Focusing
         else -> TomatoMood.Idle
     }
-    val tomiMessage = stringResource(
-        when {
-            focus.isPaused -> R.string.pom102_tomi_paused
-            focus.hasPending -> R.string.pom102_tomi_pending
-            focus.isRunning && phase != FocusPhase.WORK -> R.string.pom102_tomi_break
-            focus.isRunning && fraction <= 0.2f -> R.string.pom102_tomi_focus_end
-            focus.isRunning && fraction <= 0.55f -> R.string.pom102_tomi_focus_half
-            focus.isRunning -> R.string.pom102_tomi_focus
-            else -> R.string.pom102_tomi_idle
-        },
-    )
+    val moment = when {
+        focus.isPaused -> MascotMoment.Paused
+        focus.hasPending -> MascotMoment.Pending
+        focus.isRunning && phase != FocusPhase.WORK -> MascotMoment.Break
+        focus.isRunning && fraction <= 0.2f -> MascotMoment.FocusEnd
+        focus.isRunning && fraction <= 0.55f -> MascotMoment.FocusHalf
+        focus.isRunning -> MascotMoment.Focus
+        else -> MascotMoment.Idle
+    }
+    val mascotMessage = stringResource(mascotMessageRes(character, moment))
     val taskTitle = if (focus.isActive || focus.hasPending) focus.taskTitle else selectedTask?.title.orEmpty()
 
     SettingsScaffold(title = stringResource(R.string.focus_title), onBack = nav::back) { padding ->
@@ -416,7 +430,8 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
                     cycle = cycle,
                     cycleTotal = cycleTotal,
                     mood = mood,
-                    message = tomiMessage,
+                    character = character,
+                    message = mascotMessage,
                     immersive = immersive,
                     onToggleImmersive = { immersive = !immersive },
                     accessibleTime = pluralStringResource(
@@ -425,6 +440,14 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
                         ((remainingMs + 59_999) / 60_000).toInt(),
                     ),
                 )
+            }
+            if (!immersive) {
+                item {
+                    CharacterSelector(
+                        selected = character,
+                        onSelect = vm::setFocusCharacter,
+                    )
+                }
             }
             item {
                 TaskCard(
@@ -709,6 +732,7 @@ private fun Hero(
     cycle: Int,
     cycleTotal: Int,
     mood: TomatoMood,
+    character: FocusCharacter,
     message: String,
     immersive: Boolean,
     onToggleImmersive: () -> Unit,
@@ -814,10 +838,11 @@ private fun Hero(
                     }
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    TomatoMascot(
+                    FocusMascot(
+                        character = character,
                         mood = mood,
-                        modifier = Modifier.size(if (immersive) 196.dp else 178.dp),
                         progress = 1f - fraction,
+                        modifier = Modifier.size(if (immersive) 196.dp else 178.dp),
                     )
                     Text(
                         time,
@@ -845,12 +870,146 @@ private fun Hero(
                 )
             }
             Text(
-                stringResource(R.string.f101_cycle, cycle, cycleTotal) + " · " + stringResource(R.string.pom102_drag_hint),
+                stringResource(R.string.f101_cycle, cycle, cycleTotal) + " · " +
+                    stringResource(R.string.masc103_drag_hint, stringResource(character.nameRes)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 10.dp),
             )
         }
+    }
+}
+
+/** Where the session is, from the companion point of view (drives their line). */
+private enum class MascotMoment { Idle, Focus, FocusHalf, FocusEnd, Break, Paused, Pending }
+
+/** Each companion has their own voice for every moment of the session. */
+private fun mascotMessageRes(character: FocusCharacter, moment: MascotMoment): Int =
+    when (character) {
+        FocusCharacter.TOMI -> when (moment) {
+            MascotMoment.Idle -> R.string.masc103_tomi_idle
+            MascotMoment.Focus -> R.string.masc103_tomi_focus
+            MascotMoment.FocusHalf -> R.string.masc103_tomi_focus_half
+            MascotMoment.FocusEnd -> R.string.masc103_tomi_focus_end
+            MascotMoment.Break -> R.string.masc103_tomi_break
+            MascotMoment.Paused -> R.string.masc103_tomi_paused
+            MascotMoment.Pending -> R.string.masc103_tomi_pending
+        }
+        FocusCharacter.NUBI -> when (moment) {
+            MascotMoment.Idle -> R.string.masc103_nubi_idle
+            MascotMoment.Focus -> R.string.masc103_nubi_focus
+            MascotMoment.FocusHalf -> R.string.masc103_nubi_focus_half
+            MascotMoment.FocusEnd -> R.string.masc103_nubi_focus_end
+            MascotMoment.Break -> R.string.masc103_nubi_break
+            MascotMoment.Paused -> R.string.masc103_nubi_paused
+            MascotMoment.Pending -> R.string.masc103_nubi_pending
+        }
+        FocusCharacter.BUHO -> when (moment) {
+            MascotMoment.Idle -> R.string.masc103_buho_idle
+            MascotMoment.Focus -> R.string.masc103_buho_focus
+            MascotMoment.FocusHalf -> R.string.masc103_buho_focus_half
+            MascotMoment.FocusEnd -> R.string.masc103_buho_focus_end
+            MascotMoment.Break -> R.string.masc103_buho_break
+            MascotMoment.Paused -> R.string.masc103_buho_paused
+            MascotMoment.Pending -> R.string.masc103_buho_pending
+        }
+        FocusCharacter.KOALA -> when (moment) {
+            MascotMoment.Idle -> R.string.masc103_koala_idle
+            MascotMoment.Focus -> R.string.masc103_koala_focus
+            MascotMoment.FocusHalf -> R.string.masc103_koala_focus_half
+            MascotMoment.FocusEnd -> R.string.masc103_koala_focus_end
+            MascotMoment.Break -> R.string.masc103_koala_break
+            MascotMoment.Paused -> R.string.masc103_koala_paused
+            MascotMoment.Pending -> R.string.masc103_koala_pending
+        }
+        FocusCharacter.GATO -> when (moment) {
+            MascotMoment.Idle -> R.string.masc103_gato_idle
+            MascotMoment.Focus -> R.string.masc103_gato_focus
+            MascotMoment.FocusHalf -> R.string.masc103_gato_focus_half
+            MascotMoment.FocusEnd -> R.string.masc103_gato_focus_end
+            MascotMoment.Break -> R.string.masc103_gato_break
+            MascotMoment.Paused -> R.string.masc103_gato_paused
+            MascotMoment.Pending -> R.string.masc103_gato_pending
+        }
+    }
+
+/**
+ * Horizontal companion picker: real (static) drawings of each character with
+ * their name; the chosen one is highlighted and their trait line sits below.
+ * Thumbnails run no animation clock and take no drag, so the row stays cheap.
+ */
+@Composable
+private fun CharacterSelector(selected: FocusCharacter, onSelect: (FocusCharacter) -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        Text(
+            stringResource(R.string.masc103_choose_character),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FocusCharacter.entries.forEach { character ->
+                val isSelected = character == selected
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerLow
+                    },
+                    contentColor = if (isSelected) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    border = BorderStroke(
+                        width = if (isSelected) 2.dp else 1.dp,
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        },
+                    ),
+                    modifier = Modifier.weight(1f)
+                        .selectable(selected = isSelected, role = Role.RadioButton) { onSelect(character) },
+                ) {
+                    Column(
+                        Modifier.padding(vertical = 10.dp, horizontal = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(Modifier.size(56.dp).clearAndSetSemantics { }) {
+                            CompositionLocalProvider(LocalAnimationsEnabled provides false) {
+                                FocusMascot(
+                                    character = character,
+                                    mood = TomatoMood.Idle,
+                                    modifier = Modifier.size(56.dp),
+                                    interactive = false,
+                                )
+                            }
+                        }
+                        Text(
+                            stringResource(character.nameRes),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                            maxLines = 1,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                        Box(
+                            Modifier.padding(top = 4.dp).size(6.dp).background(
+                                if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                CircleShape,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+        Text(
+            stringResource(selected.nameRes) + " · " + stringResource(selected.traitRes),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        )
     }
 }
 

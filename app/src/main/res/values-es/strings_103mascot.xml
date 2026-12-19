@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.0.3 Pomodoro companions: names, traits and per-character messages. -->
+<resources>
+    <string name="masc103_name_tomi">Tomi</string>
+    <string name="masc103_name_nubi">Nubi</string>
+    <string name="masc103_name_buho">Búho</string>
+    <string name="masc103_name_koala">Koala</string>
+    <string name="masc103_name_gato">Gato</string>
+    <string name="masc103_trait_tomi">El tomate alegre</string>
+    <string name="masc103_trait_nubi">La nube soñadora</string>
+    <string name="masc103_trait_buho">El búho sabio</string>
+    <string name="masc103_trait_koala">Tranquilo y achuchable</string>
+    <string name="masc103_trait_gato">El gato juguetón</string>
+    <string name="masc103_choose_character">¿Quién te acompaña?</string>
+    <string name="masc103_drag_hint">Arrastra a %1$s para girarlo</string>
+    <string name="masc103_desc_idle">%1$s espera con calma</string>
+    <string name="masc103_desc_focusing">%1$s se concentra contigo</string>
+    <string name="masc103_desc_break">%1$s descansa con los ojos cerrados</string>
+    <string name="masc103_desc_completed">%1$s celebra: fase completada</string>
+    <string name="masc103_desc_paused">%1$s duerme mientras el temporizador está en pausa</string>
+    <string name="masc103_tomi_idle">Soy Tomi. Elige un tiempo y empezamos juntos.</string>
+    <string name="masc103_tomi_focus">Vas bien. Una cosa cada vez.</string>
+    <string name="masc103_tomi_focus_half">Ya vas por la mitad. Mantén tu ritmo.</string>
+    <string name="masc103_tomi_focus_end">Ya casi está. Termina este tramo.</string>
+    <string name="masc103_tomi_break">Respira, estírate y mira a lo lejos un rato.</string>
+    <string name="masc103_tomi_paused">En pausa. Te espero aquí.</string>
+    <string name="masc103_tomi_pending">Fase completada. ¿Seguimos con la siguiente?</string>
+    <string name="masc103_nubi_idle">Soy Nubi. Flota hasta aquí, elige un tiempo y déjate llevar conmigo.</string>
+    <string name="masc103_nubi_focus">Suave y constante, como una nube cruzando el cielo.</string>
+    <string name="masc103_nubi_focus_half">Medio cielo ya quedó atrás. Sigue flotando.</string>
+    <string name="masc103_nubi_focus_end">Ya casi. El sol empieza a asomar.</string>
+    <string name="masc103_nubi_break">Descansa sobre mí un rato. Sueña algo bonito.</string>
+    <string name="masc103_nubi_paused">En pausa. Me echo una siesta aquí mismo.</string>
+    <string name="masc103_nubi_pending">Fase completada. ¿Flotamos hasta la siguiente?</string>
+    <string name="masc103_buho_idle">Soy Búho. La sabiduría empieza eligiendo un tiempo.</string>
+    <string name="masc103_buho_focus">Ojos en la tarea. Yo vigilo tu concentración.</string>
+    <string name="masc103_buho_focus_half">Mitad del camino. Un ritmo sabio es un ritmo constante.</string>
+    <string name="masc103_buho_focus_end">El final está a la vista. Termina con calma.</string>
+    <string name="masc103_buho_break">Descansa la vista. Hasta los búhos parpadean y respiran.</string>
+    <string name="masc103_buho_paused">En pausa. Yo vigilo en silencio.</string>
+    <string name="masc103_buho_pending">Fase completada. La siguiente espera tu decisión.</string>
+    <string name="masc103_koala_idle">Soy Koala. Sin prisa: elige un tiempo y acomódate.</string>
+    <string name="masc103_koala_focus">Despacio y a gusto se gana la fase. Hoja a hoja.</string>
+    <string name="masc103_koala_focus_half">Ya vamos por la mitad. ¿Ves? No hacía falta correr.</string>
+    <string name="masc103_koala_focus_end">Ya casi. Después abrazamos el descanso.</string>
+    <string name="masc103_koala_break">Hora de descansar. Estírate, pica algo, respira.</string>
+    <string name="masc103_koala_paused">En pausa. Momento perfecto para una mini siesta.</string>
+    <string name="masc103_koala_pending">Fase completada. Cuando quieras, sin prisa.</string>
+    <string name="masc103_gato_idle">Soy Gato. Elige un tiempo y nos lanzamos a por él.</string>
+    <string name="masc103_gato_focus">Concentración total, como gato tras el punto láser.</string>
+    <string name="masc103_gato_focus_half">Mitad hecha. Mi cola dice que vas genial.</string>
+    <string name="masc103_gato_focus_end">Ya casi lo atrapas. Un último salto.</string>
+    <string name="masc103_gato_break">Descanso. Estírate como un gato y sacúdete.</string>
+    <string name="masc103_gato_paused">En pausa. Me acurruco y te espero.</string>
+    <string name="masc103_gato_pending">Fase completada. ¿A por la siguiente?</string>
+</resources>

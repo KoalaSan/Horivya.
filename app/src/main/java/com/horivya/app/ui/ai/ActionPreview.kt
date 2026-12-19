@@ -1,5 +1,6 @@
 package com.horivya.app.ui.ai
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import com.horivya.app.R
 import com.horivya.app.ai.AiActionRequest
 import com.horivya.app.ai.PlanItemPreview
+import com.horivya.app.ui.common.motionContentSize
+import com.horivya.app.ui.common.pressScale
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -89,17 +92,17 @@ internal fun ActionPreview(action: AiActionRequest) {
     }
     if (action.name == "add_shopping_items") {
         Text(stringResource(R.string.ai_op_add_shopping_item), style = MaterialTheme.typography.titleMedium)
-        Text(action.args.optString("title"), style = MaterialTheme.typography.bodyMedium)
+        Text(action.args.optString("title"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val products = action.args.optJSONArray("items")
         if (products != null) for (i in 0 until products.length()) {
             val item = products.getJSONObject(i)
-            Text(listOf(item.optString("name"), item.optString("quantity")).filter { it.isNotBlank() }.joinToString(" · "))
+            Text(listOf(item.optString("name"), item.optString("quantity")).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp, top = 2.dp))
         }
         return
     }
     actions[action.name]?.let { Text(stringResource(it), style = MaterialTheme.typography.titleMedium) }
     fields.forEach { (key, label) ->
-        if (action.args.has(key)) Text(stringResource(R.string.ai_field_value, stringResource(label), action.args.get(key).toString()))
+        if (action.args.has(key)) Text(stringResource(R.string.ai_field_value, stringResource(label), action.args.get(key).toString()), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp, top = 2.dp))
     }
 }
 
@@ -155,7 +158,7 @@ internal fun PlanPreviewCard(
     val anythingToApply = items.any { !it.excluded && !it.duplicate } || otherActions.isNotEmpty()
     Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.ai_confirm_action), style = MaterialTheme.typography.titleSmall)
-        Text(stringResource(R.string.ai_plan_preview_subtitle), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.ai_plan_preview_subtitle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(stringResource(R.string.ai_plan_edit_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (replanFailed) Text(stringResource(R.string.ai_operation_failed), color = MaterialTheme.colorScheme.error)
         otherActions.forEach { ActionPreview(it) }
@@ -169,9 +172,9 @@ internal fun PlanPreviewCard(
             if (day != null) {
                 val label = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
                     .withLocale(Locale.getDefault()).format(day)
-                Text(stringResource(R.string.ai_plan_preview_title, label), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.ai_plan_preview_title, label), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             } else {
-                Text(stringResource(R.string.ai_plan_no_day), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.ai_plan_no_day), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             }
             val scheduled = ordered.map { it.value }
                 .filter { it.scheduled && !it.excluded && !it.duplicate && it.startMinute != null && it.endMinute != null }
@@ -197,7 +200,8 @@ internal fun PlanPreviewCard(
                         if (gap <= breakMinutes) stringResource(R.string.ai_plan_break, gap)
                         else stringResource(R.string.ai_plan_free_gap, minuteText(prevEnd), minuteText(start), gap),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 12.dp),
                     )
                 }
                 if (!item.excluded && item.scheduled && item.endMinute != null) previousEnd = item.endMinute
@@ -214,23 +218,34 @@ internal fun PlanPreviewCard(
             Text(stringResource(R.string.ai_plan_all_excluded), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(enabled = !recalculating && anythingToApply, onClick = { onConfirm(effective.copy(plan = items)) }) { Text(stringResource(R.string.ai_plan_apply)) }
-            TextButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) }
+            val applyInteraction = remember { MutableInteractionSource() }
+            Button(enabled = !recalculating && anythingToApply, onClick = { onConfirm(effective.copy(plan = items)) }, interactionSource = applyInteraction, modifier = Modifier.heightIn(min = 48.dp).pressScale(applyInteraction)) { Text(stringResource(R.string.ai_plan_apply)) }
+            TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_cancel)) }
         }
     }
 }
 
 @Composable
 private fun PlanItemCard(item: PlanItemPreview, onAdjust: (Int) -> Unit, onToggleExcluded: () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp)) {
+    Card(
+        Modifier.fillMaxWidth().motionContentSize(),
+        shape = MaterialTheme.shapes.large,
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = when {
+                item.duplicate -> MaterialTheme.colorScheme.errorContainer
+                item.excluded -> MaterialTheme.colorScheme.surfaceContainerLowest
+                else -> MaterialTheme.colorScheme.surfaceContainerLow
+            },
+        ),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             val titleStyle = MaterialTheme.typography.titleSmall.copy(
                 textDecoration = if (item.excluded) TextDecoration.LineThrough else TextDecoration.None
             )
             when {
                 item.duplicate -> {
                     Text(item.title, style = titleStyle)
-                    Text(stringResource(R.string.ai_plan_duplicate), color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.ai_plan_duplicate), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer)
                 }
                 item.excluded -> {
                     Text(item.title, style = titleStyle)
@@ -264,7 +279,7 @@ private fun PlanItemCard(item: PlanItemPreview, onAdjust: (Int) -> Unit, onToggl
                     }
                     Spacer(Modifier.width(4.dp))
                 }
-                TextButton(onClick = onToggleExcluded) {
+                TextButton(onClick = onToggleExcluded, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(if (item.excluded) R.string.ai_plan_include else R.string.ai_plan_exclude))
                 }
             }

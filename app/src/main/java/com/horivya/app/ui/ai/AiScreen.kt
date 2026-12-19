@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -343,7 +344,7 @@ fun AiScreen(
         )
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
-            TextButton(enabled = !streaming, onClick = { showOptions = !showOptions }) {
+            TextButton(enabled = !streaming, onClick = { showOptions = !showOptions }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(preferences?.geminiModel?.removePrefix("models/")?.takeIf { it.isNotBlank() } ?: stringResource(R.string.ai_model_options))
             }
             AnimatedExpand(showOptions) {
@@ -361,12 +362,17 @@ fun AiScreen(
                             onClick = { scope.launch { app.container.settings.setAiMode(option) } },
                             label = { Text(stringResource(label)) },
                             interactionSource = chipInteraction,
-                            modifier = Modifier.pressScale(chipInteraction),
+                            modifier = Modifier.heightIn(min = 48.dp).pressScale(chipInteraction),
                         )
                     }
                 }
-                Text(stringResource(R.string.ai_usage_report, preferences?.aiCompletedCalls ?: 0L, preferences?.aiReportedTokens ?: 0L))
-                TextButton(onClick = openSettings) { Text(stringResource(R.string.ai_model_options)) }
+                Text(
+                    stringResource(R.string.ai_usage_report, preferences?.aiCompletedCalls ?: 0L, preferences?.aiReportedTokens ?: 0L),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                )
+                TextButton(onClick = openSettings, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ai_model_options)) }
             TextButton(enabled = !streaming && pending == null, onClick = {
                 streaming = true
                 diagnostic = ""
@@ -385,7 +391,7 @@ fun AiScreen(
             }) { Text(stringResource(R.string.ai_try_lite)) }
               }
             }
-            if (diagnostic.isNotBlank()) Text(diagnostic)
+            if (diagnostic.isNotBlank()) Text(diagnostic, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
             if (messages.isEmpty() && !streaming) {
                 Card(
                     Modifier.fillMaxWidth().staggeredEntrance(0).padding(top = 16.dp),
@@ -394,7 +400,7 @@ fun AiScreen(
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                     ),
                 ) {
-                    Column(Modifier.padding(20.dp)) {
+                    Column(Modifier.padding(16.dp)) {
                         Text(
                             stringResource(R.string.ai_welcome),
                             style = MaterialTheme.typography.titleLarge,
@@ -404,7 +410,7 @@ fun AiScreen(
                         Text(
                             stringResource(R.string.ai_privacy),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
                         Spacer(Modifier.height(16.dp))
                         // Example chips from the prototype: one tap leaves the request
@@ -428,7 +434,7 @@ fun AiScreen(
                                     onClick = { draft = context.getString(prompt) },
                                     label = { Text(stringResource(label)) },
                                     interactionSource = chipInteraction,
-                                    modifier = Modifier.staggeredEntrance(index + 1).pressScale(chipInteraction),
+                                    modifier = Modifier.heightIn(min = 48.dp).staggeredEntrance(index + 1).pressScale(chipInteraction),
                                 )
                             }
                         }
@@ -471,27 +477,30 @@ fun AiScreen(
                             Text(stringResource(R.string.ai_confirm_action), style = MaterialTheme.typography.titleMedium)
                             ActionPreview(action)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { answer?.complete(action) }) { Text(stringResource(R.string.ai_confirm)) }
-                                TextButton(onClick = { answer?.complete(null) }) { Text(stringResource(R.string.action_cancel)) }
+                                val confirmInteraction = remember { MutableInteractionSource() }
+                                Button(onClick = { answer?.complete(action) }, interactionSource = confirmInteraction, modifier = Modifier.heightIn(min = 48.dp).pressScale(confirmInteraction)) { Text(stringResource(R.string.ai_confirm)) }
+                                TextButton(onClick = { answer?.complete(null) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_cancel)) }
                             }
                         }
                     }
                 }
             }
             focusTask?.let { taskId ->
-                AssistChip(onClick = { focusTask = null; openFocus(taskId) }, label = { Text(stringResource(R.string.ai_focus_prepare)) })
+                val focusInteraction = remember { MutableInteractionSource() }
+                AssistChip(onClick = { focusTask = null; openFocus(taskId) }, interactionSource = focusInteraction, modifier = Modifier.heightIn(min = 48.dp).pressScale(focusInteraction), label = { Text(stringResource(R.string.ai_focus_prepare)) })
             }
             undoAction?.let { undo ->
-                AssistChip(onClick = { undoAction = null; scope.launch { runCatching { undo() }.onFailure { pendingError = context.getString(R.string.ai_operation_failed) } } }, label = { Text(stringResource(R.string.ai_undo)) }, modifier = Modifier.padding(bottom = 4.dp))
+                val undoInteraction = remember { MutableInteractionSource() }
+                AssistChip(onClick = { undoAction = null; scope.launch { runCatching { undo() }.onFailure { pendingError = context.getString(R.string.ai_operation_failed) } } }, interactionSource = undoInteraction, label = { Text(stringResource(R.string.ai_undo)) }, modifier = Modifier.padding(bottom = 4.dp).heightIn(min = 48.dp).pressScale(undoInteraction))
             }
-            pendingError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            pendingError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) }
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 OutlinedTextField(
-                    draft, { draft = it }, Modifier.weight(1f),
+                    draft, { draft = it }, Modifier.weight(1f).heightIn(min = 56.dp),
                     placeholder = { Text(stringResource(R.string.ai_input_hint)) },
                     maxLines = 4, enabled = !streaming, shape = MaterialTheme.shapes.large,
                 )
@@ -611,8 +620,22 @@ private fun MessageBubble(message: AiMessageEntity, modifier: Modifier = Modifie
         }
     )) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            androidx.compose.foundation.text.selection.SelectionContainer(Modifier.weight(1f)) { Text(message.content, Modifier.padding(4.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface) }
-            if (message.role == "model" && onSpeak != null) IconButton(onClick = onSpeak) { Icon(if (speaking) Icons.Outlined.StopCircle else Icons.Outlined.VolumeUp, stringResource(if (speaking) R.string.ai_voice_stop else R.string.ai_voice_read)) }
+            androidx.compose.foundation.text.selection.SelectionContainer(Modifier.weight(1f)) {
+                Text(
+                    message.content, Modifier.padding(4.dp), style = MaterialTheme.typography.bodyLarge,
+                    color = when {
+                        message.status == "error" -> MaterialTheme.colorScheme.onErrorContainer
+                        message.role == "user" -> MaterialTheme.colorScheme.onSecondaryContainer
+                        else -> MaterialTheme.colorScheme.onSurface
+                    },
+                )
+            }
+            if (message.role == "model" && onSpeak != null) {
+                val speakInteraction = remember { MutableInteractionSource() }
+                IconButton(onClick = onSpeak, interactionSource = speakInteraction, modifier = Modifier.pressScale(speakInteraction, pressedScale = 0.92f)) {
+                    Icon(if (speaking) Icons.Outlined.StopCircle else Icons.Outlined.VolumeUp, stringResource(if (speaking) R.string.ai_voice_stop else R.string.ai_voice_read))
+                }
+            }
         }
     }
 }

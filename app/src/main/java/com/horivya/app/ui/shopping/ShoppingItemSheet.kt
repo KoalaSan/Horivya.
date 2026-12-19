@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -33,6 +35,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -47,6 +50,7 @@ import com.horivya.app.R
 import com.horivya.app.data.db.ShoppingItemEntity
 import com.horivya.app.domain.GroceryCategories
 import com.horivya.app.ui.common.Formatters
+import com.horivya.app.ui.common.pressScale
 import kotlinx.coroutines.launch
 
 /** The editable fields of an item; applied to the latest copy of the item when saved. */
@@ -199,9 +203,12 @@ fun ShoppingItemSheet(
             val choices = if (category in GroceryCategories.ordered) GroceryCategories.ordered else GroceryCategories.ordered + category
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 choices.forEach { c ->
+                    val chipInteraction = remember(c) { MutableInteractionSource() }
                     FilterChip(
                         selected = c == category,
                         onClick = { category = c },
+                        interactionSource = chipInteraction,
+                        modifier = Modifier.heightIn(min = 48.dp).pressScale(chipInteraction),
                         label = { Text(categoryLabel(c)) },
                     )
                 }
@@ -212,12 +219,12 @@ fun ShoppingItemSheet(
                 Text(stringResource(R.string.shopping_item_order), style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { onMove(-1) }, enabled = canMoveUp, modifier = Modifier.weight(1f)) {
+                    OutlinedButton(onClick = { onMove(-1) }, enabled = canMoveUp, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                         Icon(Icons.Outlined.ArrowUpward, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.shopping_move_up))
                     }
-                    OutlinedButton(onClick = { onMove(1) }, enabled = canMoveDown, modifier = Modifier.weight(1f)) {
+                    OutlinedButton(onClick = { onMove(1) }, enabled = canMoveDown, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                         Icon(Icons.Outlined.ArrowDownward, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.shopping_move_down))
@@ -233,13 +240,15 @@ fun ShoppingItemSheet(
                         scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Icon(Icons.Outlined.Delete, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.action_delete))
                 }
                 Spacer(Modifier.weight(1f))
-                Button(onClick = { close(save = true) }, enabled = valid) {
+                val doneInteraction = remember { MutableInteractionSource() }
+                Button(onClick = { close(save = true) }, enabled = valid, interactionSource = doneInteraction, modifier = Modifier.heightIn(min = 48.dp).pressScale(doneInteraction)) {
                     Text(stringResource(R.string.action_done))
                 }
             }

@@ -5,6 +5,8 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +36,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ripple
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,6 +68,7 @@ import com.horivya.app.R
 import com.horivya.app.data.db.TemplateEntity
 import com.horivya.app.domain.GroceryCategories
 import com.horivya.app.ui.common.listColor
+import com.horivya.app.ui.common.pressScale
 import com.horivya.app.ui.theme.LocalHorivyaColors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -112,11 +116,13 @@ fun ColorDots(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modif
             val color = listColor(index)
             val isSelected = Math.floorMod(selected, count) == index
             val label = stringResource(R.string.shopping_color_option, index + 1)
+            val dotInteraction = remember { MutableInteractionSource() }
             Box(
                 Modifier
                     .size(48.dp)
+                    .pressScale(dotInteraction, pressedScale = 0.92f)
                     .clip(CircleShape)
-                    .clickable { onSelect(index) }
+                    .clickable(interactionSource = dotInteraction, indication = ripple(bounded = false)) { onSelect(index) }
                     .semantics {
                         role = Role.RadioButton
                         this.selected = isSelected
@@ -194,9 +200,9 @@ fun ListEditorDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = canSave, onClick = { onConfirm(name.text.trim(), color); onDismiss() }) { Text(confirmLabel) }
+            TextButton(enabled = canSave, onClick = { onConfirm(name.text.trim(), color); onDismiss() }, modifier = Modifier.heightIn(min = 48.dp)) { Text(confirmLabel) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 
@@ -226,10 +232,14 @@ fun TemplatePickerSheet(
                 LazyColumn(Modifier.fillMaxWidth()) {
                     items(templates, key = { it.id }) { template ->
                         val lines = template.itemLines
+                        val rowInteraction = remember { MutableInteractionSource() }
                         Row(
                             Modifier
+                                .animateItem()
                                 .fillMaxWidth()
-                                .clickable { onPick(template); onDismiss() }
+                                .pressScale(rowInteraction, pressedScale = 0.99f)
+                                .clickable(interactionSource = rowInteraction, indication = ripple()) { onPick(template); onDismiss() }
+                                .heightIn(min = 64.dp)
                                 .padding(horizontal = 24.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -253,7 +263,7 @@ fun TemplatePickerSheet(
                     }
                 }
             }
-            TextButton(onClick = { onDismiss(); onManage() }, modifier = Modifier.padding(horizontal = 12.dp)) {
+            TextButton(onClick = { onDismiss(); onManage() }, modifier = Modifier.padding(horizontal = 12.dp).heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.shopping_manage_templates))
             }
         }

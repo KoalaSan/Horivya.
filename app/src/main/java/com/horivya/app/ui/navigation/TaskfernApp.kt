@@ -270,7 +270,7 @@ fun HorivyaAppRoot(pendingDeepLink: Uri?, onDeepLinkHandled: () -> Unit) {
                                     label = "aiMedallion",
                                 )
                                 Box(
-                                    Modifier.size(56.dp)
+                                    Modifier.size(48.dp)
                                         .graphicsLayer { scaleX = medallionScale; scaleY = medallionScale }
                                         .clip(CircleShape)
                                         .background(
@@ -282,7 +282,7 @@ fun HorivyaAppRoot(pendingDeepLink: Uri?, onDeepLinkHandled: () -> Unit) {
                                     Icon(
                                         if (selected) item.selectedIcon else item.icon,
                                         contentDescription = null,
-                                        modifier = Modifier.size(28.dp),
+                                        modifier = Modifier.size(24.dp),
                                         tint = if (selected) MaterialTheme.colorScheme.onPrimary
                                         else MaterialTheme.colorScheme.onPrimaryContainer,
                                     )
@@ -296,7 +296,7 @@ fun HorivyaAppRoot(pendingDeepLink: Uri?, onDeepLinkHandled: () -> Unit) {
                             Text(
                                 stringResource(item.label),
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = if (item.routeClass == Route.Ai::class) FontWeight.Bold else FontWeight.SemiBold,
+                                    fontWeight = if (selected || item.routeClass == Route.Ai::class) FontWeight.Bold else FontWeight.SemiBold,
                                 ),
                                 maxLines = 1,
                                 softWrap = false,

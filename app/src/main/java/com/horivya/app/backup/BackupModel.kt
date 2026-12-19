@@ -278,6 +278,8 @@ data class BackupSettings(
     val textSize: String? = null,
     val densityMode: String? = null,
     val animationsEnabled: Boolean? = null,
+    /** "TOMI", "NUBI", "BUHO", "KOALA" or "GATO". */
+    val focusCharacter: String? = null,
     val userName: String? = null,
     /** "HH:mm". */
     val defaultReminderTime: String? = null,
