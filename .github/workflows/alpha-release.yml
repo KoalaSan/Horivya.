@@ -2,6 +2,14 @@ name: Alpha release
 
 on:
   workflow_dispatch:
+  # Publishing a new alpha = bump the version below + add docs/releases/vX.Y.Z-alpha.md
+  # and push to master; this workflow then builds and releases it, and installed
+  # alpha apps offer it as an update with those notes.
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/alpha-release.yml'
+      - 'docs/releases/**'
 
 permissions:
   contents: write
@@ -15,8 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      HORIVYA_VERSION_CODE: '47'
-      HORIVYA_VERSION_NAME: 0.0.47-alpha
+      HORIVYA_VERSION_CODE: '48'
+      HORIVYA_VERSION_NAME: 0.0.48-alpha
       ALPHA_CERT_SHA256: 86fe97125eed4389b4d93a21596ecf653dc4359dcba5010477a97446d79cf894
     steps:
       - uses: actions/checkout@v7
@@ -72,5 +80,7 @@ jobs:
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "Release $tag already exists; keeping published APK"
           else
-            gh release create "$tag" "dist/$APK" "dist/$APK.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Horivya $tag" --generate-notes --prerelease
+            notes="docs/releases/$tag.md"
+            if [ -f "$notes" ]; then notes_args=(--notes-file "$notes"); else notes_args=(--generate-notes); fi
+            gh release create "$tag" "dist/$APK" "dist/$APK.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Horivya $tag" "${notes_args[@]}" --prerelease
           fi
