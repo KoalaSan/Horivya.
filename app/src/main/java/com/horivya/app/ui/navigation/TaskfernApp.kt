@@ -1,9 +1,14 @@
 package com.horivya.app.ui.navigation
 
 import android.net.Uri
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -46,6 +51,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
@@ -62,7 +69,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.horivya.app.HorivyaApp
 import com.horivya.app.R
+import com.horivya.app.data.prefs.Settings
+import com.horivya.app.ui.common.LocalAnimationsEnabled
+import com.horivya.app.ui.common.Motion
+import com.horivya.app.ui.common.motionTween
+import com.horivya.app.ui.common.rememberAnimationsEnabled
 import com.horivya.app.ui.calendar.CalendarScreen
 import com.horivya.app.ui.common.LocalSnackbarHost
 import com.horivya.app.ui.editor.TaskEditorScreen
@@ -162,6 +176,12 @@ fun handleDeepLink(uri: Uri, navigator: AppNavigator, switchTab: (Route) -> Unit
         "shopping" -> { switchTab(Route.ShoppingHome); if (id != null) navigator.openShoppingList(id) }
         "routines" -> switchTab(Route.Routines)
         "routine" -> { switchTab(Route.Routines); if (id != null) navigator.openRoutine(id) }
+        // AI widget: prefill only fills the draft for the user to review and send; voice opens the microphone.
+        "ai" -> navigator.openAi(
+            prefill = uri.getQueryParameter("prefill")?.take(1000)?.takeIf { it.isNotBlank() },
+            voice = uri.getQueryParameter("voice") == "1",
+        )
+        "progress", "insights" -> { switchTab(Route.More); navigator.openInsights() }
         "focus" -> navigator.openFocus(0)
         "quickadd" -> navigator.quickAdd()
         "backup" -> navigator.openBackup()
@@ -190,11 +210,22 @@ fun HorivyaAppRoot(pendingDeepLink: Uri?, onDeepLinkHandled: () -> Unit) {
         }
     }
 
+    // The user's animations preference, provided to the whole tree; Motion also applies the
+    // system "remove animations" setting on top of it. Defaults match Settings() until the
+    // first DataStore emission, and the system check is synchronous, so reduced-motion
+    // users never see a flash of animation.
+    val app = LocalContext.current.applicationContext as HorivyaApp
+    val settings by remember(app) { app.container.settings.settings }
+        .collectAsStateWithLifecycle(Settings())
+
     val backStack by nav.currentBackStackEntryAsState()
     val destination = backStack?.destination
     val isTopLevel = topLevels.any { t -> destination?.hierarchy?.any { it.hasRoute(t.routeClass) } == true }
 
-    CompositionLocalProvider(LocalSnackbarHost provides snackbar) {
+    CompositionLocalProvider(
+        LocalSnackbarHost provides snackbar,
+        LocalAnimationsEnabled provides settings.animationsEnabled,
+    ) {
         NavigationSuiteScaffold(
             navigationSuiteItems = {
                 topLevels.forEach { item ->
@@ -205,9 +236,18 @@ fun HorivyaAppRoot(pendingDeepLink: Uri?, onDeepLinkHandled: () -> Unit) {
                         icon = {
                             if (item.routeClass == Route.Ai::class) {
                                 // Horivya AI is the centre of the app: a raised, filled medallion
-                                // instead of a plain tab icon, like the prototype.
+                                // instead of a plain tab icon, like the prototype. It grows a
+                                // touch when selected (instantly when animations are off).
+                                val animations = rememberAnimationsEnabled()
+                                val medallionScale by animateFloatAsState(
+                                    targetValue = if (selected) 1.06f else 1f,
+                                    animationSpec = motionTween(animations, Motion.MediumMillis),
+                                    label = "aiMedallion",
+                                )
                                 Box(
-                                    Modifier.size(56.dp).clip(CircleShape)
+                                    Modifier.size(56.dp)
+                                        .graphicsLayer { scaleX = medallionScale; scaleY = medallionScale }
+                                        .clip(CircleShape)
                                         .background(
                                             if (selected) MaterialTheme.colorScheme.primary
                                             else MaterialTheme.colorScheme.primaryContainer,
@@ -290,13 +330,33 @@ private fun HorivyaNavHost(
     aiVoice: Boolean,
     onAiRequestConsumed: () -> Unit,
 ) {
+    // Subtle fade with a short slide (a sixteenth of the width, so it reads as direction,
+    // not travel); popping slides back the other way. No transition at all when the user or
+    // the system has animations off.
+    val animations = rememberAnimationsEnabled()
     NavHost(
         navController = nav,
         startDestination = Route.Today,
-        enterTransition = { fadeIn(tween(180)) },
-        exitTransition = { fadeOut(tween(120)) },
-        popEnterTransition = { fadeIn(tween(180)) },
-        popExitTransition = { fadeOut(tween(120)) },
+        enterTransition = {
+            if (animations) fadeIn(tween(Motion.MediumMillis)) +
+                slideInHorizontally(tween(Motion.MediumMillis)) { it / 16 }
+            else EnterTransition.None
+        },
+        exitTransition = {
+            if (animations) fadeOut(tween(Motion.FastMillis)) +
+                slideOutHorizontally(tween(Motion.FastMillis)) { -it / 16 }
+            else ExitTransition.None
+        },
+        popEnterTransition = {
+            if (animations) fadeIn(tween(Motion.MediumMillis)) +
+                slideInHorizontally(tween(Motion.MediumMillis)) { -it / 16 }
+            else EnterTransition.None
+        },
+        popExitTransition = {
+            if (animations) fadeOut(tween(Motion.FastMillis)) +
+                slideOutHorizontally(tween(Motion.FastMillis)) { it / 16 }
+            else ExitTransition.None
+        },
     ) {
         composable<Route.Today> { TodayScreen(navigator) }
         composable<Route.Ai> { AiScreen(navigator::openFocus, navigator::openAiSettings, aiPrefill, aiVoice, onAiRequestConsumed) }
