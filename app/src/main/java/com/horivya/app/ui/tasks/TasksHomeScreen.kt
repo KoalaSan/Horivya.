@@ -91,6 +91,7 @@ import com.horivya.app.data.db.TaskListEntity
 import com.horivya.app.data.db.TaskListWithCount
 import com.horivya.app.data.prefs.SettingsRepository
 import com.horivya.app.data.repo.TaskRepository
+import com.horivya.app.ui.common.AiQuickActions
 import com.horivya.app.ui.common.listColor
 import com.horivya.app.ui.common.horivyaViewModel
 import com.horivya.app.ui.navigation.AppNavigator
@@ -184,6 +185,16 @@ fun TasksHomeScreen(nav: AppNavigator) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
+            item(span = { GridItemSpan(maxLineSpan) }, key = "ai-actions") {
+                AiQuickActions(
+                    actions = listOf(
+                        R.string.ai_action_prioritise to R.string.ai_action_prioritise_prompt,
+                        R.string.ai_action_duplicates to R.string.ai_action_duplicates_prompt,
+                        R.string.ai_action_overdue to R.string.ai_action_overdue_prompt,
+                    ),
+                    onAsk = { nav.openAi(it) },
+                )
+            }
             items(smartViews, key = { it.key }) { v ->
                 SmartViewTile(
                     label = stringResource(v.label),
