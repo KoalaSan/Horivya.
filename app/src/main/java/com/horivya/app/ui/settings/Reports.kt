@@ -140,8 +140,10 @@ object ReportsMath {
         }
         if (focusMinutes < 25 && open.isNotEmpty()) plan += ReportPlanItem(ReportAction.FOCUS)
         if (shoppingRemaining >= 5) plan += ReportPlanItem(ReportAction.SHOPPING, shoppingRemaining)
-        if (plan.size < 3) plan += ReportPlanItem(ReportAction.PLAN)
-        if (plan.size < 3) plan += ReportPlanItem(ReportAction.KEEP_GOING)
+        for (fallback in listOf(ReportAction.PLAN, ReportAction.FOCUS, ReportAction.KEEP_GOING)) {
+            if (plan.size >= 3) break
+            if (plan.none { it.action == fallback }) plan += ReportPlanItem(fallback)
+        }
 
         return LifeReport(
             period = period,

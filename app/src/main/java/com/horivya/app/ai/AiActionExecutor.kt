@@ -391,7 +391,7 @@ class AiActionExecutor(private val app: AppContainer) {
                 val result = org.json.JSONObject().put("date", date.toString())
                 result.put("tasks", org.json.JSONArray(day.tasks.filter { it.dueDate == date }.take(12).map {
                     org.json.JSONObject().put("id", it.id).put("title", it.title.take(100)).put("time", it.dueTime?.toString())
-                        .put("unfinished", com.horivya.app.domain.UnfinishedTask.isUnfinished(it))
+                        .put("unfinished", it.unfinished)
                 }))
                 result.put("commitments", org.json.JSONArray(day.manualBlocks.take(12).map {
                     org.json.JSONObject().put("label", it.label.take(80)).put("startMinute", it.startMinute).put("endMinute", it.endMinute)

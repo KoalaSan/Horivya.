@@ -996,22 +996,25 @@ fun SettingsScreen(nav: AppNavigator) {
                                 DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString(),
                             )
                         } ?: stringResource(R.string.alerts102_diagnostic_none)
+                        val channelOn = stringResource(R.string.alerts102_channel_on)
+                        val channelOff = stringResource(R.string.alerts102_channel_off)
+                        val channelSilent = stringResource(R.string.alerts102_channel_silent)
                         val channelText = listOf(
-                            Notifications.CHANNEL_REMINDERS to R.string.channel_reminders,
-                            Notifications.CHANNEL_ROUTINES to R.string.channel_routines,
-                            Notifications.CHANNEL_AGENDA to R.string.channel_agenda,
-                            Notifications.CHANNEL_FOCUS to R.string.channel_focus,
-                            Notifications.CHANNEL_UPDATES to R.string.channel_updates,
-                            Notifications.CHANNEL_BACKUPS to R.string.channel_backups,
+                            Notifications.CHANNEL_REMINDERS to stringResource(R.string.channel_reminders),
+                            Notifications.CHANNEL_ROUTINES to stringResource(R.string.channel_routines),
+                            Notifications.CHANNEL_AGENDA to stringResource(R.string.channel_agenda),
+                            Notifications.CHANNEL_FOCUS to stringResource(R.string.channel_focus),
+                            Notifications.CHANNEL_UPDATES to stringResource(R.string.channel_updates),
+                            Notifications.CHANNEL_BACKUPS to stringResource(R.string.channel_backups),
                         ).joinToString(" · ") { (id, label) ->
                             val importance = Notifications.channelImportance(context, id)
                             val state = when {
-                                importance == null -> stringResource(R.string.alerts102_channel_on)
-                                importance <= android.app.NotificationManager.IMPORTANCE_NONE -> stringResource(R.string.alerts102_channel_off)
-                                importance <= android.app.NotificationManager.IMPORTANCE_LOW -> stringResource(R.string.alerts102_channel_silent)
-                                else -> stringResource(R.string.alerts102_channel_on)
+                                importance == null -> channelOn
+                                importance <= android.app.NotificationManager.IMPORTANCE_NONE -> channelOff
+                                importance <= android.app.NotificationManager.IMPORTANCE_LOW -> channelSilent
+                                else -> channelOn
                             }
-                            stringResource(label) + ": " + state
+                            label + ": " + state
                         }
                         SettingsItem(
                             title = stringResource(R.string.alerts102_diagnostic_title),

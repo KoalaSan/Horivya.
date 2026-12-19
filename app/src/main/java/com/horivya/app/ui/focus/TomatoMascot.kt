@@ -249,6 +249,16 @@ private fun DrawScope.drawTomato(mood: TomatoMood, phase: Float, yaw: Float = 0f
     val wave = sin(2f * PI.toFloat() * phase) // -1..1, smooth across the loop seam
     val hop = if (mood == TomatoMood.Completed) sin(PI.toFloat() * phase) else 0f
 
+    // Slow turntable sway per phase plus the user's drag yaw; pitch nods him.
+    val autoYaw = when (mood) {
+        TomatoMood.Idle -> 0.18f * wave
+        TomatoMood.Focusing -> 0.30f * sin(2f * PI.toFloat() * phase - 0.6f)
+        TomatoMood.Break -> 0.12f * wave
+        TomatoMood.Completed -> 0.35f * wave
+        TomatoMood.Paused -> 0f
+    }
+    val turn = (autoYaw + yaw).coerceIn(-1f, 1f)
+
     // Ground shadow: shrinks and fades as the celebration hop lifts him.
     // Layered contact shadow: wide soft penumbra + tight dark core.
     for ((w, a) in listOf(0.66f to 0.05f, 0.52f to 0.09f, 0.38f to 0.14f)) {
@@ -260,15 +270,6 @@ private fun DrawScope.drawTomato(mood: TomatoMood, phase: Float, yaw: Float = 0f
         )
     }
 
-    // Slow turntable sway per phase plus the user's drag yaw; pitch nods him.
-    val autoYaw = when (mood) {
-        TomatoMood.Idle -> 0.18f * wave
-        TomatoMood.Focusing -> 0.30f * sin(2f * PI.toFloat() * phase - 0.6f)
-        TomatoMood.Break -> 0.12f * wave
-        TomatoMood.Completed -> 0.35f * wave
-        TomatoMood.Paused -> 0f
-    }
-    val turn = (autoYaw + yaw).coerceIn(-1f, 1f)
     val nod = pitch + when (mood) {
         TomatoMood.Focusing -> 0.06f * cos(2f * PI.toFloat() * phase)
         TomatoMood.Break -> 0.10f + 0.05f * wave
