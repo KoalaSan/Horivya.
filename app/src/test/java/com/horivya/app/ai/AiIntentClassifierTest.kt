@@ -17,6 +17,16 @@ class AiIntentClassifierTest {
         assertFalse(AiIntentClassifier.isShoppingActivity("Aguacate"))
         assertFalse(AiIntentClassifier.isShoppingActivity("Estudiar inglés"))
     }
+    @Test fun `going to study is not a shopping errand`() {
+        assertFalse(AiIntentClassifier.Kind.SHOPPING in AiIntentClassifier.analyze("Mañana voy a estudiar matemáticas").kinds)
+        assertFalse(AiIntentClassifier.Kind.SHOPPING in AiIntentClassifier.analyze("Tomorrow I am going to study biology").kinds)
+        assertFalse(AiIntentClassifier.Kind.SHOPPING in AiIntentClassifier.analyze("Voy a limpiar la cocina y estudiar inglés").kinds)
+        assertTrue(AiIntentClassifier.Kind.SHOPPING in AiIntentClassifier.analyze("Salir a la tienda").kinds)
+        assertTrue(AiIntentClassifier.Kind.SHOPPING in AiIntentClassifier.analyze("Go to the store").kinds)
+        assertTrue(AiIntentClassifier.Kind.SHOPPING in AiIntentClassifier.analyze("Estudiar y después ir de compresa por fruta").kinds)
+        assertTrue(AiIntentClassifier.Kind.SHOPPING in AiIntentClassifier.analyze("Study science and then go out for fruit").kinds)
+    }
+
     @Test fun `mixed study and shopping dictation keeps both intents`() {
         val result = AiIntentClassifier.analyze("Tengo que estudiar matemáticas, ciencias e inglés y además tengo que ir de compresa por aguacate")
         assertTrue(AiIntentClassifier.Kind.STUDY in result.kinds)
