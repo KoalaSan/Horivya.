@@ -113,6 +113,7 @@ class AppContainer(context: Context) {
         val s = settings.current()
         DailyWork.scheduleRollover(appContext)
         DailyWork.scheduleAgenda(appContext, s.dailyAgendaEnabled, s.dailyAgendaMinutes)
-        UpdateCheckWork.schedule(appContext)
+        // Isolated: scheduling the update check must never break startup or the daily jobs above.
+        runCatching { UpdateCheckWork.schedule(appContext) }
     }
 }
