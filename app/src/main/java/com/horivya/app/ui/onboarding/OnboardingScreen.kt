@@ -92,6 +92,7 @@ private const val LAST_STEP = 7
 @Composable
 fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val app = context.applicationContext as HorivyaApp
     val scope = rememberCoroutineScope()
     var step by remember(initial.onboardingStep) { mutableIntStateOf(initial.onboardingStep.coerceIn(0, LAST_STEP)) }
@@ -171,7 +172,7 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
                                     secure.save(apiKey.trim())
                                     hasGeminiKey = true
                                     apiKey = ""
-                                    geminiMessage = context.getString(R.string.onboarding_key_saved)
+                                    geminiMessage = resources.getString(R.string.onboarding_key_saved)
                                 },
                                 onModels = {
                                     if (apiKey.isNotBlank()) {
@@ -185,7 +186,7 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
                                             is GeminiResult.Ok -> {
                                                 models = result.value
                                                 if (models.none { it.name == model } || !GeminiGateway.isChatCapableModel(model)) model = GeminiGateway.preferredModel(models)?.name.orEmpty()
-                                                geminiMessage = context.getString(R.string.onboarding_models_found, models.size)
+                                                geminiMessage = resources.getString(R.string.onboarding_models_found, models.size)
                                             }
                                             is GeminiResult.Error -> geminiMessage = result.localized(context)
                                         }
@@ -201,7 +202,7 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
                                     geminiBusy = true
                                     scope.launch {
                                         geminiMessage = when (val result = gateway.test(model, language)) {
-                                            is GeminiResult.Ok -> context.getString(R.string.onboarding_connection_ok)
+                                            is GeminiResult.Ok -> resources.getString(R.string.onboarding_connection_ok)
                                             is GeminiResult.Error -> result.localized(context)
                                         }
                                         geminiBusy = false

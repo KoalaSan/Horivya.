@@ -63,6 +63,7 @@ fun RepeatSheet(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val initialPreset = when {
@@ -157,7 +158,7 @@ fun RepeatSheet(
                                 onClick = { unit = f },
                                 label = {
                                     Text(
-                                        context.resources.getQuantityString(
+                                        resources.getQuantityString(
                                             when (f) {
                                                 Frequency.DAILY -> R.plurals.unit_days
                                                 Frequency.WEEKLY -> R.plurals.unit_weeks
@@ -232,7 +233,7 @@ fun RepeatSheet(
                         modifier = Modifier.width(96.dp),
                     )
                     Spacer(Modifier.width(10.dp))
-                    Text(context.resources.getQuantityString(R.plurals.repeat_occurrences, count ?: 2))
+                    Text(resources.getQuantityString(R.plurals.repeat_occurrences, count ?: 2))
                 }
             }
 

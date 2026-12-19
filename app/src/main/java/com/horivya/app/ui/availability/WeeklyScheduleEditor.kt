@@ -84,8 +84,9 @@ internal fun dayOffBlock(day: Int, date: LocalDate? = null) = AvailabilityBlockE
 @Composable
 internal fun scheduleBlockLabel(block: AvailabilityBlockEntity): String {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val category = ScheduleCategory.entries.firstOrNull { it.key == block.category }
-    val name = block.label.ifBlank { category?.let { context.getString(it.label) } ?: block.category }
+    val name = block.label.ifBlank { category?.let { resources.getString(it.label) } ?: block.category }
     val start = Formatters.minutesOfDay(context, block.startMinute)
     val end = Formatters.minutesOfDay(context, block.endMinute)
     return if (category == ScheduleCategory.DAY_OFF) name else "$name · $start – $end"

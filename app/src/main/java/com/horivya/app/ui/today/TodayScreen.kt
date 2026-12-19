@@ -673,6 +673,7 @@ private fun CompanionCard(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val mood = when (state) {
         DayCompanionState.CLEAR, DayCompanionState.STARTING -> TomatoMood.Idle
         DayCompanionState.ON_TRACK, DayCompanionState.ALMOST -> TomatoMood.Focusing
@@ -741,11 +742,11 @@ private fun CompanionCard(
                         )
                     } else {
                         val parts = buildList {
-                            add(context.resources.getQuantityString(
+                            add(resources.getQuantityString(
                                 R.plurals.day105_left_tasks, estimate.pendingCount, estimate.pendingCount,
                             ))
                             if (estimate.lateCount > 0) {
-                                add(context.resources.getQuantityString(
+                                add(resources.getQuantityString(
                                     R.plurals.day105_left_late, estimate.lateCount, estimate.lateCount,
                                 ))
                             }
@@ -756,7 +757,7 @@ private fun CompanionCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         if (estimate.knownMinutes > 0 && estimate.finishAt != null) {
-                            val duration = durationLabel(context, estimate.knownMinutes)
+                            val duration = durationLabel(resources, estimate.knownMinutes)
                             val finish = Formatters.time(context, estimate.finishAt)
                             val line = if (estimate.isComplete) {
                                 stringResource(R.string.day105_left_estimate, duration, finish)
@@ -772,7 +773,7 @@ private fun CompanionCard(
                             )
                             if (estimate.unknownCount > 0) {
                                 Text(
-                                    context.resources.getQuantityString(
+                                    resources.getQuantityString(
                                         R.plurals.day105_left_unknown, estimate.unknownCount, estimate.unknownCount,
                                     ),
                                     style = MaterialTheme.typography.bodySmall,
@@ -805,13 +806,13 @@ private fun CompanionCard(
     }
 }
 
-private fun durationLabel(context: android.content.Context, minutes: Int): String {
+private fun durationLabel(resources: android.content.res.Resources, minutes: Int): String {
     val hours = minutes / 60
     val rest = minutes % 60
     return when {
-        hours > 0 && rest > 0 -> context.getString(R.string.editor_duration_hours_minutes, hours, rest)
-        hours > 0 -> context.getString(R.string.editor_duration_hours, hours)
-        else -> context.getString(R.string.editor_duration_minutes, rest)
+        hours > 0 && rest > 0 -> resources.getString(R.string.editor_duration_hours_minutes, hours, rest)
+        hours > 0 -> resources.getString(R.string.editor_duration_hours, hours)
+        else -> resources.getString(R.string.editor_duration_minutes, rest)
     }
 }
 
@@ -1002,6 +1003,7 @@ private fun TodayTask(
 @Composable
 private fun TodayHeader(state: TodayState, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val hour = remember(state.date) { LocalTime.now().hour }
     val greeting = stringResource(
         when (hour) {
@@ -1056,14 +1058,14 @@ private fun TodayHeader(state: TodayState, modifier: Modifier = Modifier) {
                     )
                     Text(
                         if (state.remaining == 0) stringResource(R.string.today_summary_clear)
-                        else context.resources.getQuantityString(R.plurals.today_summary_left, state.remaining, state.remaining),
+                        else resources.getQuantityString(R.plurals.today_summary_left, state.remaining, state.remaining),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     val parts = buildList {
-                        if (state.completedToday.isNotEmpty()) add(context.resources.getQuantityString(R.plurals.today_summary_done, state.completedToday.size, state.completedToday.size))
-                        if (state.overdue.isNotEmpty()) add(context.resources.getQuantityString(R.plurals.agenda_overdue, state.overdue.size, state.overdue.size))
-                        if (state.routinesLeft > 0) add(context.resources.getQuantityString(R.plurals.today_routines_left, state.routinesLeft, state.routinesLeft))
+                        if (state.completedToday.isNotEmpty()) add(resources.getQuantityString(R.plurals.today_summary_done, state.completedToday.size, state.completedToday.size))
+                        if (state.overdue.isNotEmpty()) add(resources.getQuantityString(R.plurals.agenda_overdue, state.overdue.size, state.overdue.size))
+                        if (state.routinesLeft > 0) add(resources.getQuantityString(R.plurals.today_routines_left, state.routinesLeft, state.routinesLeft))
                     }
                     if (parts.isNotEmpty()) {
                         Text(

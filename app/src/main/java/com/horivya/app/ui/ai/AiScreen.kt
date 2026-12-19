@@ -98,6 +98,7 @@ fun AiScreen(
     openRoutines: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val app = context.applicationContext as HorivyaApp
     val repo = app.container.aiConversations
     val scope = rememberCoroutineScope()
@@ -155,7 +156,7 @@ fun AiScreen(
     val executor = remember { AiActionExecutor(app.container) }
     val microphone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) voiceInputOpen = true
-        else pendingError = context.getString(R.string.ai_voice_error_permission)
+        else pendingError = resources.getString(R.string.ai_voice_error_permission)
     }
     var showMicExplanation by remember { mutableStateOf(false) }
     fun requestVoice() {
@@ -294,7 +295,7 @@ fun AiScreen(
                         if (liveAnswer.isBlank()) {
                             // A valid tool turn may contain no visible text. Never report that
                             // as a transport failure after a local action has succeeded.
-                            liveAnswer = latestActionReceipt ?: context.getString(R.string.ai_empty_text)
+                            liveAnswer = latestActionReceipt ?: resources.getString(R.string.ai_empty_text)
                         }
                         if (autoReadAloud && liveAnswer.isNotBlank()) {
                             tts.language = java.util.Locale.forLanguageTag(
@@ -307,7 +308,7 @@ fun AiScreen(
                     }
                 }
             } catch (error: kotlinx.coroutines.TimeoutCancellationException) {
-                val visibleError = context.getString(R.string.ai_timeout)
+                val visibleError = resources.getString(R.string.ai_timeout)
                 pendingError = visibleError
                 try {
                     repo.addMessage(id, "model", visibleError, status = "error")
@@ -319,8 +320,8 @@ fun AiScreen(
                     try {
                         kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
                             kotlinx.coroutines.withTimeout(3000) {
-                                repo.recordInterruption(id, turn, context.getString(R.string.ai_interrupted_no_changes),
-                                    context.getString(R.string.ai_interrupted_after_changes))
+                                repo.recordInterruption(id, turn, resources.getString(R.string.ai_interrupted_no_changes),
+                                    resources.getString(R.string.ai_interrupted_after_changes))
                             }
                         }
                     } catch (_: Exception) {
@@ -329,7 +330,7 @@ fun AiScreen(
                 }
                 throw error
             } catch (error: Exception) {
-                val visibleError = context.getString(R.string.ai_operation_failed)
+                val visibleError = resources.getString(R.string.ai_operation_failed)
                 pendingError = visibleError
                 try {
                     repo.addMessage(id, "model", visibleError, status = "error")
@@ -416,7 +417,7 @@ fun AiScreen(
                             is GeminiResult.Ok -> {
                                 app.container.settings.setGeminiModel(result.value)
                                 app.container.settings.setGeminiEnabled(true)
-                                diagnostic = context.getString(R.string.ai_lite_ok)
+                                diagnostic = resources.getString(R.string.ai_lite_ok)
                             }
                             is GeminiResult.Error -> diagnostic = result.localized(context)
                         }
@@ -467,7 +468,7 @@ fun AiScreen(
                             examples.forEachIndexed { index, (label, prompt) ->
                                 val chipInteraction = remember { MutableInteractionSource() }
                                 AssistChip(
-                                    onClick = { draft = context.getString(prompt) },
+                                    onClick = { draft = resources.getString(prompt) },
                                     label = { Text(stringResource(label)) },
                                     interactionSource = chipInteraction,
                                     modifier = Modifier.heightIn(min = 48.dp).staggeredEntrance(index + 1).pressScale(chipInteraction),
@@ -488,11 +489,11 @@ fun AiScreen(
                                 when (skill.action) {
                                     com.horivya.app.domain.AiSkillAction.PROMPT -> {
                                         activeSkillId = skill.id
-                                        aiSkillPromptRes(skill)?.let { draft = context.getString(it) }
+                                        aiSkillPromptRes(skill)?.let { draft = resources.getString(it) }
                                     }
                                     com.horivya.app.domain.AiSkillAction.VOICE_NOTE -> {
                                         activeSkillId = skill.id
-                                        voicePromptPrefix = aiSkillPromptRes(skill)?.let { context.getString(it) }.orEmpty()
+                                        voicePromptPrefix = aiSkillPromptRes(skill)?.let { resources.getString(it) }.orEmpty()
                                         requestVoice()
                                     }
                                     com.horivya.app.domain.AiSkillAction.NIGHT_REVIEW -> openNightReview()
@@ -555,7 +556,7 @@ fun AiScreen(
             }
             undoAction?.let { undo ->
                 val undoInteraction = remember { MutableInteractionSource() }
-                AssistChip(onClick = { undoAction = null; scope.launch { runCatching { undo() }.onFailure { pendingError = context.getString(R.string.ai_operation_failed) } } }, interactionSource = undoInteraction, label = { Text(stringResource(R.string.ai_undo)) }, modifier = Modifier.padding(bottom = 4.dp).heightIn(min = 48.dp).pressScale(undoInteraction))
+                AssistChip(onClick = { undoAction = null; scope.launch { runCatching { undo() }.onFailure { pendingError = resources.getString(R.string.ai_operation_failed) } } }, interactionSource = undoInteraction, label = { Text(stringResource(R.string.ai_undo)) }, modifier = Modifier.padding(bottom = 4.dp).heightIn(min = 48.dp).pressScale(undoInteraction))
             }
             pendingError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) }
             Row(

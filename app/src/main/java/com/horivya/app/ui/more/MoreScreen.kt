@@ -87,6 +87,7 @@ private data class MoreEntry(
 @Composable
 fun MoreScreen(nav: AppNavigator) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val app = context.applicationContext as HorivyaApp
     val container = app.container
 
@@ -234,7 +235,7 @@ fun MoreScreen(nav: AppNavigator) {
                 if (!com.horivya.app.support.HorivyaSupport.open(context)) {
                     android.widget.Toast.makeText(
                         context,
-                        context.getString(R.string.sup105_soon),
+                        resources.getString(R.string.sup105_soon),
                         android.widget.Toast.LENGTH_SHORT,
                     ).show()
                 }

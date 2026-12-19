@@ -169,6 +169,7 @@ fun QuickAddContent(defaults: QuickAddDefaults, onClose: () -> Unit, modifier: M
     val lists by vm.lists.collectAsState()
     val settings by vm.settings.collectAsState()
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val today = remember { LogicalDay.today() }
 
     var text by rememberSaveable { mutableStateOf(defaults.text) }
@@ -271,7 +272,7 @@ fun QuickAddContent(defaults: QuickAddDefaults, onClose: () -> Unit, modifier: M
                     Icon(Icons.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        context.resources.getQuantityString(R.plurals.quick_add_added, addedCount, addedCount),
+                        resources.getQuantityString(R.plurals.quick_add_added, addedCount, addedCount),
                         style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
                     )
                 }
