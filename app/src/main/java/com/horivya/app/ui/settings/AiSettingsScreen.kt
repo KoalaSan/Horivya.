@@ -122,7 +122,7 @@ fun AiSettingsScreen(nav: AppNavigator) {
                 item { AiCategory(R.string.ai_settings_limits, R.string.ai_settings_limits_summary, Icons.Outlined.DataUsage) { open(AiSettingsPage.LIMITS) } }
                 item { AiCategory(R.string.ai_settings_tools, R.string.ai_settings_tools_summary, Icons.Outlined.Build) { open(AiSettingsPage.TOOLS) } }
                 item { AiCategory(R.string.ai_settings_privacy, R.string.ai_settings_privacy_summary, Icons.Outlined.Security) { open(AiSettingsPage.PRIVACY) } }
-                item { SettingsGroup(stringResource(R.string.ai_settings_restore)) { SettingsItem(stringResource(R.string.ai_settings_restore), stringResource(R.string.ai_settings_restore_summary), Icons.Outlined.Refresh, onClick = { restore = true }) } }
+                item { SettingsGroup(stringResource(R.string.ai_settings_restore), icon = Icons.Outlined.Refresh) { SettingsItem(stringResource(R.string.ai_settings_restore), stringResource(R.string.ai_settings_restore_summary), Icons.Outlined.Refresh, onClick = { restore = true }) } }
             } else when (page) {
                 AiSettingsPage.GEMINI -> item {
                     SettingsGroup(stringResource(R.string.ai_settings_gemini)) {

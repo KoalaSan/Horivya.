@@ -8,16 +8,20 @@ import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -29,8 +33,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -49,6 +51,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -93,29 +96,118 @@ internal fun SettingsScaffold(
     )
 }
 
-/** A titled card of settings rows. */
+/**
+ * A titled card of settings rows, prototype style: 28dp card, section icon in a primaryContainer
+ * tile next to the title. An empty [title] renders just the card (used for single-row groups).
+ */
 @Composable
-internal fun SettingsGroup(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsGroup(
+    title: String,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 8.dp, top = 20.dp, bottom = 8.dp),
-        )
+        if (title.isNotBlank()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(start = 4.dp, top = 22.dp, bottom = 10.dp),
+            ) {
+                if (icon != null) {
+                    Box(
+                        Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            icon,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    }
+                }
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(start = if (icon != null) 12.dp else 4.dp),
+                )
+            }
+        }
         Surface(
-            shape = MaterialTheme.shapes.large,
+            shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(Modifier.padding(vertical = 4.dp), content = content)
+            Column(Modifier.padding(vertical = 6.dp), content = content)
         }
     }
 }
 
-private val transparentItem
-    @Composable get() = ListItemDefaults.colors(containerColor = Color.Transparent)
+/** Leading icon tile shared by every settings row: primaryContainer, 40dp, 14dp corners. */
+@Composable
+internal fun SettingsIconTile(icon: ImageVector, enabled: Boolean = true) {
+    Box(
+        Modifier
+            .size(40.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (enabled) 1f else 0.45f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = if (enabled) 1f else 0.6f),
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+@Composable
+private fun SettingsRow(
+    title: String,
+    summary: String?,
+    icon: ImageVector?,
+    enabled: Boolean,
+    modifier: Modifier,
+    trailing: (@Composable () -> Unit)?,
+) {
+    val alpha = if (enabled) 1f else 0.45f
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            SettingsIconTile(icon, enabled)
+        }
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(start = if (icon != null) 14.dp else 0.dp)
+                .alpha(alpha),
+        ) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            if (summary != null) {
+                Text(
+                    summary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+        }
+        if (trailing != null) {
+            Box(Modifier.padding(start = 12.dp)) { trailing() }
+        }
+    }
+}
 
 @Composable
 internal fun SettingsItem(
@@ -126,25 +218,13 @@ internal fun SettingsItem(
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    val alpha = if (enabled) 1f else 0.45f
-    ListItem(
-        headlineContent = {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha))
-        },
-        supportingContent = summary?.let {
-            {
-                Text(
-                    it, style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
-                )
-            }
-        },
-        leadingContent = icon?.let {
-            { Icon(it, contentDescription = null, tint = MaterialTheme.colorScheme.primary.copy(alpha = alpha)) }
-        },
-        trailingContent = trailing,
-        colors = transparentItem,
+    SettingsRow(
+        title = title,
+        summary = summary,
+        icon = icon,
+        enabled = enabled,
         modifier = if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier,
+        trailing = trailing,
     )
 }
 
@@ -157,31 +237,23 @@ internal fun SettingsSwitch(
     icon: ImageVector? = null,
     enabled: Boolean = true,
 ) {
-    val alpha = if (enabled) 1f else 0.45f
-    ListItem(
-        headlineContent = {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha))
-        },
-        supportingContent = summary?.let {
-            {
-                Text(
-                    it, style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
-                )
-            }
-        },
-        leadingContent = icon?.let {
-            { Icon(it, contentDescription = null, tint = MaterialTheme.colorScheme.primary.copy(alpha = alpha)) }
-        },
-        trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
-        colors = transparentItem,
+    SettingsRow(
+        title = title,
+        summary = summary,
+        icon = icon,
+        enabled = enabled,
         modifier = Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
+        trailing = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
     )
 }
 
+/** Indented to line up with row text, past the icon tile. */
 @Composable
 internal fun SettingsDivider() {
-    HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    HorizontalDivider(
+        Modifier.padding(start = 70.dp, end = 16.dp),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+    )
 }
 
 /** A single-choice dialog with radio buttons. */
@@ -203,6 +275,7 @@ internal fun <T> ChoiceDialog(
                     Row(
                         Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                             .clip(MaterialTheme.shapes.medium)
                             .background(
                                 if (value == selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
@@ -237,6 +310,7 @@ internal fun TextFieldDialog(
     maxLength: Int = 40,
     keyboardType: KeyboardType = KeyboardType.Text,
     validate: (String) -> String? = { null },
+    singleLine: Boolean = true,
 ) {
     var value by rememberSaveable { mutableStateOf(initial) }
     val error = validate(value)
@@ -257,10 +331,15 @@ internal fun TextFieldDialog(
                 value = value,
                 onValueChange = { value = it.take(maxLength) },
                 label = { Text(label) },
-                singleLine = true,
+                singleLine = singleLine,
+                minLines = if (singleLine) 1 else 3,
+                maxLines = if (singleLine) 1 else 6,
                 isError = error != null,
                 supportingText = (error ?: supporting)?.let { { Text(it) } },
-                keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = keyboardType,
+                    imeAction = if (singleLine) ImeAction.Done else ImeAction.Default,
+                ),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )

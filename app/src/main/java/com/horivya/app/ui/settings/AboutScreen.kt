@@ -19,6 +19,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.HorizontalDivider
@@ -115,9 +117,9 @@ fun AboutScreen(nav: AppNavigator) {
                 )
             }
 
-            SettingsGroup(stringResource(R.string.about_privacy_title)) {
+            SettingsGroup(stringResource(R.string.about_privacy_title), icon = Icons.Outlined.Shield) {
                 Row(Modifier.padding(16.dp)) {
-                    Icon(Icons.Outlined.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    SettingsIconTile(Icons.Outlined.Shield)
                     Text(
                         stringResource(R.string.about_privacy),
                         style = MaterialTheme.typography.bodyMedium,
@@ -126,13 +128,13 @@ fun AboutScreen(nav: AppNavigator) {
                 }
             }
 
-            SettingsGroup(stringResource(R.string.about_project)) {
+            SettingsGroup(stringResource(R.string.about_project), icon = Icons.Outlined.Code) {
                 LinkRow(Icons.Outlined.Code, stringResource(R.string.about_source), repo) { open(repo) }
                 LinkRow(Icons.Outlined.NewReleases, stringResource(R.string.about_releases), "$repo/releases") { open("$repo/releases") }
                 LinkRow(Icons.Outlined.BugReport, stringResource(R.string.about_issues), "$repo/issues") { open("$repo/issues") }
             }
 
-            SettingsGroup(stringResource(R.string.about_license_title)) {
+            SettingsGroup(stringResource(R.string.about_license_title), icon = Icons.Outlined.Description) {
                 Text(
                     stringResource(R.string.about_license),
                     style = MaterialTheme.typography.bodyMedium,
@@ -140,7 +142,7 @@ fun AboutScreen(nav: AppNavigator) {
                 )
             }
 
-            SettingsGroup(stringResource(R.string.about_oss_title)) {
+            SettingsGroup(stringResource(R.string.about_oss_title), icon = Icons.Outlined.MenuBook) {
                 Text(
                     stringResource(R.string.about_oss_intro),
                     style = MaterialTheme.typography.bodyMedium,

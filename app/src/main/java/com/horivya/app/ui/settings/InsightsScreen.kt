@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -51,7 +52,12 @@ import androidx.lifecycle.viewModelScope
 import com.horivya.app.AppContainer
 import com.horivya.app.R
 import com.horivya.app.data.db.GamificationEventEntity
+import com.horivya.app.data.db.FocusSessionEntity
 import com.horivya.app.data.db.TaskRow
+import com.horivya.app.focus.FocusHistoryEntry
+import com.horivya.app.focus.FocusPeriodStats
+import com.horivya.app.focus.FocusStats
+import com.horivya.app.focus.FocusStatsMath
 import com.horivya.app.ui.common.EmptyState
 import com.horivya.app.ui.common.Formatters
 import com.horivya.app.ui.common.horivyaViewModel
@@ -90,7 +96,29 @@ data class ProgressLedger(val recent: List<RecentPoint> = emptyList(), val strea
 /** A routine or repeating task with its streak, for the Streaks list. */
 data class StreakEntry(val id: Long, val isRoutine: Boolean, val name: String, val emoji: String, val current: Int, val best: Int)
 
+/** Real focus totals and the latest sessions, from the stored focus history. */
+data class FocusRecent(val session: FocusSessionEntity, val taskTitle: String?)
+data class FocusProgress(val stats: FocusStats = FocusStats(), val recent: List<FocusRecent> = emptyList())
+
 class InsightsViewModel(c: AppContainer) : ViewModel() {
+    val focusProgress = combine(
+        c.settings.settings.map { it.weekStartsMonday }.distinctUntilChanged(),
+        c.focusRepository.observeAllSessions(),
+    ) { monday, sessions -> monday to sessions }
+        .map { (monday, sessions) ->
+            val today = LogicalDay.today()
+            val weekStart = InsightsMath.weekStart(today, monday)
+            val stats = FocusStatsMath.compute(
+                sessions.map { FocusHistoryEntry(it.startedAt, it.focusedSeconds, it.completed) },
+                todayStartMs = LogicalDay.startMillis(today),
+                weekStartMs = LogicalDay.startMillis(weekStart),
+            )
+            val recentSessions = sessions.filter { it.focusedSeconds > 0 || it.completed }.take(5)
+            val titles = recentSessions.mapNotNull { it.taskId }.distinct().associateWith { c.tasks.get(it)?.title }
+            FocusProgress(stats, recentSessions.map { FocusRecent(it, it.taskId?.let { id -> titles[id] }) })
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FocusProgress())
+
     /**
      * The real points ledger, newest first (max 8), with names resolved from current routines and recently
      * completed tasks. Entries whose task/routine is gone keep their kind label; nothing is invented.
@@ -173,6 +201,7 @@ fun InsightsScreen(nav: AppNavigator) {
     val vm = horivyaViewModel { c, _ -> InsightsViewModel(c) }
     val state by vm.state.collectAsStateWithLifecycle()
     val ledger by vm.ledger.collectAsStateWithLifecycle()
+    val focusProgress by vm.focusProgress.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val app = context.applicationContext as com.horivya.app.HorivyaApp
     val gamification by remember(state?.today, state?.week) {
@@ -252,6 +281,7 @@ fun InsightsScreen(nav: AppNavigator) {
                     )
                 }
             }
+            item { FocusProgressCard(focusProgress) }
             item {
                 Text(
                     stringResource(R.string.insights_streaks),
@@ -315,6 +345,95 @@ private fun StreakRow(e: StreakEntry, onClick: () -> Unit) {
             }
             if (e.current > 0) com.horivya.app.ui.common.StreakChip(e.current)
             else Text("—", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Focus history in Progreso: sessions and minutes today, this week and in total, plus the latest sessions. */
+@Composable
+private fun FocusProgressCard(progress: FocusProgress) {
+    val stats = progress.stats
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                stringResource(R.string.f101_insights_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            if (stats.total.sessions == 0) {
+                Text(
+                    stringResource(R.string.f101_insights_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            } else {
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FocusPeriodColumn(stringResource(R.string.f101_insights_today), stats.today, Modifier.weight(1f))
+                    FocusPeriodColumn(stringResource(R.string.f101_insights_week), stats.week, Modifier.weight(1f))
+                    FocusPeriodColumn(stringResource(R.string.f101_insights_total), stats.total, Modifier.weight(1f))
+                }
+                if (progress.recent.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.focus_history),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+                    )
+                    progress.recent.forEach { item -> FocusRecentRow(item) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FocusPeriodColumn(label: String, period: FocusPeriodStats, modifier: Modifier = Modifier) {
+    Column(modifier.semantics(mergeDescendants = true) {}) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(
+            pluralStringResource(R.plurals.f101_minutes, period.minutes.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), period.minutes.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        Text(
+            pluralStringResource(R.plurals.f101_sessions, period.sessions, period.sessions),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun FocusRecentRow(item: FocusRecent) {
+    val context = LocalContext.current
+    val s = item.session
+    val start = Instant.ofEpochMilli(s.startedAt).atZone(ZoneId.systemDefault())
+    val whenText = "${Formatters.relativeDay(context, start.toLocalDate(), LogicalDay.today())} ${Formatters.time(context, start.toLocalTime())}"
+    val detail = if (s.completed) pluralStringResource(R.plurals.focus_history_completed, s.plannedMinutes, s.plannedMinutes)
+    else stringResource(R.string.focus_history_stopped, (s.focusedSeconds / 60).toInt(), s.plannedMinutes)
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) {},
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Icon(
+            if (s.completed) Icons.Outlined.CheckCircle else Icons.Outlined.Timer,
+            contentDescription = null,
+            tint = if (s.completed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Column(Modifier.padding(start = 12.dp).weight(1f)) {
+            Text(
+                item.taskTitle ?: whenText,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            Text(
+                if (item.taskTitle != null) "$whenText · $detail" else detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

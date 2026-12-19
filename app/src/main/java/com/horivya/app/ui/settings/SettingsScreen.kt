@@ -13,6 +13,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,45 +22,74 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.AccessAlarm
+import androidx.compose.material.icons.outlined.AddToHomeScreen
+import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.AlarmAdd
 import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BatterySaver
-import androidx.compose.material.icons.outlined.Badge
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.CalendarViewWeek
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.CurrencyExchange
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.EventAvailable
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Replay
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SearchOff
+import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material.icons.outlined.SettingsBackupRestore
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.ShoppingBag
+import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material.icons.outlined.Dashboard
-import androidx.compose.material.icons.outlined.AlarmAdd
-import androidx.compose.material.icons.outlined.NewReleases
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Update
-import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -73,6 +103,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -93,26 +124,27 @@ import androidx.lifecycle.viewModelScope
 import com.horivya.app.AppContainer
 import com.horivya.app.BuildConfig
 import com.horivya.app.R
-import com.horivya.app.widget.WidgetPinning
-import androidx.compose.material.icons.outlined.Widgets
-import androidx.compose.material.icons.outlined.AddToHomeScreen
+import com.horivya.app.ai.GeminiSecureStore
 import com.horivya.app.data.prefs.Accent
 import com.horivya.app.data.prefs.SettingsRepository
 import com.horivya.app.data.prefs.ThemeMode
 import com.horivya.app.reminders.Notifications
 import com.horivya.app.ui.common.Formatters
-import com.horivya.app.ui.common.applyAppLanguage
 import com.horivya.app.ui.common.LocalSnackbarHost
 import com.horivya.app.ui.common.TimePickerDialog
-import com.horivya.app.ui.common.showMessage
+import com.horivya.app.ui.common.applyAppLanguage
 import com.horivya.app.ui.common.horivyaViewModel
+import com.horivya.app.ui.common.showMessage
 import com.horivya.app.ui.navigation.AppNavigator
 import com.horivya.app.ui.navigation.SmartViewKey
 import com.horivya.app.ui.theme.seed
+import com.horivya.app.ui.update.UpdateInstaller
 import com.horivya.app.update.UpdateResult
+import com.horivya.app.widget.WidgetPinning
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.text.Normalizer
 import java.time.LocalTime
 
 class SettingsViewModel(private val c: AppContainer) : ViewModel() {
@@ -126,9 +158,11 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     fun setThemeMode(mode: ThemeMode) = write { setThemeMode(mode) }
     fun setAmoledBlack(value: Boolean) = write { setAmoledBlack(value) }
     fun setDynamicColor(value: Boolean) = write { setDynamicColor(value) }
+    fun setAnimationsEnabled(value: Boolean) = write { setAnimationsEnabled(value) }
     fun setAccent(accent: Accent) = write { setAccent(accent) }
     fun setPreferredLanguage(value: String) = write { setPreferredLanguage(value); c.widgets.refreshAll() }
     fun setUserName(name: String) = write { setUserName(name) }
+    fun setPersonalGoals(goals: String) = write { setPersonalGoals(goals) }
     fun setAutoReminder(value: Boolean) = write { setAutoReminder(value) }
     fun setWeekStartsMonday(value: Boolean) = write { setWeekStartsMonday(value) }
     fun setShowCompletedToday(value: Boolean) = write { setShowCompletedToday(value) }
@@ -157,6 +191,11 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
 
     fun canScheduleExact(): Boolean = c.reminders.canScheduleExact()
 
+    /** Real Google Calendar link state, read fresh each time the screen resumes. */
+    fun googleCalendarEnabled(): Boolean = c.googleCalendar.enabled
+    fun googleCalendarHasPermission(): Boolean = c.googleCalendar.hasPermission()
+    fun googleCalendarLastSyncAt(): Long = c.googleCalendar.lastSyncAt
+
     val checkingForUpdate = c.updates.checking
     fun setUpdateCheck(value: Boolean) = write { setUpdateCheck(value) }
 
@@ -177,10 +216,23 @@ private data class SystemAccess(
     val notificationsBlocked: Boolean,
     val exactAlarms: Boolean,
     val batteryUnrestricted: Boolean,
+    val calendarRead: Boolean,
+    val calendarWrite: Boolean,
+    val microphone: Boolean,
+    val installUpdates: Boolean,
+)
+
+/** Real connection states shown at the top of Settings; re-read on every resume. */
+private data class ConnectionState(
+    val hasGeminiKey: Boolean,
+    val googleEnabled: Boolean,
+    val googleHasPermission: Boolean,
+    val googleLastSyncAt: Long,
 )
 
 private const val UI_PREFS = "settings_screen"
 private const val KEY_ASKED_NOTIFICATIONS = "asked_notifications"
+private const val GEMINI_KEY_URL = "https://aistudio.google.com/apikey"
 
 private fun readAccess(context: Context, activity: android.app.Activity?, exact: Boolean): SystemAccess {
     val allowed = Notifications.canPost(context)
@@ -193,15 +245,39 @@ private fun readAccess(context: Context, activity: android.app.Activity?, exact:
         false
     }
     val power = context.getSystemService(PowerManager::class.java)
+    fun granted(permission: String): Boolean =
+        ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
     return SystemAccess(
         notificationsAllowed = allowed,
         notificationsBlocked = blocked,
         exactAlarms = exact,
         batteryUnrestricted = power?.isIgnoringBatteryOptimizations(context.packageName) == true,
+        calendarRead = granted(Manifest.permission.READ_CALENDAR),
+        calendarWrite = granted(Manifest.permission.WRITE_CALENDAR),
+        microphone = granted(Manifest.permission.RECORD_AUDIO),
+        installUpdates = UpdateInstaller.canInstallPackages(context),
     )
 }
 
-private enum class SettingsDialog { NAME, REMINDER_TIME, AGENDA_TIME, CURRENCY, FOCUS, DAY_START }
+private fun readConnections(context: Context, vm: SettingsViewModel): ConnectionState = ConnectionState(
+    // Only whether a key exists is read for display; the key itself is never shown.
+    hasGeminiKey = !GeminiSecureStore(context).read().isNullOrBlank(),
+    googleEnabled = vm.googleCalendarEnabled(),
+    googleHasPermission = vm.googleCalendarHasPermission(),
+    googleLastSyncAt = vm.googleCalendarLastSyncAt(),
+)
+
+/** Lowercase without accents, so "bateria" finds "Batería" and "copia" finds "Copias". */
+private fun normalize(text: String): String =
+    Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
+
+private fun relativeTime(millis: Long): String = DateUtils.getRelativeTimeSpanString(
+    millis,
+    System.currentTimeMillis(),
+    DateUtils.MINUTE_IN_MILLIS,
+).toString()
+
+private enum class SettingsDialog { NAME, GOALS, REMINDER_TIME, AGENDA_TIME, CURRENCY, FOCUS, DAY_START }
 
 @Composable
 fun SettingsScreen(nav: AppNavigator) {
@@ -214,15 +290,35 @@ fun SettingsScreen(nav: AppNavigator) {
     val scope = rememberCoroutineScope()
 
     var access by remember { mutableStateOf(readAccess(context, activity, vm.canScheduleExact())) }
+    var connections by remember { mutableStateOf(readConnections(context, vm)) }
     LifecycleResumeEffect(Unit) {
         access = readAccess(context, activity, vm.canScheduleExact())
+        connections = readConnections(context, vm)
         onPauseOrDispose { }
     }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         access = readAccess(context, activity, vm.canScheduleExact())
         if (!granted) scope.showMessage(snackbar, resources.getString(R.string.settings_notifications_denied))
     }
+    // Runtime permissions refused from the Permissions section: Android may not ask again,
+    // so those rows then offer system settings instead of a request that would silently fail.
+    var permDenied by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    val microphoneLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        access = readAccess(context, activity, vm.canScheduleExact())
+        if (!granted) {
+            permDenied = (permDenied + "mic").distinct()
+            scope.showMessage(snackbar, resources.getString(R.string.perm101_denied))
+        }
+    }
+    val calendarLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        access = readAccess(context, activity, vm.canScheduleExact())
+        if (result.values.any { !it }) {
+            permDenied = (permDenied + "calendar").distinct()
+            scope.showMessage(snackbar, resources.getString(R.string.perm101_denied))
+        }
+    }
     var dialog by rememberSaveable { mutableStateOf<SettingsDialog?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
     val checkingForUpdate by vm.checkingForUpdate.collectAsStateWithLifecycle()
     fun checkForUpdate(enableFirst: Boolean = false) {
         if (checkingForUpdate) return
@@ -242,112 +338,420 @@ fun SettingsScreen(nav: AppNavigator) {
         val s = settings ?: return@SettingsScaffold
         val dynamicAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
         val dynamicOn = dynamicAvailable && s.dynamicColor
+        val goalsSavedMessage = stringResource(R.string.onboarding_goals_saved)
+
+        // ---- Search index: every row registers its section, title, summary and extra keywords.
+        // The query filters rows for real; a section only renders while one of its rows matches.
+        val haystacks = mutableMapOf<String, String>()
+        fun reg(key: String, section: String, vararg texts: String) {
+            haystacks[key] = normalize((listOf(section) + texts).joinToString(" "))
+        }
+        val secProfile = stringResource(R.string.settings101_section_profile) + " " + stringResource(R.string.settings101_kw_profile)
+        val secAppearance = stringResource(R.string.settings_section_appearance) + " " + stringResource(R.string.settings101_kw_appearance)
+        val secAi = stringResource(R.string.settings101_section_ai) + " " + stringResource(R.string.settings101_kw_ai)
+        val secCalendar = stringResource(R.string.google_calendar_title) + " " + stringResource(R.string.settings101_kw_calendar)
+        val secReminders = stringResource(R.string.settings_section_reminders) + " " + stringResource(R.string.settings101_kw_notifications)
+        val secTasks = stringResource(R.string.settings_section_tasks) + " " + stringResource(R.string.settings101_kw_tasks)
+        val secShoppingFocus = stringResource(R.string.settings101_section_shopping_focus) + " " + stringResource(R.string.settings101_kw_shopping_focus)
+        val secWidgets = stringResource(R.string.settings_section_widgets) + " " + stringResource(R.string.settings101_kw_widgets)
+        val secBackup = stringResource(R.string.backup_title) + " " + stringResource(R.string.settings101_kw_backup)
+        val secData = stringResource(R.string.settings_section_data) + " " + stringResource(R.string.settings101_kw_data)
+        val secUpdates = stringResource(R.string.settings_section_updates) + " " + stringResource(R.string.settings101_kw_updates)
+        val secAbout = stringResource(R.string.about_title) + " " + stringResource(R.string.settings101_kw_about)
+        val secPermissions = stringResource(R.string.perm101_section) + " " + stringResource(R.string.perm101_kw)
+
+        reg("name", secProfile, stringResource(R.string.settings_name), s.userName)
+        reg("goals", secProfile, stringResource(R.string.onboarding_goals_label), s.personalGoals)
+        reg("reopen", secProfile, stringResource(R.string.onboarding_edit), stringResource(R.string.onboarding_edit_summary))
+        reg("theme", secAppearance, stringResource(R.string.settings_theme))
+        reg("amoled", secAppearance, stringResource(R.string.settings_amoled), stringResource(R.string.settings_amoled_summary))
+        reg("dynamic", secAppearance, stringResource(R.string.settings_dynamic_color), stringResource(R.string.settings_dynamic_color_summary))
+        reg("accent", secAppearance, stringResource(R.string.settings_accent), stringResource(R.string.settings_accent_summary))
+        reg("language", secAppearance, stringResource(R.string.settings_language), stringResource(R.string.settings_language_summary))
+        reg("animations", secAppearance, stringResource(R.string.settings_animations), stringResource(R.string.settings_animations_summary))
+        reg("ai_key", secAi, stringResource(R.string.settings101_ai_key_on), stringResource(R.string.settings101_ai_key_off))
+        reg("ai_free_key", secAi, stringResource(R.string.gemini_key_get_free))
+        reg("ai_manage", secAi, stringResource(R.string.ai_settings), stringResource(R.string.settings101_ai_manage_summary))
+        reg("calendar", secCalendar, stringResource(R.string.google_calendar_title))
+        reg("notifications", secReminders, stringResource(R.string.settings_notifications))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            reg("exact_alarms", secReminders, stringResource(R.string.settings_exact_alarms))
+        }
+        reg("battery", secReminders, stringResource(R.string.settings_battery))
+        reg("default_reminder", secReminders, stringResource(R.string.settings_default_reminder))
+        reg("auto_reminder", secReminders, stringResource(R.string.settings_auto_reminder), stringResource(R.string.settings_auto_reminder_summary))
+        reg("agenda", secReminders, stringResource(R.string.settings_agenda), stringResource(R.string.settings_agenda_summary))
+        reg("agenda_time", secReminders, stringResource(R.string.settings_agenda_time))
+        reg("week_start", secTasks, stringResource(R.string.settings_week_start))
+        reg("day_start", secTasks, stringResource(R.string.settings_day_start))
+        reg("show_completed", secTasks, stringResource(R.string.settings_show_completed_today), stringResource(R.string.settings_show_completed_today_summary))
+        reg("trash_retention", secTasks, stringResource(R.string.settings_trash_retention), stringResource(R.string.settings_trash_retention_summary))
+        reg("prices", secShoppingFocus, stringResource(R.string.settings_prices), stringResource(R.string.settings_prices_summary))
+        reg("currency", secShoppingFocus, stringResource(R.string.settings_currency), s.currencySymbol)
+        reg("focus_length", secShoppingFocus, stringResource(R.string.settings_focus_length))
+        reg("focus_open", secShoppingFocus, stringResource(R.string.focus_title), stringResource(R.string.settings_focus_summary))
+        reg("widgets_intro", secWidgets, stringResource(R.string.settings_section_widgets))
+        WidgetPinning.entries.forEachIndexed { i, w ->
+            reg("widget_$i", secWidgets, stringResource(w.label), stringResource(w.description))
+        }
+        reg("backup", secBackup, stringResource(R.string.backup_title), stringResource(R.string.settings_backup_summary))
+        reg("availability", secData, stringResource(R.string.availability_title), stringResource(R.string.availability_settings_summary))
+        reg("planning", secData, stringResource(R.string.planning_title), stringResource(R.string.settings_planning_summary))
+        reg("templates", secData, stringResource(R.string.templates_title), stringResource(R.string.settings_templates_summary))
+        reg("insights", secData, stringResource(R.string.insights_title), stringResource(R.string.settings_insights_summary))
+        reg("trash", secData, stringResource(R.string.view_trash))
+        reg("archived", secData, stringResource(R.string.view_archived), stringResource(R.string.settings_archived_summary))
+        reg("update_auto", secUpdates, stringResource(R.string.settings_update_auto))
+        reg("update_check", secUpdates, stringResource(R.string.settings_update_check_now))
+        reg("update_installed", secUpdates, stringResource(R.string.settings_update_installed), BuildConfig.VERSION_NAME)
+        reg("update_releases", secUpdates, stringResource(R.string.update_open_releases))
+        reg("about", secAbout, stringResource(R.string.about_name), stringResource(R.string.about_title))
+        reg("perm_notifications", secPermissions, stringResource(R.string.perm101_notifications_title), stringResource(R.string.perm101_notifications_desc))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            reg("perm_exact", secPermissions, stringResource(R.string.perm101_exact_title), stringResource(R.string.perm101_exact_desc))
+        }
+        reg("perm_calendar", secPermissions, stringResource(R.string.perm101_calendar_title), stringResource(R.string.perm101_calendar_desc))
+        reg("perm_mic", secPermissions, stringResource(R.string.perm101_mic_title), stringResource(R.string.perm101_mic_desc))
+        reg("perm_install", secPermissions, stringResource(R.string.perm101_install_title), stringResource(R.string.perm101_install_desc))
+
+        val tokens = normalize(query).split(Regex("\\s+")).filter { it.isNotBlank() }
+        val visibleKeys: Set<String> = if (tokens.isEmpty()) {
+            haystacks.keys
+        } else {
+            haystacks.filterValues { haystack -> tokens.all { it in haystack } }.keys
+        }
+        fun show(key: String): Boolean = key in visibleKeys
+        fun sectionShow(vararg keys: String): Boolean = keys.any { show(it) }
+
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
-            // ---- Appearance ------------------------------------------------------------------------------------------
+            // ---- Search ----------------------------------------------------------------------------------------------
             item {
-                SettingsGroup(stringResource(R.string.settings_section_appearance)) {
-                    Text(
-                        stringResource(R.string.settings_theme),
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
-                    )
-                    val modes = listOf(
-                        ThemeMode.SYSTEM to R.string.settings_theme_system,
-                        ThemeMode.LIGHT to R.string.settings_theme_light,
-                        ThemeMode.DARK to R.string.settings_theme_dark,
-                    )
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-                        modes.forEachIndexed { i, (mode, label) ->
-                            SegmentedButton(
-                                selected = s.themeMode == mode,
-                                onClick = { vm.setThemeMode(mode) },
-                                shape = SegmentedButtonDefaults.itemShape(i, modes.size),
-                            ) { Text(stringResource(label)) }
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text(stringResource(R.string.settings101_search_hint)) },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                    trailingIcon = if (query.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.settings101_search_clear))
+                            }
                         }
-                    }
-                    SettingsSwitch(
-                        title = stringResource(R.string.settings_amoled),
-                        summary = stringResource(
-                            if (s.themeMode == ThemeMode.LIGHT) R.string.settings_amoled_light_hint else R.string.settings_amoled_summary,
-                        ),
-                        icon = Icons.Outlined.DarkMode,
-                        checked = s.amoledBlack,
-                        enabled = s.themeMode != ThemeMode.LIGHT,
-                        onCheckedChange = vm::setAmoledBlack,
-                    )
-                    if (dynamicAvailable) {
-                        SettingsSwitch(
-                            title = stringResource(R.string.settings_dynamic_color),
-                            summary = stringResource(R.string.settings_dynamic_color_summary),
-                            icon = Icons.Outlined.Wallpaper,
-                            checked = s.dynamicColor,
-                            onCheckedChange = vm::setDynamicColor,
-                        )
                     } else {
-                        SettingsItem(
-                            title = stringResource(R.string.settings_dynamic_color),
-                            summary = stringResource(R.string.settings_dynamic_color_unavailable),
-                            icon = Icons.Outlined.Wallpaper,
-                            enabled = false,
+                        null
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(28.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                    ),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+            if (tokens.isNotEmpty() && visibleKeys.isEmpty()) {
+                item {
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 48.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Icon(
+                            Icons.Outlined.SearchOff,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(40.dp),
                         )
-                    }
-                    SettingsItem(
-                        title = stringResource(R.string.settings_accent),
-                        summary = stringResource(if (dynamicOn) R.string.settings_accent_dynamic_hint else R.string.settings_accent_summary),
-                        icon = Icons.Outlined.Palette,
-                        enabled = !dynamicOn,
-                    )
-                    AccentPicker(selected = s.accent, enabled = !dynamicOn, onSelect = vm::setAccent)
-                    SettingsDivider()
-                    SettingsItem(
-                        title = stringResource(R.string.settings_name),
-                        summary = s.userName.ifEmpty { stringResource(R.string.settings_name_empty) },
-                        icon = Icons.Outlined.Badge,
-                        onClick = { dialog = SettingsDialog.NAME },
-                    )
-                    Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp))
-                    Text(stringResource(R.string.settings_language_summary), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-                    val languages = listOf("" to R.string.language_system, "es" to R.string.language_spanish, "en" to R.string.language_english)
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        languages.forEachIndexed { i, (code, label) ->
-                            SegmentedButton(
-                                selected = s.preferredLanguage == code,
-                                onClick = { vm.setPreferredLanguage(code); applyAppLanguage(context, code); activity?.recreate() },
-                                shape = SegmentedButtonDefaults.itemShape(i, languages.size),
-                            ) { Text(stringResource(label)) }
+                        Text(
+                            stringResource(R.string.settings101_search_no_results_title, query.trim()),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(top = 16.dp),
+                        )
+                        Text(
+                            stringResource(R.string.settings101_search_no_results_summary),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                        FilledTonalButton(onClick = { query = "" }, modifier = Modifier.padding(top = 20.dp)) {
+                            Text(stringResource(R.string.settings101_search_clear))
                         }
                     }
                 }
             }
 
-            // ---- Reminders & notifications ---------------------------------------------------------------------------
-            item {
-                SettingsGroup(stringResource(R.string.settings_section_reminders)) {
-                    PermissionRow(
-                        icon = Icons.Outlined.NotificationsActive,
-                        title = stringResource(R.string.settings_notifications),
-                        ok = access.notificationsAllowed,
-                        okText = stringResource(R.string.settings_status_allowed),
-                        notOkText = stringResource(R.string.settings_status_off),
-                        explanation = stringResource(
-                            if (access.notificationsAllowed) R.string.settings_notifications_on_summary
-                            else R.string.settings_notifications_off_summary,
-                        ),
-                        action = if (access.notificationsAllowed) null else {
-                            val canAsk = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !access.notificationsBlocked &&
-                                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                            if (canAsk) {
-                                stringResource(R.string.settings_allow) to {
-                                    context.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).edit { putBoolean(KEY_ASKED_NOTIFICATIONS, true) }
-                                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            // ---- Profile & goals -------------------------------------------------------------------------------------
+            if (sectionShow("name", "goals", "reopen")) item {
+                SettingsGroup(stringResource(R.string.settings101_section_profile), icon = Icons.Outlined.Person) {
+                    if (show("name")) {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 64.dp)
+                                .clickable { dialog = SettingsDialog.NAME }
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                Modifier.size(52.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                val initial = s.userName.trim().firstOrNull()?.uppercase()
+                                if (initial != null) {
+                                    Text(
+                                        initial,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                } else {
+                                    Icon(
+                                        Icons.Outlined.Person,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.size(26.dp),
+                                    )
                                 }
-                            } else {
-                                stringResource(R.string.settings_open_settings) to { context.openNotificationSettings() }
                             }
-                        },
-                    )
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        SettingsDivider()
+                            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                                Text(
+                                    s.userName.ifEmpty { stringResource(R.string.settings_name) },
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Text(
+                                    if (s.userName.isEmpty()) {
+                                        stringResource(R.string.settings_name_empty) + " · " + stringResource(R.string.settings_name_hint)
+                                    } else {
+                                        stringResource(R.string.settings_name_hint)
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 2.dp),
+                                )
+                            }
+                            Icon(
+                                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    if (show("goals")) {
+                        val goalLines = s.personalGoals.lines().map { it.trim() }.filter { it.isNotEmpty() }
+                        SettingsItem(
+                            title = stringResource(R.string.onboarding_goals_label),
+                            summary = when {
+                                goalLines.isEmpty() -> stringResource(R.string.settings101_goals_empty)
+                                goalLines.size == 1 -> goalLines.first()
+                                else -> goalLines.first() + " …"
+                            },
+                            icon = Icons.Outlined.Flag,
+                            onClick = { dialog = SettingsDialog.GOALS },
+                            trailing = { Chevron() },
+                        )
+                    }
+                    if (show("reopen")) {
+                        SettingsItem(
+                            title = stringResource(R.string.onboarding_edit),
+                            summary = stringResource(R.string.onboarding_edit_summary),
+                            icon = Icons.Outlined.Replay,
+                            onClick = vm::restartOnboarding,
+                        )
+                    }
+                }
+            }
+
+            // ---- Appearance ------------------------------------------------------------------------------------------
+            if (sectionShow("theme", "amoled", "dynamic", "accent", "language", "animations")) item {
+                SettingsGroup(stringResource(R.string.settings_section_appearance), icon = Icons.Outlined.Palette) {
+                    if (show("theme")) {
+                        LabeledSegments(
+                            label = stringResource(R.string.settings_theme),
+                            icon = Icons.Outlined.Contrast,
+                            options = listOf(
+                                ThemeMode.SYSTEM to stringResource(R.string.settings_theme_system),
+                                ThemeMode.LIGHT to stringResource(R.string.settings_theme_light),
+                                ThemeMode.DARK to stringResource(R.string.settings_theme_dark),
+                            ),
+                            selected = s.themeMode,
+                            onSelect = vm::setThemeMode,
+                        )
+                    }
+                    if (show("amoled")) {
+                        SettingsSwitch(
+                            title = stringResource(R.string.settings_amoled),
+                            summary = stringResource(
+                                if (s.themeMode == ThemeMode.LIGHT) R.string.settings_amoled_light_hint else R.string.settings_amoled_summary,
+                            ),
+                            icon = Icons.Outlined.DarkMode,
+                            checked = s.amoledBlack,
+                            enabled = s.themeMode != ThemeMode.LIGHT,
+                            onCheckedChange = vm::setAmoledBlack,
+                        )
+                    }
+                    if (show("dynamic")) {
+                        if (dynamicAvailable) {
+                            SettingsSwitch(
+                                title = stringResource(R.string.settings_dynamic_color),
+                                summary = stringResource(R.string.settings_dynamic_color_summary),
+                                icon = Icons.Outlined.Wallpaper,
+                                checked = s.dynamicColor,
+                                onCheckedChange = vm::setDynamicColor,
+                            )
+                        } else {
+                            SettingsItem(
+                                title = stringResource(R.string.settings_dynamic_color),
+                                summary = stringResource(R.string.settings_dynamic_color_unavailable),
+                                icon = Icons.Outlined.Wallpaper,
+                                enabled = false,
+                            )
+                        }
+                    }
+                    if (show("accent")) {
+                        SettingsItem(
+                            title = stringResource(R.string.settings_accent),
+                            summary = stringResource(if (dynamicOn) R.string.settings_accent_dynamic_hint else R.string.settings_accent_summary),
+                            icon = Icons.Outlined.Palette,
+                            enabled = !dynamicOn,
+                        )
+                        AccentPicker(selected = s.accent, enabled = !dynamicOn, onSelect = vm::setAccent)
+                    }
+                    if (show("animations")) {
+                        SettingsSwitch(
+                            title = stringResource(R.string.settings_animations),
+                            summary = stringResource(R.string.settings_animations_summary),
+                            icon = Icons.Outlined.AutoAwesome,
+                            checked = s.animationsEnabled,
+                            onCheckedChange = vm::setAnimationsEnabled,
+                        )
+                    }
+                    if (show("language")) {
+                        LabeledSegments(
+                            label = stringResource(R.string.settings_language),
+                            supporting = stringResource(R.string.settings_language_summary),
+                            icon = Icons.Outlined.Language,
+                            options = listOf(
+                                "" to stringResource(R.string.language_system),
+                                "es" to stringResource(R.string.language_spanish),
+                                "en" to stringResource(R.string.language_english),
+                            ),
+                            selected = s.preferredLanguage,
+                            onSelect = { code ->
+                                vm.setPreferredLanguage(code)
+                                applyAppLanguage(context, code)
+                                activity?.recreate()
+                            },
+                        )
+                    }
+                }
+            }
+
+            // ---- AI & Gemini -----------------------------------------------------------------------------------------
+            if (sectionShow("ai_key", "ai_free_key", "ai_manage")) item {
+                SettingsGroup(stringResource(R.string.settings101_section_ai), icon = Icons.Outlined.AutoAwesome) {
+                    if (show("ai_key")) {
+                        val model = s.geminiModel.removePrefix("models/").trim()
+                        SettingsItem(
+                            title = stringResource(
+                                if (connections.hasGeminiKey) R.string.settings101_ai_key_on else R.string.settings101_ai_key_off,
+                            ),
+                            summary = if (connections.hasGeminiKey) {
+                                stringResource(R.string.settings101_ai_key_on_summary) +
+                                    (if (model.isNotEmpty()) "\n" + stringResource(R.string.settings101_ai_model, model) else "")
+                            } else {
+                                stringResource(R.string.settings101_ai_key_off_summary)
+                            },
+                            icon = Icons.Outlined.Key,
+                            trailing = {
+                                Icon(
+                                    if (connections.hasGeminiKey) Icons.Outlined.CheckCircle else Icons.Outlined.WarningAmber,
+                                    contentDescription = null,
+                                    tint = if (connections.hasGeminiKey) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                )
+                            },
+                        )
+                    }
+                    if (show("ai_free_key")) {
+                        SettingsItem(
+                            title = stringResource(R.string.gemini_key_get_free),
+                            summary = stringResource(R.string.settings101_ai_free_key_summary),
+                            icon = Icons.AutoMirrored.Outlined.OpenInNew,
+                            onClick = {
+                                if (!context.openWebPage(GEMINI_KEY_URL)) {
+                                    scope.showMessage(snackbar, resources.getString(R.string.gemini_key_open_failed))
+                                }
+                            },
+                        )
+                    }
+                    if (show("ai_manage")) {
+                        NavRow(
+                            Icons.Outlined.AutoAwesome,
+                            stringResource(R.string.ai_settings),
+                            stringResource(R.string.settings101_ai_manage_summary),
+                        ) { nav.openAiSettings() }
+                    }
+                }
+            }
+
+            // ---- Google Calendar -------------------------------------------------------------------------------------
+            if (show("calendar")) item {
+                SettingsGroup(stringResource(R.string.google_calendar_title), icon = Icons.Outlined.Event) {
+                    val status = when {
+                        !connections.googleEnabled -> stringResource(R.string.settings101_calendar_off)
+                        !connections.googleHasPermission -> stringResource(R.string.settings101_calendar_no_permission)
+                        else -> stringResource(R.string.settings101_calendar_on)
+                    }
+                    val detail = when {
+                        !connections.googleEnabled -> stringResource(R.string.settings101_calendar_off_summary)
+                        !connections.googleHasPermission -> stringResource(R.string.settings101_calendar_no_permission_summary)
+                        else -> stringResource(R.string.settings101_calendar_on_summary) +
+                            (if (connections.googleLastSyncAt > 0L) {
+                                "\n" + stringResource(R.string.settings101_calendar_last_sync, relativeTime(connections.googleLastSyncAt))
+                            } else {
+                                ""
+                            })
+                    }
+                    NavRow(
+                        Icons.Outlined.Event,
+                        stringResource(R.string.google_calendar_title),
+                        status + " · " + detail,
+                    ) { nav.openAvailability() }
+                }
+            }
+
+            // ---- Reminders & notifications ---------------------------------------------------------------------------
+            if (sectionShow("notifications", "exact_alarms", "battery", "default_reminder", "auto_reminder", "agenda", "agenda_time")) item {
+                SettingsGroup(stringResource(R.string.settings_section_reminders), icon = Icons.Outlined.NotificationsActive) {
+                    if (show("notifications")) {
+                        PermissionRow(
+                            icon = Icons.Outlined.NotificationsActive,
+                            title = stringResource(R.string.settings_notifications),
+                            ok = access.notificationsAllowed,
+                            okText = stringResource(R.string.settings_status_allowed),
+                            notOkText = stringResource(R.string.settings_status_off),
+                            explanation = stringResource(
+                                if (access.notificationsAllowed) R.string.settings_notifications_on_summary
+                                else R.string.settings_notifications_off_summary,
+                            ),
+                            action = if (access.notificationsAllowed) null else {
+                                val canAsk = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !access.notificationsBlocked &&
+                                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                                if (canAsk) {
+                                    stringResource(R.string.settings_allow) to {
+                                        context.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).edit { putBoolean(KEY_ASKED_NOTIFICATIONS, true) }
+                                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    }
+                                } else {
+                                    stringResource(R.string.settings_open_settings) to { context.openNotificationSettings() }
+                                }
+                            },
+                        )
+                    }
+                    if (show("exact_alarms") && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         PermissionRow(
                             icon = Icons.Outlined.AccessAlarm,
                             title = stringResource(R.string.settings_exact_alarms),
@@ -364,218 +768,432 @@ fun SettingsScreen(nav: AppNavigator) {
                             },
                         )
                     }
-                    SettingsDivider()
-                    PermissionRow(
-                        icon = Icons.Outlined.BatterySaver,
-                        title = stringResource(R.string.settings_battery),
-                        ok = access.batteryUnrestricted,
-                        okText = stringResource(R.string.settings_status_unrestricted),
-                        notOkText = stringResource(R.string.settings_status_optimised),
-                        explanation = stringResource(R.string.settings_battery_summary),
-                        neutralWhenNotOk = true,
-                        action = stringResource(R.string.settings_battery_open) to {
-                            if (!context.startSafely(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))) context.openAppDetails()
-                        },
-                    )
-                    SettingsDivider()
-                    SettingsItem(
-                        title = stringResource(R.string.settings_default_reminder),
-                        summary = stringResource(
-                            R.string.settings_default_reminder_summary,
-                            Formatters.minutesOfDay(context, s.defaultReminderMinutes),
-                        ),
-                        icon = Icons.Outlined.Schedule,
-                        onClick = { dialog = SettingsDialog.REMINDER_TIME },
-                    )
-                    SettingsSwitch(
-                        title = stringResource(R.string.settings_auto_reminder),
-                        summary = stringResource(R.string.settings_auto_reminder_summary),
-                        icon = Icons.Outlined.AlarmAdd,
-                        checked = s.autoReminder,
-                        onCheckedChange = vm::setAutoReminder,
-                    )
-                    SettingsDivider()
-                    SettingsSwitch(
-                        title = stringResource(R.string.settings_agenda),
-                        summary = stringResource(R.string.settings_agenda_summary),
-                        icon = Icons.Outlined.ViewAgenda,
-                        checked = s.dailyAgendaEnabled,
-                        onCheckedChange = vm::setDailyAgendaEnabled,
-                    )
-                    SettingsItem(
-                        title = stringResource(R.string.settings_agenda_time),
-                        summary = Formatters.minutesOfDay(context, s.dailyAgendaMinutes),
-                        icon = Icons.Outlined.Today,
-                        enabled = s.dailyAgendaEnabled,
-                        onClick = { dialog = SettingsDialog.AGENDA_TIME },
-                    )
-                }
-            }
-
-            // ---- Tasks -----------------------------------------------------------------------------------------------
-            item {
-                SettingsGroup(stringResource(R.string.settings_section_tasks)) {
-                    LabeledSegments(
-                        label = stringResource(R.string.settings_week_start),
-                        options = listOf(true to stringResource(R.string.settings_monday), false to stringResource(R.string.settings_sunday)),
-                        selected = s.weekStartsMonday,
-                        onSelect = vm::setWeekStartsMonday,
-                    )
-                    SettingsItem(
-                        title = stringResource(R.string.settings_day_start),
-                        summary = if (s.dayStartMinutes == 0) stringResource(R.string.settings_day_start_midnight)
-                        else stringResource(R.string.settings_day_start_summary, Formatters.minutesOfDay(context, s.dayStartMinutes)),
-                        icon = Icons.Outlined.Bedtime,
-                        onClick = { dialog = SettingsDialog.DAY_START },
-                    )
-                    SettingsSwitch(
-                        title = stringResource(R.string.settings_show_completed_today),
-                        summary = stringResource(R.string.settings_show_completed_today_summary),
-                        icon = Icons.Outlined.CheckCircle,
-                        checked = s.showCompletedToday,
-                        onCheckedChange = vm::setShowCompletedToday,
-                    )
-                    SettingsDivider()
-                    LabeledSegments(
-                        label = stringResource(R.string.settings_trash_retention),
-                        supporting = stringResource(R.string.settings_trash_retention_summary),
-                        options = listOf(7, 30, 90).map { it to resources.getQuantityString(R.plurals.settings_days, it, it) },
-                        selected = s.trashRetentionDays,
-                        onSelect = vm::setTrashRetentionDays,
-                    )
-                }
-            }
-
-            // ---- Shopping --------------------------------------------------------------------------------------------
-            item {
-                SettingsGroup(stringResource(R.string.settings_section_shopping)) {
-                    SettingsSwitch(
-                        title = stringResource(R.string.settings_prices),
-                        summary = stringResource(R.string.settings_prices_summary),
-                        icon = Icons.Outlined.Payments,
-                        checked = s.showShoppingPrices,
-                        onCheckedChange = vm::setShowShoppingPrices,
-                    )
-                    SettingsItem(
-                        title = stringResource(R.string.settings_currency),
-                        summary = s.currencySymbol.ifEmpty { stringResource(R.string.settings_currency_none) },
-                        icon = Icons.Outlined.CurrencyExchange,
-                        enabled = s.showShoppingPrices,
-                        onClick = { dialog = SettingsDialog.CURRENCY },
-                    )
-                }
-            }
-
-            // ---- Focus -----------------------------------------------------------------------------------------------
-            item {
-                SettingsGroup(stringResource(R.string.settings_section_focus)) {
-                    SettingsItem(
-                        title = stringResource(R.string.settings_focus_length),
-                        summary = resources.getQuantityString(R.plurals.settings_minutes, s.focusMinutes, s.focusMinutes),
-                        icon = Icons.Outlined.Timer,
-                        onClick = { dialog = SettingsDialog.FOCUS },
-                    )
-                }
-            }
-
-            // ---- Home-screen widgets ---------------------------------------------------------------------------------
-            item {
-                SettingsGroup(stringResource(R.string.settings_section_widgets)) {
-                    val pinSupported = remember { WidgetPinning.isSupported(context) }
-                    Text(
-                        stringResource(if (pinSupported) R.string.settings_widgets_explain else R.string.settings_widgets_unsupported),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                    )
-                    WidgetPinning.entries.forEach { w ->
+                    if (show("battery")) {
+                        PermissionRow(
+                            icon = Icons.Outlined.BatterySaver,
+                            title = stringResource(R.string.settings_battery),
+                            ok = access.batteryUnrestricted,
+                            okText = stringResource(R.string.settings_status_unrestricted),
+                            notOkText = stringResource(R.string.settings_status_optimised),
+                            explanation = stringResource(R.string.settings_battery_summary),
+                            neutralWhenNotOk = true,
+                            action = stringResource(R.string.settings_battery_open) to {
+                                if (!context.startSafely(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))) context.openAppDetails()
+                            },
+                        )
+                    }
+                    if (show("default_reminder")) {
                         SettingsItem(
-                            title = stringResource(w.label),
-                            summary = stringResource(w.description),
-                            icon = Icons.Outlined.Widgets,
-                            enabled = pinSupported,
-                            onClick = { WidgetPinning.requestPin(context, w.receiver) },
-                            trailing = if (pinSupported) ({ Icon(Icons.Outlined.AddToHomeScreen, stringResource(R.string.settings_widgets_add)) }) else null,
+                            title = stringResource(R.string.settings_default_reminder),
+                            summary = stringResource(
+                                R.string.settings_default_reminder_summary,
+                                Formatters.minutesOfDay(context, s.defaultReminderMinutes),
+                            ),
+                            icon = Icons.Outlined.Alarm,
+                            onClick = { dialog = SettingsDialog.REMINDER_TIME },
+                            trailing = { Chevron() },
+                        )
+                    }
+                    if (show("auto_reminder")) {
+                        SettingsSwitch(
+                            title = stringResource(R.string.settings_auto_reminder),
+                            summary = stringResource(R.string.settings_auto_reminder_summary),
+                            icon = Icons.Outlined.AlarmAdd,
+                            checked = s.autoReminder,
+                            onCheckedChange = vm::setAutoReminder,
+                        )
+                    }
+                    if (show("agenda")) {
+                        SettingsSwitch(
+                            title = stringResource(R.string.settings_agenda),
+                            summary = stringResource(R.string.settings_agenda_summary),
+                            icon = Icons.Outlined.ViewAgenda,
+                            checked = s.dailyAgendaEnabled,
+                            onCheckedChange = vm::setDailyAgendaEnabled,
+                        )
+                    }
+                    if (show("agenda_time")) {
+                        SettingsItem(
+                            title = stringResource(R.string.settings_agenda_time),
+                            summary = Formatters.minutesOfDay(context, s.dailyAgendaMinutes),
+                            icon = Icons.Outlined.Today,
+                            enabled = s.dailyAgendaEnabled,
+                            onClick = { dialog = SettingsDialog.AGENDA_TIME },
+                            trailing = { Chevron() },
                         )
                     }
                 }
             }
 
-            // ---- Data ------------------------------------------------------------------------------------------------
-            item {
-                SettingsGroup(stringResource(R.string.settings_section_data)) {
-                    NavRow(Icons.Outlined.Schedule, stringResource(R.string.availability_title), stringResource(R.string.availability_settings_summary)) { nav.openAvailability() }
-                    NavRow(Icons.Outlined.Today, stringResource(R.string.planning_title), stringResource(R.string.settings_planning_summary)) { nav.openPlanning() }
-                    NavRow(Icons.Outlined.SettingsBackupRestore, stringResource(R.string.backup_title), stringResource(R.string.settings_backup_summary)) { nav.openBackup() }
-                    NavRow(Icons.Outlined.Dashboard, stringResource(R.string.templates_title), stringResource(R.string.settings_templates_summary)) { nav.openTemplates() }
-                    NavRow(Icons.Outlined.DeleteOutline, stringResource(R.string.view_trash), pluralStringResource(R.plurals.settings_trash_summary, s.trashRetentionDays, s.trashRetentionDays)) {
-                        nav.openTaskList(SmartViewKey.TRASH)
+
+            // ---- Permissions -----------------------------------------------------------------------------------------
+            // Every permission Horivya declares that the user can grant or revoke, with its real current state.
+            // (Notifications and exact alarms also appear under Reminders, where they belong contextually.)
+            if (sectionShow("perm_notifications", "perm_exact", "perm_calendar", "perm_mic", "perm_install")) item {
+                SettingsGroup(stringResource(R.string.perm101_section), icon = Icons.Outlined.Shield) {
+                    Text(
+                        stringResource(R.string.perm101_section_summary),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    )
+                    if (show("perm_notifications")) {
+                        PermissionRow(
+                            icon = Icons.Outlined.NotificationsActive,
+                            title = stringResource(R.string.perm101_notifications_title),
+                            ok = access.notificationsAllowed,
+                            okText = stringResource(R.string.perm101_granted),
+                            notOkText = stringResource(R.string.perm101_pending),
+                            explanation = stringResource(R.string.perm101_notifications_desc),
+                            neutralWhenNotOk = true,
+                            action = if (access.notificationsAllowed) null else {
+                                val canAsk = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !access.notificationsBlocked &&
+                                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                                if (canAsk) {
+                                    stringResource(R.string.perm101_grant) to {
+                                        context.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).edit { putBoolean(KEY_ASKED_NOTIFICATIONS, true) }
+                                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    }
+                                } else {
+                                    stringResource(R.string.perm101_open_settings) to { context.openNotificationSettings() }
+                                }
+                            },
+                        )
                     }
-                    NavRow(Icons.Outlined.Archive, stringResource(R.string.view_archived), stringResource(R.string.settings_archived_summary)) {
-                        nav.openTaskList(SmartViewKey.ARCHIVED)
+                    if (show("perm_exact") && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        PermissionRow(
+                            icon = Icons.Outlined.AccessAlarm,
+                            title = stringResource(R.string.perm101_exact_title),
+                            ok = access.exactAlarms,
+                            okText = stringResource(R.string.perm101_granted),
+                            notOkText = stringResource(R.string.perm101_pending),
+                            explanation = stringResource(R.string.perm101_exact_desc),
+                            neutralWhenNotOk = true,
+                            action = if (access.exactAlarms) null else stringResource(R.string.perm101_grant) to {
+                                val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri())
+                                if (!context.startSafely(intent)) context.openAppDetails()
+                            },
+                        )
+                    }
+                    if (show("perm_calendar")) {
+                        val calendarOk = access.calendarRead && access.calendarWrite
+                        PermissionRow(
+                            icon = Icons.Outlined.Event,
+                            title = stringResource(R.string.perm101_calendar_title),
+                            ok = calendarOk,
+                            okText = stringResource(R.string.perm101_granted),
+                            notOkText = stringResource(
+                                if (access.calendarRead != access.calendarWrite) R.string.perm101_partial else R.string.perm101_pending,
+                            ),
+                            explanation = stringResource(R.string.perm101_calendar_desc),
+                            neutralWhenNotOk = true,
+                            action = if (calendarOk) null else if ("calendar" in permDenied) {
+                                stringResource(R.string.perm101_open_settings) to { context.openAppDetails() }
+                            } else {
+                                stringResource(R.string.perm101_grant) to {
+                                    val missing = buildList {
+                                        if (!access.calendarRead) add(Manifest.permission.READ_CALENDAR)
+                                        if (!access.calendarWrite) add(Manifest.permission.WRITE_CALENDAR)
+                                    }
+                                    calendarLauncher.launch(missing.toTypedArray())
+                                }
+                            },
+                        )
+                    }
+                    if (show("perm_mic")) {
+                        PermissionRow(
+                            icon = Icons.Outlined.Mic,
+                            title = stringResource(R.string.perm101_mic_title),
+                            ok = access.microphone,
+                            okText = stringResource(R.string.perm101_granted),
+                            notOkText = stringResource(R.string.perm101_pending),
+                            explanation = stringResource(R.string.perm101_mic_desc),
+                            neutralWhenNotOk = true,
+                            action = if (access.microphone) null else if ("mic" in permDenied) {
+                                stringResource(R.string.perm101_open_settings) to { context.openAppDetails() }
+                            } else {
+                                stringResource(R.string.perm101_grant) to {
+                                    microphoneLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                }
+                            },
+                        )
+                    }
+                    if (show("perm_install")) {
+                        PermissionRow(
+                            icon = Icons.Outlined.SystemUpdate,
+                            title = stringResource(R.string.perm101_install_title),
+                            ok = access.installUpdates,
+                            okText = stringResource(R.string.perm101_granted),
+                            notOkText = stringResource(R.string.perm101_pending),
+                            explanation = stringResource(R.string.perm101_install_desc),
+                            neutralWhenNotOk = true,
+                            action = if (access.installUpdates) null else stringResource(R.string.perm101_grant) to {
+                                if (!context.startSafely(UpdateInstaller.unknownAppSourcesIntent(context))) context.openAppDetails()
+                            },
+                        )
+                    }
+                }
+            }
+
+            // ---- Tasks -----------------------------------------------------------------------------------------------
+            if (sectionShow("week_start", "day_start", "show_completed", "trash_retention")) item {
+                SettingsGroup(stringResource(R.string.settings_section_tasks), icon = Icons.Outlined.TaskAlt) {
+                    if (show("week_start")) {
+                        LabeledSegments(
+                            label = stringResource(R.string.settings_week_start),
+                            icon = Icons.Outlined.CalendarViewWeek,
+                            options = listOf(true to stringResource(R.string.settings_monday), false to stringResource(R.string.settings_sunday)),
+                            selected = s.weekStartsMonday,
+                            onSelect = vm::setWeekStartsMonday,
+                        )
+                    }
+                    if (show("day_start")) {
+                        SettingsItem(
+                            title = stringResource(R.string.settings_day_start),
+                            summary = if (s.dayStartMinutes == 0) stringResource(R.string.settings_day_start_midnight)
+                            else stringResource(R.string.settings_day_start_summary, Formatters.minutesOfDay(context, s.dayStartMinutes)),
+                            icon = Icons.Outlined.Bedtime,
+                            onClick = { dialog = SettingsDialog.DAY_START },
+                            trailing = { Chevron() },
+                        )
+                    }
+                    if (show("show_completed")) {
+                        SettingsSwitch(
+                            title = stringResource(R.string.settings_show_completed_today),
+                            summary = stringResource(R.string.settings_show_completed_today_summary),
+                            icon = Icons.Outlined.CheckCircle,
+                            checked = s.showCompletedToday,
+                            onCheckedChange = vm::setShowCompletedToday,
+                        )
+                    }
+                    if (show("trash_retention")) {
+                        LabeledSegments(
+                            label = stringResource(R.string.settings_trash_retention),
+                            supporting = stringResource(R.string.settings_trash_retention_summary),
+                            icon = Icons.Outlined.DeleteSweep,
+                            options = listOf(7, 30, 90).map { it to resources.getQuantityString(R.plurals.settings_days, it, it) },
+                            selected = s.trashRetentionDays,
+                            onSelect = vm::setTrashRetentionDays,
+                        )
+                    }
+                }
+            }
+
+            // ---- Shopping & focus ------------------------------------------------------------------------------------
+            if (sectionShow("prices", "currency", "focus_length", "focus_open")) item {
+                SettingsGroup(stringResource(R.string.settings101_section_shopping_focus), icon = Icons.Outlined.ShoppingBag) {
+                    if (show("prices")) {
+                        SettingsSwitch(
+                            title = stringResource(R.string.settings_prices),
+                            summary = stringResource(R.string.settings_prices_summary),
+                            icon = Icons.Outlined.Payments,
+                            checked = s.showShoppingPrices,
+                            onCheckedChange = vm::setShowShoppingPrices,
+                        )
+                    }
+                    if (show("currency")) {
+                        SettingsItem(
+                            title = stringResource(R.string.settings_currency),
+                            summary = s.currencySymbol.ifEmpty { stringResource(R.string.settings_currency_none) },
+                            icon = Icons.Outlined.CurrencyExchange,
+                            enabled = s.showShoppingPrices,
+                            onClick = { dialog = SettingsDialog.CURRENCY },
+                            trailing = { Chevron() },
+                        )
+                    }
+                    if (show("focus_length")) {
+                        SettingsItem(
+                            title = stringResource(R.string.settings_focus_length),
+                            summary = resources.getQuantityString(R.plurals.settings_minutes, s.focusMinutes, s.focusMinutes),
+                            icon = Icons.Outlined.Timer,
+                            onClick = { dialog = SettingsDialog.FOCUS },
+                            trailing = { Chevron() },
+                        )
+                    }
+                    if (show("focus_open")) {
+                        NavRow(
+                            Icons.Outlined.SelfImprovement,
+                            stringResource(R.string.focus_title),
+                            stringResource(R.string.settings_focus_summary),
+                        ) { nav.openFocus(0) }
+                    }
+                }
+            }
+
+            // ---- Home-screen widgets ---------------------------------------------------------------------------------
+            if (sectionShow("widgets_intro") || WidgetPinning.entries.indices.any { show("widget_$it") }) item {
+                SettingsGroup(stringResource(R.string.settings_section_widgets), icon = Icons.Outlined.Widgets) {
+                    val pinSupported = remember { WidgetPinning.isSupported(context) }
+                    if (show("widgets_intro")) {
+                        Text(
+                            stringResource(if (pinSupported) R.string.settings_widgets_explain else R.string.settings_widgets_unsupported),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        )
+                    }
+                    WidgetPinning.entries.forEachIndexed { i, w ->
+                        if (show("widget_$i")) {
+                            SettingsItem(
+                                title = stringResource(w.label),
+                                summary = stringResource(w.description),
+                                icon = Icons.Outlined.Widgets,
+                                enabled = pinSupported,
+                                onClick = { WidgetPinning.requestPin(context, w.receiver) },
+                                trailing = if (pinSupported) {
+                                    { Icon(Icons.Outlined.AddToHomeScreen, stringResource(R.string.settings_widgets_add)) }
+                                } else {
+                                    null
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
+            // ---- Backups ---------------------------------------------------------------------------------------------
+            if (show("backup")) item {
+                SettingsGroup(stringResource(R.string.backup_title), icon = Icons.Outlined.SettingsBackupRestore) {
+                    val autoLabel = stringResource(
+                        when (s.backupAutoFrequency) {
+                            "DAILY" -> R.string.backup_auto_daily
+                            "WEEKLY" -> R.string.backup_auto_weekly
+                            else -> R.string.backup_auto_off
+                        },
+                    )
+                    NavRow(
+                        Icons.Outlined.SettingsBackupRestore,
+                        stringResource(R.string.backup_title),
+                        if (s.lastBackupAt > 0L) {
+                            stringResource(R.string.settings101_backup_last_summary, relativeTime(s.lastBackupAt), autoLabel)
+                        } else {
+                            stringResource(R.string.settings101_backup_never_summary, autoLabel)
+                        },
+                    ) { nav.openBackup() }
+                }
+            }
+
+            // ---- Data ------------------------------------------------------------------------------------------------
+            if (sectionShow("availability", "planning", "templates", "insights", "trash", "archived")) item {
+                SettingsGroup(stringResource(R.string.settings_section_data), icon = Icons.Outlined.Storage) {
+                    if (show("availability")) {
+                        NavRow(
+                            Icons.Outlined.EventAvailable,
+                            stringResource(R.string.availability_title),
+                            stringResource(R.string.availability_settings_summary),
+                        ) { nav.openAvailability() }
+                    }
+                    if (show("planning")) {
+                        NavRow(
+                            Icons.Outlined.DateRange,
+                            stringResource(R.string.planning_title),
+                            stringResource(R.string.settings_planning_summary),
+                        ) { nav.openPlanning() }
+                    }
+                    if (show("templates")) {
+                        NavRow(
+                            Icons.Outlined.FormatListBulleted,
+                            stringResource(R.string.templates_title),
+                            stringResource(R.string.settings_templates_summary),
+                        ) { nav.openTemplates() }
+                    }
+                    if (show("insights")) {
+                        NavRow(
+                            Icons.Outlined.Insights,
+                            stringResource(R.string.insights_title),
+                            stringResource(R.string.settings_insights_summary),
+                        ) { nav.openInsights() }
+                    }
+                    if (show("trash")) {
+                        NavRow(
+                            Icons.Outlined.DeleteOutline,
+                            stringResource(R.string.view_trash),
+                            pluralStringResource(R.plurals.settings_trash_summary, s.trashRetentionDays, s.trashRetentionDays),
+                        ) { nav.openTaskList(SmartViewKey.TRASH) }
+                    }
+                    if (show("archived")) {
+                        NavRow(
+                            Icons.Outlined.Archive,
+                            stringResource(R.string.view_archived),
+                            stringResource(R.string.settings_archived_summary),
+                        ) { nav.openTaskList(SmartViewKey.ARCHIVED) }
                     }
                 }
             }
 
             // ---- Updates ---------------------------------------------------------------------------------------------
-            item {
-                SettingsGroup(stringResource(R.string.settings_section_updates)) {
-                    SettingsSwitch(
-                        title = stringResource(R.string.settings_update_auto),
-                        summary = stringResource(R.string.settings_update_auto_summary),
-                        icon = Icons.Outlined.Update,
-                        checked = s.updateCheck == true,
-                        onCheckedChange = { enabled ->
-                            if (enabled) checkForUpdate(enableFirst = true) else vm.setUpdateCheck(false)
-                        },
-                    )
-                    SettingsItem(
-                        title = stringResource(R.string.settings_update_check_now),
-                        summary = when {
-                            checkingForUpdate -> stringResource(R.string.settings_update_checking)
-                            s.updateCheck != true -> stringResource(R.string.settings_update_check_now_enable)
-                            s.lastUpdateCheckAt <= 0L -> stringResource(R.string.settings_update_never_checked)
-                            else -> stringResource(
-                                R.string.settings_update_last_checked,
-                                DateUtils.getRelativeTimeSpanString(
-                                    s.lastUpdateCheckAt,
-                                    System.currentTimeMillis(),
-                                    DateUtils.MINUTE_IN_MILLIS,
-                                ).toString(),
-                            )
-                        },
-                        icon = Icons.Outlined.Refresh,
-                        enabled = !checkingForUpdate,
-                        onClick = { checkForUpdate(enableFirst = s.updateCheck != true) },
-                    )
-                    SettingsItem(
-                        title = stringResource(R.string.settings_update_installed),
-                        summary = stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
-                        icon = Icons.Outlined.NewReleases,
-                    )
-                    SettingsItem(
-                        title = stringResource(R.string.update_open_releases),
-                        summary = stringResource(R.string.update_open_releases_description),
-                        icon = Icons.Outlined.NewReleases,
-                        onClick = {
-                            if (!context.openWebPage("https://github.com/${BuildConfig.UPDATE_REPO}/releases")) {
-                                scope.showMessage(snackbar, resources.getString(R.string.about_no_browser))
-                            }
-                        },
-                    )
+            if (sectionShow("update_auto", "update_check", "update_installed", "update_releases")) item {
+                SettingsGroup(stringResource(R.string.settings_section_updates), icon = Icons.Outlined.Update) {
+                    if (show("update_auto")) {
+                        SettingsSwitch(
+                            title = stringResource(R.string.settings_update_auto),
+                            summary = stringResource(R.string.settings_update_auto_summary),
+                            icon = Icons.Outlined.Update,
+                            checked = s.updateCheck == true,
+                            onCheckedChange = { enabled ->
+                                if (enabled) checkForUpdate(enableFirst = true) else vm.setUpdateCheck(false)
+                            },
+                        )
+                    }
+                    if (show("update_check")) {
+                        SettingsItem(
+                            title = stringResource(R.string.settings_update_check_now),
+                            summary = when {
+                                checkingForUpdate -> stringResource(R.string.settings_update_checking)
+                                s.updateCheck != true -> stringResource(R.string.settings_update_check_now_enable)
+                                s.lastUpdateCheckAt <= 0L -> stringResource(R.string.settings_update_never_checked)
+                                else -> stringResource(
+                                    R.string.settings_update_last_checked,
+                                    relativeTime(s.lastUpdateCheckAt),
+                                )
+                            },
+                            icon = Icons.Outlined.Refresh,
+                            enabled = !checkingForUpdate,
+                            onClick = { checkForUpdate(enableFirst = s.updateCheck != true) },
+                            trailing = { Chevron() },
+                        )
+                    }
+                    if (show("update_installed")) {
+                        SettingsItem(
+                            title = stringResource(R.string.settings_update_installed),
+                            summary = stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
+                            icon = Icons.Outlined.NewReleases,
+                        )
+                    }
+                    if (show("update_releases")) {
+                        SettingsItem(
+                            title = stringResource(R.string.update_open_releases),
+                            summary = stringResource(R.string.update_open_releases_description),
+                            icon = Icons.Outlined.Public,
+                            onClick = {
+                                if (!context.openWebPage("https://github.com/${BuildConfig.UPDATE_REPO}/releases")) {
+                                    scope.showMessage(snackbar, resources.getString(R.string.about_no_browser))
+                                }
+                            },
+                            trailing = {
+                                Icon(
+                                    Icons.AutoMirrored.Outlined.OpenInNew,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            },
+                        )
+                    }
                 }
             }
 
-            // ---- More ------------------------------------------------------------------------------------------------
-            item {
-                SettingsGroup(stringResource(R.string.settings_section_more)) {
-                    NavRow(Icons.Outlined.AutoAwesome, stringResource(R.string.ai_settings), stringResource(R.string.ai_settings_intro)) { nav.openAiSettings() }
-                    NavRow(Icons.Outlined.Dashboard, stringResource(R.string.onboarding_edit), stringResource(R.string.onboarding_edit_summary)) { vm.restartOnboarding() }
-                    NavRow(Icons.Outlined.Insights, stringResource(R.string.insights_title), stringResource(R.string.settings_insights_summary)) { nav.openInsights() }
-                    NavRow(Icons.Outlined.Timer, stringResource(R.string.focus_title), stringResource(R.string.settings_focus_summary)) { nav.openFocus(0) }
-                    NavRow(Icons.Outlined.Info, stringResource(R.string.about_title), stringResource(R.string.settings_about_summary)) { nav.openAbout() }
+            // ---- About -----------------------------------------------------------------------------------------------
+            if (show("about")) item {
+                SettingsGroup(stringResource(R.string.about_title), icon = Icons.Outlined.Info) {
+                    NavRow(
+                        Icons.Outlined.Info,
+                        stringResource(R.string.about_name),
+                        stringResource(R.string.settings101_about_summary, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
+                    ) { nav.openAbout() }
                 }
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(28.dp))
+            } else {
+                item { Spacer(Modifier.height(28.dp)) }
             }
         }
 
@@ -586,6 +1204,19 @@ fun SettingsScreen(nav: AppNavigator) {
                 label = stringResource(R.string.settings_name_label),
                 supporting = stringResource(R.string.settings_name_hint),
                 onConfirm = vm::setUserName,
+                onDismiss = { dialog = null },
+            )
+            SettingsDialog.GOALS -> TextFieldDialog(
+                title = stringResource(R.string.onboarding_goals_label),
+                initial = s.personalGoals,
+                label = stringResource(R.string.onboarding_goals_label),
+                supporting = stringResource(R.string.onboarding_goals_text),
+                maxLength = 500,
+                singleLine = false,
+                onConfirm = { goals ->
+                    vm.setPersonalGoals(goals)
+                    scope.showMessage(snackbar, goalsSavedMessage)
+                },
                 onDismiss = { dialog = null },
             )
             SettingsDialog.CURRENCY -> TextFieldDialog(
@@ -637,16 +1268,26 @@ fun SettingsScreen(nav: AppNavigator) {
 private val FOCUS_CHOICES = listOf(15, 20, 25, 30, 45, 50, 60, 90)
 
 @Composable
+private fun Chevron() {
+    Icon(
+        Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
 private fun NavRow(icon: ImageVector, title: String, summary: String, onClick: () -> Unit) {
     SettingsItem(
         title = title,
         summary = summary,
         icon = icon,
         onClick = onClick,
-        trailing = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+        trailing = { Chevron() },
     )
 }
 
+/** A labelled single-choice segmented control, aligned with the icon-tile rows around it. */
 @Composable
 private fun <T> LabeledSegments(
     label: String,
@@ -654,19 +1295,31 @@ private fun <T> LabeledSegments(
     selected: T,
     onSelect: (T) -> Unit,
     supporting: String? = null,
+    icon: ImageVector? = null,
 ) {
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyLarge)
-        if (supporting != null) {
-            Text(supporting, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) SettingsIconTile(icon)
+            Column(Modifier.padding(start = if (icon != null) 14.dp else 0.dp)) {
+                Text(label, style = MaterialTheme.typography.bodyLarge)
+                if (supporting != null) {
+                    Text(
+                        supporting,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+            }
         }
-        Spacer(Modifier.height(10.dp))
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        Spacer(Modifier.height(12.dp))
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(start = if (icon != null) 54.dp else 0.dp)) {
             options.forEachIndexed { i, (value, text) ->
                 SegmentedButton(
                     selected = value == selected,
                     onClick = { onSelect(value) },
                     shape = SegmentedButtonDefaults.itemShape(i, options.size),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) { Text(text) }
             }
         }
@@ -690,9 +1343,11 @@ private fun PermissionRow(
         neutralWhenNotOk -> MaterialTheme.colorScheme.onSurfaceVariant
         else -> MaterialTheme.colorScheme.error
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
-        Column(Modifier.padding(start = 16.dp).weight(1f)) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        SettingsIconTile(icon)
+        Column(Modifier.padding(start = 14.dp).weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
                 Icon(
@@ -731,7 +1386,7 @@ private fun AccentPicker(selected: Accent, enabled: Boolean, onSelect: (Accent) 
         Accent.CLAY to R.string.settings_accent_clay,
     )
     Row(
-        Modifier.fillMaxWidth().padding(start = 56.dp, end = 16.dp, bottom = 12.dp).selectableGroup(),
+        Modifier.fillMaxWidth().padding(start = 70.dp, end = 16.dp, bottom = 12.dp).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Accent.entries.forEach { accent ->
@@ -740,7 +1395,7 @@ private fun AccentPicker(selected: Accent, enabled: Boolean, onSelect: (Accent) 
             val ring = if (isSelected) MaterialTheme.colorScheme.onSurface else Color.Transparent
             Box(
                 Modifier
-                    .size(44.dp)
+                    .size(48.dp)
                     .border(2.dp, if (enabled) ring else Color.Transparent, CircleShape)
                     .padding(4.dp)
                     .background(accent.seed().copy(alpha = if (enabled) 1f else 0.35f), CircleShape)
