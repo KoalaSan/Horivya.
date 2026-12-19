@@ -155,6 +155,8 @@
     <string name="channel_agenda_desc">One quiet summary of the day each morning (off by default)</string>
     <string name="channel_focus">Focus timer</string>
     <string name="channel_focus_desc">Tells you when a focus session ends</string>
+    <string name="channel_updates">App updates</string>
+    <string name="channel_updates_desc">Tells you when a new version of Horivya is available</string>
     <plurals name="agenda_title">
         <item quantity="one">%d task for today</item>
         <item quantity="other">%d tasks for today</item>
