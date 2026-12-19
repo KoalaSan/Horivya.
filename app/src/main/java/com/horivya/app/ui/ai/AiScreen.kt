@@ -4,7 +4,10 @@ import android.speech.tts.TextToSpeech
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -54,6 +58,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -68,7 +76,11 @@ import com.horivya.app.ai.GeminiResult
 import com.horivya.app.ai.localized
 import com.horivya.app.ai.GeminiSecureStore
 import com.horivya.app.data.db.AiMessageEntity
+import com.horivya.app.ui.common.AnimatedExpand
+import com.horivya.app.ui.common.pressScale
+import com.horivya.app.ui.common.rememberPulseScale
 import com.horivya.app.ui.common.savedAppLanguage
+import com.horivya.app.ui.common.staggeredEntrance
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -312,7 +324,13 @@ fun AiScreen(
     Scaffold(topBar = {
         TopAppBar(
             title = { Text(stringResource(R.string.nav_ai)) },
-            navigationIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.padding(start = 16.dp)) },
+            navigationIcon = {
+                AiOrb(
+                    thinking = streaming,
+                    listening = voiceInputOpen,
+                    modifier = Modifier.padding(start = 16.dp),
+                )
+            },
             actions = {
                 IconButton(onClick = openSettings) { Icon(Icons.Outlined.Settings, stringResource(R.string.ai_settings)) }
                 if (!streaming) {
@@ -328,15 +346,23 @@ fun AiScreen(
             TextButton(enabled = !streaming, onClick = { showOptions = !showOptions }) {
                 Text(preferences?.geminiModel?.removePrefix("models/")?.takeIf { it.isNotBlank() } ?: stringResource(R.string.ai_model_options))
             }
-            if (showOptions) {
-                Row {
+            AnimatedExpand(showOptions) {
+              Column {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     com.horivya.app.ai.AiMode.entries.forEach { option ->
                         val label = when (option) {
                             com.horivya.app.ai.AiMode.QUICK -> R.string.ai_quick
                             com.horivya.app.ai.AiMode.BALANCED -> R.string.ai_balanced
                             com.horivya.app.ai.AiMode.SAVER -> R.string.ai_saver
                         }
-                        androidx.compose.material3.FilterChip(mode == option, { scope.launch { app.container.settings.setAiMode(option) } }, { Text(stringResource(label)) })
+                        val chipInteraction = remember { MutableInteractionSource() }
+                        androidx.compose.material3.FilterChip(
+                            selected = mode == option,
+                            onClick = { scope.launch { app.container.settings.setAiMode(option) } },
+                            label = { Text(stringResource(label)) },
+                            interactionSource = chipInteraction,
+                            modifier = Modifier.pressScale(chipInteraction),
+                        )
                     }
                 }
                 Text(stringResource(R.string.ai_usage_report, preferences?.aiCompletedCalls ?: 0L, preferences?.aiReportedTokens ?: 0L))
@@ -357,11 +383,12 @@ fun AiScreen(
                     } finally { streaming = false }
                 }
             }) { Text(stringResource(R.string.ai_try_lite)) }
+              }
             }
             if (diagnostic.isNotBlank()) Text(diagnostic)
             if (messages.isEmpty() && !streaming) {
                 Card(
-                    Modifier.fillMaxWidth().padding(top = 16.dp),
+                    Modifier.fillMaxWidth().staggeredEntrance(0).padding(top = 16.dp),
                     shape = MaterialTheme.shapes.extraLarge,
                     colors = androidx.compose.material3.CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -393,10 +420,13 @@ fun AiScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            examples.forEach { (label, prompt) ->
+                            examples.forEachIndexed { index, (label, prompt) ->
+                                val chipInteraction = remember { MutableInteractionSource() }
                                 AssistChip(
                                     onClick = { draft = context.getString(prompt) },
                                     label = { Text(stringResource(label)) },
+                                    interactionSource = chipInteraction,
+                                    modifier = Modifier.staggeredEntrance(index + 1).pressScale(chipInteraction),
                                 )
                             }
                         }
@@ -405,7 +435,7 @@ fun AiScreen(
             }
             LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp), state = chatList, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(messages, key = { it.id }) { message ->
-                    MessageBubble(message, speaking = speakingId == message.id, onSpeak = {
+                    MessageBubble(message, modifier = Modifier.animateItem(), speaking = speakingId == message.id, onSpeak = {
                         if (speakingId == message.id) { tts.stop(); speakingId = null }
                         else {
                             tts.language = java.util.Locale.forLanguageTag(savedAppLanguage(context))
@@ -418,19 +448,21 @@ fun AiScreen(
                     item(key = "stream") {
                         MessageBubble(AiMessageEntity(id = -1, conversationId = conversationId, role = "model",
                             content = liveAnswer.ifBlank { stringResource(if (pending != null) R.string.ai_plan_ready else processingLabel) },
-                            createdAt = 0, status = "streaming"))
+                            createdAt = 0, status = "streaming"), modifier = Modifier.animateItem())
                     }
                 }
             }
             pending?.let { action ->
                 if (action.plan != null) {
+                  Box(Modifier.staggeredEntrance(0)) {
                     PlanPreviewCard(action,
                         replan = { request, items -> executor.replan(request, items) },
                         onConfirm = { edited -> answer?.complete(edited) },
                         onCancel = { answer?.complete(null) })
+                  }
                 } else {
                     Card(
-                        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        Modifier.fillMaxWidth().staggeredEntrance(0).padding(vertical = 8.dp),
                         shape = MaterialTheme.shapes.large,
                     ) {
                         Column(Modifier.padding(16.dp)) {
@@ -461,15 +493,22 @@ fun AiScreen(
                     placeholder = { Text(stringResource(R.string.ai_input_hint)) },
                     maxLines = 4, enabled = !streaming, shape = MaterialTheme.shapes.large,
                 )
+                val micInteraction = remember { MutableInteractionSource() }
+                val micPulse = rememberPulseScale(active = voiceInputOpen, minScale = 0.97f, maxScale = 1.07f)
                 FilledTonalIconButton(onClick = {
                     tts.stop(); speakingId = null
                     if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) voiceInputOpen = true
                     else microphone.launch(android.Manifest.permission.RECORD_AUDIO)
-                }, enabled = !streaming, modifier = Modifier.size(52.dp)) { Icon(Icons.Outlined.Mic, stringResource(R.string.ai_voice)) }
+                }, enabled = !streaming, interactionSource = micInteraction,
+                    modifier = Modifier.size(52.dp).graphicsLayer { scaleX = micPulse; scaleY = micPulse }
+                        .pressScale(micInteraction, pressedScale = 0.94f),
+                ) { Icon(Icons.Outlined.Mic, stringResource(R.string.ai_voice)) }
+                val sendInteraction = remember { MutableInteractionSource() }
                 FilledIconButton(
                     onClick = { if (streaming) generation?.cancel() else send() },
                     enabled = generation != null || draft.isNotBlank() && !streaming,
-                    modifier = Modifier.size(52.dp),
+                    interactionSource = sendInteraction,
+                    modifier = Modifier.size(52.dp).pressScale(sendInteraction, pressedScale = 0.94f),
                 ) {
                     Icon(
                         if (streaming) Icons.Outlined.StopCircle else Icons.Outlined.Send,
@@ -487,6 +526,40 @@ fun AiScreen(
                 onResult = { text -> voiceInputOpen = false; if (autoSendVoice) send(text) else draft = text }
             )
         }
+    }
+}
+
+/** The AI orb: a filled medallion that breathes while Horivya AI thinks or listens.
+ *  The state is also its accessibility label, so it never relies on motion alone;
+ *  with animations off it simply sits still in its active colour. */
+@Composable
+private fun AiOrb(thinking: Boolean, listening: Boolean, modifier: Modifier = Modifier) {
+    val active = thinking || listening
+    val pulse = rememberPulseScale(active = active)
+    val label = stringResource(
+        when {
+            listening -> R.string.ai_orb_listening
+            thinking -> R.string.ai_orb_thinking
+            else -> R.string.ai_orb_idle
+        },
+    )
+    Box(
+        modifier.size(40.dp)
+            .graphicsLayer { scaleX = pulse; scaleY = pulse }
+            .clip(CircleShape)
+            .background(
+                if (active) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.primaryContainer,
+            )
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.Outlined.AutoAwesome, contentDescription = null,
+            tint = if (active) MaterialTheme.colorScheme.onPrimary
+            else MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.size(22.dp),
+        )
     }
 }
 
@@ -521,9 +594,9 @@ private fun scopedCurrentRequest(text: String, memory: String, language: String)
 }
 
 @Composable
-private fun MessageBubble(message: AiMessageEntity, speaking: Boolean = false, onSpeak: (() -> Unit)? = null) {
+private fun MessageBubble(message: AiMessageEntity, modifier: Modifier = Modifier, speaking: Boolean = false, onSpeak: (() -> Unit)? = null) {
     Card(
-        Modifier.fillMaxWidth().padding(
+        modifier.fillMaxWidth().padding(
             start = if (message.role == "user") 32.dp else 0.dp,
             end = if (message.role == "user") 0.dp else 32.dp,
         ),
