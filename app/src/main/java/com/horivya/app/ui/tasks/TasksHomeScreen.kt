@@ -77,6 +77,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
@@ -335,6 +336,7 @@ fun ListEditDialog(initial: TaskListEntity?, onDismiss: () -> Unit, onSave: (Str
     val palette = LocalHorivyaColors.current.listColors
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.extraLarge,
         title = { Text(stringResource(if (initial == null) R.string.tasks_new_list else R.string.tasks_edit_list)) },
         text = {
             Column {
@@ -348,18 +350,27 @@ fun ListEditDialog(initial: TaskListEntity?, onDismiss: () -> Unit, onSave: (Str
                     palette.forEachIndexed { i, c ->
                         val colourDescription = stringResource(R.string.accessibility_colour, i + 1)
                         Box(
-                            Modifier.size(36.dp).clip(CircleShape).background(c).clickable { color = i }
-                                .semantics { contentDescription = colourDescription },
+                            Modifier.size(48.dp).clip(CircleShape).clickable { color = i }
+                                .semantics {
+                                    role = androidx.compose.ui.semantics.Role.RadioButton
+                                    selected = i == color
+                                    contentDescription = colourDescription
+                                },
                             contentAlignment = Alignment.Center,
                         ) {
-                            if (i == color) Box(Modifier.size(14.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface))
+                            Box(
+                                Modifier.size(36.dp).clip(CircleShape).background(c),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (i == color) Box(Modifier.size(14.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface))
+                            }
                         }
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(enabled = name.isNotBlank(), onClick = { onSave(name.trim(), color); onDismiss() }) { Text(stringResource(R.string.action_save)) }
+            androidx.compose.material3.Button(enabled = name.isNotBlank(), onClick = { onSave(name.trim(), color); onDismiss() }) { Text(stringResource(R.string.action_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
@@ -370,6 +381,7 @@ private fun DeleteListDialog(list: TaskListEntity, onDismiss: () -> Unit, onDele
     var keep by remember { mutableStateOf(true) }
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.extraLarge,
         title = { Text(stringResource(R.string.tasks_delete_list_title, list.name)) },
         text = {
             Column {

@@ -340,6 +340,7 @@ fun TaskListScreen(nav: AppNavigator, view: String, listId: Long) {
                         reorder -> ReorderRow(row, onUp = { vm.move(row, -1) }, onDown = { vm.move(row, 1) })
                         else -> TaskItem(
                             row = row,
+                            modifier = Modifier.animateItem(),
                             showList = view != SmartViewKey.LIST,
                             selected = row.task.id in selection,
                             selectionMode = selecting,

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -137,12 +138,18 @@ fun SearchScreen(nav: AppNavigator) {
                         title = stringResource(R.string.search_no_results, query.trim()),
                         message = stringResource(R.string.search_try_other),
                         modifier = Modifier.padding(top = 24.dp),
+                        action = {
+                            Button(onClick = { vm.query.value = "" }) {
+                                Text(stringResource(R.string.action_clear))
+                            }
+                        },
                     )
                 }
             } else {
                 items(list, key = { it.task.id }) { row ->
                     TaskItem(
                         row,
+                        modifier = Modifier.animateItem(),
                         onToggle = { vm.toggle(row) },
                         onClick = { nav.openTask(row.task.id) },
                         streak = streaks[row.task.id]?.current ?: 0,
