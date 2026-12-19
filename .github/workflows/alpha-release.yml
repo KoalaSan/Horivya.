@@ -1,10 +1,12 @@
-name: Alpha release
+name: Release
 
 on:
   workflow_dispatch:
-  # Publishing a new alpha = bump the version below + add docs/releases/<tag>.md
+  # Publishing a new version = bump version.properties + add docs/releases/<tag>.md
   # and push to master; this workflow then builds and releases it, and installed
-  # alpha apps offer it as an update with those notes.
+  # apps offer it as an update with those notes. The version lives in
+  # version.properties (a plain file), never in this workflow, so publishing
+  # never requires editing a workflow file.
   # Versioning (docs/RELEASING.md): since 1.0.0 the display version and the tag are
   # separate. HORIVYA_VERSION_NAME is what the user sees (1.0.0); the tag's last
   # number is the versionCode Android and the update check compare (v1.0.100-alpha
@@ -15,6 +17,7 @@ on:
     paths:
       - '.github/workflows/alpha-release.yml'
       - 'docs/releases/**'
+      - 'version.properties'
 
 permissions:
   contents: write
@@ -28,12 +31,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      HORIVYA_VERSION_CODE: '103'
-      HORIVYA_VERSION_NAME: 1.0.3
-      HORIVYA_RELEASE_TAG: v1.0.103-alpha
       ALPHA_CERT_SHA256: 86fe97125eed4389b4d93a21596ecf653dc4359dcba5010477a97446d79cf894
     steps:
       - uses: actions/checkout@v7
+      - name: Read version from version.properties
+        id: version
+        run: |
+          code=$(sed -n 's/^versionCode=//p' version.properties | tr -d '[:space:]')
+          name=$(sed -n 's/^versionName=//p' version.properties | tr -d '[:space:]')
+          tag=$(sed -n 's/^releaseTag=//p' version.properties | tr -d '[:space:]')
+          [[ "$code" =~ ^[1-9][0-9]*$ ]] || { echo "Bad versionCode: $code"; exit 1; }
+          [[ "$name" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Bad versionName: $name"; exit 1; }
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-alpha)?$ ]] || { echo "Bad releaseTag: $tag"; exit 1; }
+          echo "HORIVYA_VERSION_CODE=$code" >> "$GITHUB_ENV"
+          echo "HORIVYA_VERSION_NAME=$name" >> "$GITHUB_ENV"
+          echo "HORIVYA_RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+          echo "version_name=$name" >> "$GITHUB_OUTPUT"
+          echo "Publishing Horivya $name (code $code, tag $tag)"
       - uses: gradle/actions/wrapper-validation@v6
       - uses: actions/setup-java@v6
         with:
@@ -59,25 +73,25 @@ jobs:
           echo 'HORIVYA_KEY_ALIAS=horivya-alpha' >> "$GITHUB_ENV"
           echo "HORIVYA_KEY_PASSWORD=$ALPHA_PASSWORD" >> "$GITHUB_ENV"
           echo 'HORIVYA_REQUIRE_SIGNING=true' >> "$GITHUB_ENV"
-      - name: Unit tests and debug APK
-        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:verifyOfflineManifestDebug :app:assembleDebug --stacktrace
+      - name: Unit tests and release APK
+        run: ./gradlew :app:testReleaseUnitTest :app:lintRelease :app:verifyOfflineManifestRelease :app:assembleRelease --stacktrace
       - name: Stage APK
         id: stage
         run: |
           mkdir -p dist
-          apk="Horivya-v${HORIVYA_VERSION_NAME}-debug.apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "dist/$apk"
+          apk="Horivya-v${HORIVYA_VERSION_NAME}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "dist/$apk"
           signature=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "dist/$apk")
           actual=$(awk '/^Signer #1 certificate SHA-256 digest:/ { print $NF }' <<< "$signature")
-          test "$actual" = "$ALPHA_CERT_SHA256" || { echo 'Unexpected alpha signing certificate'; exit 1; }
+          test "$actual" = "$ALPHA_CERT_SHA256" || { echo 'Unexpected signing certificate'; exit 1; }
           (cd dist && sha256sum "$apk" > "$apk.sha256")
           echo "apk=$apk" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         with:
-          name: horivya-v${{ env.HORIVYA_VERSION_NAME }}-debug
+          name: horivya-v${{ steps.version.outputs.version_name }}
           path: dist/*
           retention-days: 30
-      - name: Publish alpha
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
           APK: ${{ steps.stage.outputs.apk }}
