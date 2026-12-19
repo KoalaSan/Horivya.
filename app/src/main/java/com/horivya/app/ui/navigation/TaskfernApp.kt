@@ -151,6 +151,8 @@ private class NavControllerNavigator(
     override fun openReports() = nav.navigate(Route.Reports) { launchSingleTop = true }
     override fun openFocus(taskId: Long) = nav.navigate(Route.Focus(taskId)) { launchSingleTop = true }
     override fun openAbout() = nav.navigate(Route.About) { launchSingleTop = true }
+    override fun openOneStep() = nav.navigate(Route.OneStep) { launchSingleTop = true }
+    override fun openNightReview() = nav.navigate(Route.NightReview) { launchSingleTop = true }
     override fun quickAdd(listId: Long?, dueToday: Boolean, dueDate: java.time.LocalDate?) =
         onQuickAdd(QuickAddDefaults(listId = listId, dueToday = dueToday, dueDate = dueDate))
 
@@ -191,6 +193,10 @@ fun handleDeepLink(uri: Uri, navigator: AppNavigator, switchTab: (Route) -> Unit
         "focus" -> navigator.openFocus(0)
         "quickadd" -> navigator.quickAdd()
         "backup" -> navigator.openBackup()
+        "onestep" -> { switchTab(Route.More); navigator.openOneStep() }
+        "night" -> { switchTab(Route.More); navigator.openNightReview() }
+        // Shared capture: text from another app becomes an AI draft to confirm, never auto-saved.
+        "capture" -> navigator.openAi(prefill = uri.getQueryParameter("prefill")?.take(1000)?.takeIf { it.isNotBlank() })
     }
 }
 
@@ -406,5 +412,7 @@ private fun HorivyaNavHost(
         composable<Route.Reports> { ReportsScreen(navigator) }
         composable<Route.Focus> { FocusScreen(navigator, it.toRoute<Route.Focus>().taskId) }
         composable<Route.About> { AboutScreen(navigator) }
+        composable<Route.OneStep> { com.horivya.app.ui.more.OneStepScreen(navigator) }
+        composable<Route.NightReview> { com.horivya.app.ui.more.NightReviewScreen(navigator) }
     }
 }

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rep104_title">Enviar reporte</string>
+    <string name="rep104_summary">Fallo, mejora o idea, con vista previa</string>
+    <string name="rep104_summary_crash">La app se cerró de golpe la última vez: puedes enviar el registro</string>
+    <string name="rep104_type_bug">Fallo</string>
+    <string name="rep104_type_improvement">Mejora</string>
+    <string name="rep104_type_idea">Idea</string>
+    <string name="rep104_description">¿Qué ha pasado o qué te gustaría?</string>
+    <string name="rep104_steps">Pasos para reproducirlo (opcional)</string>
+    <string name="rep104_attach">Adjuntar captura</string>
+    <string name="rep104_attached">Captura adjunta</string>
+    <string name="rep104_remove_attach">Quitar</string>
+    <string name="rep104_technical">Incluir versión, Android y modelo</string>
+    <string name="rep104_crash">Incluir el registro del último cierre</string>
+    <string name="rep104_preview">Vista previa: se enviará exactamente esto</string>
+    <string name="rep104_privacy">Nunca se incluyen tus tareas, notas ni tu clave de Gemini.</string>
+    <string name="rep104_share">Compartir</string>
+    <string name="rep104_email">Correo</string>
+    <string name="rep104_github">Issue en GitHub</string>
+    <string name="rep104_need_description">Escribe primero una descripción corta</string>
+    <string name="rep104_no_app">Ninguna app pudo abrir eso</string>
+    <string name="rep104_kw">reporte fallo mejora idea error crash incidencia</string>
+</resources>

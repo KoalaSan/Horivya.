@@ -84,4 +84,44 @@ class ToolRoutingTest {
         assertTrue(report.fields["period"] == "STRING")
         assertTrue("period" in report.required)
     }
+
+    @Test fun deleteAndRescheduleByNameAreRouted() {
+        // Koala's examples: existing task referred to by name, by voice or text.
+        for ((text, tool) in listOf(
+            "Borra limpiar en casa" to "trash_task",
+            "Delete cleaning at home" to "trash_task",
+            "Limpiar en casa lo hago mañana" to "move_task",
+            "Cleaning at home I'll do tomorrow" to "move_task",
+            "Casa para la semana que viene" to "move_task",
+            "Home for next week" to "move_task",
+            "Reprograma limpiar en casa para el viernes" to "move_task",
+            "Reschedule cleaning at home to Friday" to "move_task",
+        )) {
+            val names = ToolRegistry.relevant(text).map { it.name }
+            assertTrue(text, tool in names)
+            // Finding it by name first is part of the flow.
+            assertTrue(text, "search_tasks" in names)
+        }
+        // Both write, so both go through the confirmation proposal and can be undone.
+        assertTrue(ToolRegistry.get("trash_task")?.writes == true)
+        assertTrue(ToolRegistry.get("move_task")?.writes == true)
+    }
+
+    @Test fun routineGuardToolsAreRoutedAndWrite() {
+        for ((text, tool) in listOf(
+            "Pausa la rutina de gimnasio" to "pause_routine",
+            "Pause my gym routine" to "pause_routine",
+            "Borra la rutina de gimnasio" to "delete_routine",
+            "Salta limpiar en casa solo esta vez" to "skip_task_occurrence",
+            "Skip cleaning at home just this once" to "skip_task_occurrence",
+            "Pausa limpiar en casa" to "pause_task_series",
+        )) {
+            val names = ToolRegistry.relevant(text).map { it.name }
+            assertTrue(text, tool in names)
+        }
+        // All four write, so all go through the reinforced confirmation and can be undone.
+        for (tool in listOf("skip_task_occurrence", "pause_task_series", "pause_routine", "delete_routine")) {
+            assertTrue(tool, ToolRegistry.get(tool)?.writes == true)
+        }
+    }
 }

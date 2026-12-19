@@ -62,14 +62,16 @@ internal object ToolRegistry {
                 itemFields = mapOf("title" to "STRING", "estimatedMinutes" to "INTEGER", "priority" to "INTEGER", "notes" to "STRING"),
                 itemRequired = setOf("title")
             ),
-            ToolSpec("search_tasks", "Find tasks by part of their title.", mapOf("query" to "STRING"), setOf("query")),
+            ToolSpec("search_tasks", "Find existing tasks by part of their title. ALWAYS call this first when the user refers to an existing task by name (delete, move, complete, rename...): search the distinctive words, then act on the returned id. If several similar tasks match, ask the user which one (title and date) instead of guessing; if none match, say so and never create a replacement.", mapOf("query" to "STRING"), setOf("query")),
             ToolSpec("get_task_details", "Read one task by local id.", id, id.keys),
             ToolSpec("complete_task", "Complete an existing task.", id, id.keys, true),
             ToolSpec("set_task_duration", "Change estimated minutes.", id + duration, id.keys + duration.keys, true),
             ToolSpec("reopen_task", "Reopen a completed task.", id, id.keys, true),
-            ToolSpec("move_task", "Change scheduled date and optional time.", id + schedule.filterKeys { it != "endTime" }, id.keys + "dueDate", true),
+            ToolSpec("move_task", "Reschedule ONE existing task (found by search_tasks) to a new ISO date and optional time: this is the tool for \"X lo hago mañana\", \"X para la semana que viene\" or \"move X to Friday\" — never create a new task for that. Next week with no weekday named means next Monday. If the task is recurring, moving shifts only this occurrence and the series keeps its rhythm: say so. The confirmation warns locally if the new slot clashes with a routine or fixed block and proposes the next free start; mention that clash to the user.", id + schedule.filterKeys { it != "endTime" }, id.keys + "dueDate", true),
             ToolSpec("rename_task", "Rename one existing task.", id + title, id.keys + title.keys, true),
-            ToolSpec("trash_task", "Move a task to recoverable trash.", id, id.keys, true),
+            ToolSpec("trash_task", "Delete ONE existing task (found by search_tasks) by moving it to the recoverable trash: this is the tool for \"borra X\" / \"delete X\". The user confirms the proposal first and can undo; never delete without that confirmation, and ask which one when several similar tasks match. WARNING: if search_tasks says the task is recurring, trash_task deletes the WHOLE series: tell the user it repeats (how often) and ask whether they want only this once (skip_task_occurrence), pausing the series (pause_task_series) or deleting it all; only call trash_task when they clearly chose deleting everything.", id, id.keys, true),
+            ToolSpec("skip_task_occurrence", "Skip ONLY the next occurrence of a recurring task (found by search_tasks): the series keeps repeating afterwards. This is 'borra/salta solo esta vez' / 'skip just this once'. Confirmation first, undo available.", id, id.keys, true),
+            ToolSpec("pause_task_series", "Pause or resume a recurring task series (found by search_tasks) without deleting it: paused=true stops it appearing/reminding until resumed. This is 'pausa X' for a repeating task. Confirmation first, undo available.", id + ("paused" to "BOOLEAN"), id.keys + "paused", true),
             ToolSpec("duplicate_task", "Duplicate one local task.", id, id.keys, true),
             ToolSpec("create_subtask", "Add a subtask.", id + title, id.keys + title.keys, true),
             ToolSpec("set_task_priority", "Set priority from zero to three.", id + ("priority" to "INTEGER"), id.keys + "priority", true)
@@ -84,9 +86,11 @@ internal object ToolRegistry {
             ToolSpec("availability_summary", "Read local availability settings.")
         ),
         "routines" to listOf(
-            ToolSpec("list_routines", "Read local routine names and ids."),
+            ToolSpec("list_routines", "Read local routines with id, name, weekday mask (Monday=1), time and paused state. Call this first when the user names a routine to pause or delete; if several match, ask which; routines are constant, so never delete one without clearly confirming it is the whole routine."),
             ToolSpec("create_routine", "Create a routine with one initial checklist step and ISO weekday mask (Monday=1).", title + mapOf("step" to "STRING","weekdays" to "INTEGER"), setOf("title","step","weekdays"), true),
-            ToolSpec("complete_routine", "Complete all routine steps for one date.", mapOf("routineId" to "INTEGER","date" to "STRING"), setOf("routineId","date"), true)
+            ToolSpec("complete_routine", "Complete all routine steps for one date.", mapOf("routineId" to "INTEGER","date" to "STRING"), setOf("routineId","date"), true),
+            ToolSpec("pause_routine", "Pause or resume a whole routine (found by list_routines) without deleting it: paused=true stops it until resumed. This is 'pausa la rutina X'. Confirmation first, undo available.", mapOf("routineId" to "INTEGER","paused" to "BOOLEAN"), setOf("routineId","paused"), true),
+            ToolSpec("delete_routine", "Delete a WHOLE routine and its steps (found by list_routines). Only when the user clearly wants the routine gone for good, not just paused or skipped today: say it repeats on its weekdays and confirm. Undo recreates it.", mapOf("routineId" to "INTEGER"), setOf("routineId"), true)
         ),
         "focus" to listOf(
             ToolSpec("search_tasks", "Find tasks by title.", mapOf("query" to "STRING"), setOf("query")),
@@ -124,10 +128,10 @@ internal object ToolRegistry {
             "focus" to listOf("focus","concentr","pomodoro"),
             "shopping" to listOf("compr", "supermerc", "leche", "pan ", "shop", "grocer", "milk", "bread"),
             "planning" to listOf("plan", "organiz", "horario", "hueco","agenda","calendar","compromiso", "libre", "availab", "free time", "schedule", "trabaj", "work", "estudi", "study"),
-            "routines" to listOf("rutin", "routin", "habit"),
+            "routines" to listOf("rutin", "routin", "habit", "pausa", "pause", "salta", "skip", "solo esta vez", "just this once", "cada semana", "every week", "recurrente", "recurring"),
             "stats" to listOf("punto", "racha", "estad", "progreso", "point", "streak", "stat", "progress"),
             "overview" to listOf("reporte", "report", "resumen", "overview", "sin terminar", "unfinished", "copia", "backup", "drive", "sincroniz", "sync", "objetivo", "goal", "mi vida", "my life", "cómo voy", "como voy", "how am i", "logro", "achievement"),
-            "tasks" to listOf("tarea", "task", "pendiente", "cumple", "birthday", "cita", "appoint", "priori", "duraci", "duration", "deber", "homework", "estudi", "study", "examen", "exam")
+            "tasks" to listOf("tarea", "task", "pendiente", "cumple", "birthday", "cita", "appoint", "priori", "duraci", "duration", "deber", "homework", "estudi", "study", "examen", "exam", "borra", "elimina", "quita", "mueve", "reprograma", "pospone", "aplaza", "delete", "remove", "reschedule", "postpone", "lo hago", "semana que viene", "semana próxima", "semana proxima", "next week", "pausa", "pause", "salta", "skip", "solo esta vez", "just this once")
         )
         val selected = keywords.filterValues { words -> words.any { it in query } }.keys.toMutableSet()
         if (AiIntentClassifier.Kind.SHOPPING in intentAnalysis.kinds) selected += "shopping"
@@ -143,7 +147,7 @@ internal object ToolRegistry {
         // Organizing or reporting must see the whole picture, not one silo.
         if ("planning" in selected || "stats" in selected) selected += "overview"
         val tools = (if (selected.isEmpty()) groups.getValue("tasks") else selected.flatMap(groups::getValue)).distinctBy { it.name }
-        val changesExisting = listOf("cambia", "mueve", "elimina", "borra", "modifica", "completa", "reabre", "duplica", "horario", "trabaj", "libre", "disponib", "priori", "duraci", "pendiente", "mis tareas", "change", "move", "delete", "remove", "update", "complete", "reopen", "duplicate", "work", "free", "availability", "existing", "my tasks").any { it in query }
+        val changesExisting = listOf("cambia", "mueve", "elimina", "borra", "quita", "reprograma", "pospone", "aplaza", "lo hago", "semana que viene", "modifica", "completa", "reabre", "duplica", "horario", "trabaj", "libre", "disponib", "priori", "duraci", "pendiente", "mis tareas", "change", "move", "delete", "remove", "reschedule", "postpone", "next week", "pausa", "pause", "salta", "skip", "solo esta vez", "just this once", "update", "complete", "reopen", "duplicate", "work", "free", "availability", "existing", "my tasks").any { it in query }
         if (intentAnalysis.kinds.size < 2 || changesExisting) return tools
         val creationTools = setOf("create_task", "create_tasks", "search_tasks", "get_task_details", "get_day", "get_availability",
             "find_available_slots", "list_shopping_lists", "list_items", "shopping_summary", "add_shopping_item", "add_shopping_items",

@@ -32,6 +32,8 @@ import androidx.compose.material.icons.outlined.SettingsBackupRestore
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.LooksOne
+import androidx.compose.material.icons.outlined.Nightlight
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -186,6 +188,8 @@ fun MoreScreen(nav: AppNavigator) {
             MoreEntry(stringResource(R.string.more101_focus), focusSubtitle, Icons.Outlined.Timer) { nav.openFocus(0) },
             MoreEntry(stringResource(R.string.insights_title), pointsSubtitle, Icons.Outlined.Insights, nav::openInsights),
             MoreEntry(stringResource(R.string.rep102_title), stringResource(R.string.rep102_subtitle), Icons.Outlined.Assessment, nav::openReports),
+            MoreEntry(stringResource(R.string.one104_title), stringResource(R.string.one104_subtitle), Icons.Outlined.LooksOne, nav::openOneStep),
+            MoreEntry(stringResource(R.string.night104_title), stringResource(R.string.night104_subtitle), Icons.Outlined.Nightlight, nav::openNightReview),
         ),
         R.string.more101_section_organise to listOf(
             MoreEntry(
@@ -247,6 +251,7 @@ fun MoreScreen(nav: AppNavigator) {
                     // «Organízamelo» is the hero button, so the chips are the other quick starts.
                     actions = listOf(
                         R.string.ai_action_prioritise to R.string.ai_action_prioritise_prompt,
+                        R.string.ai104_chip_report to R.string.ai104_chip_report_prompt,
                         R.string.ai_action_fill_gaps to R.string.ai_action_fill_gaps_prompt,
                         R.string.ai_action_overdue to R.string.ai_action_overdue_prompt,
                     ),

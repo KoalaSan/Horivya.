@@ -62,6 +62,10 @@ private val actions = mapOf(
     "complete_task" to R.string.ai_op_complete_task,
     "add_shopping_item" to R.string.ai_op_add_shopping_item,
     "plan_tasks" to R.string.ai_op_plan_tasks,
+    "skip_task_occurrence" to R.string.ai_op_skip_task_occurrence,
+    "pause_task_series" to R.string.ai_op_pause_task_series,
+    "pause_routine" to R.string.ai_op_pause_routine,
+    "delete_routine" to R.string.ai_op_delete_routine,
 )
 private val fields = mapOf(
     "title" to R.string.ai_arg_title,
@@ -82,6 +86,7 @@ private val fields = mapOf(
     "reminderMinutesBefore" to R.string.ai_arg_reminderminutesbefore,
     "date" to R.string.ai_arg_date,
     "days" to R.string.ai_arg_days,
+    "paused" to R.string.ai_arg_paused,
 )
 
 @Composable
@@ -101,6 +106,7 @@ internal fun ActionPreview(action: AiActionRequest) {
         return
     }
     actions[action.name]?.let { Text(stringResource(it), style = MaterialTheme.typography.titleMedium) }
+    action.warning?.let { GuardWarning(action.name, it) }
     fields.forEach { (key, label) ->
         if (action.args.has(key)) Text(stringResource(R.string.ai_field_value, stringResource(label), action.args.get(key).toString()), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp, top = 2.dp))
     }
@@ -281,6 +287,80 @@ private fun PlanItemCard(item: PlanItemPreview, onAdjust: (Int) -> Unit, onToggl
                 }
                 TextButton(onClick = onToggleExcluded, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(if (item.excluded) R.string.ai_plan_include else R.string.ai_plan_exclude))
+                }
+            }
+        }
+    }
+}
+
+/** Reinforced confirmation for routines/recurring series and reschedule clashes. */
+@Composable
+private fun GuardWarning(actionName: String, warning: String) {
+    val locale = Locale.getDefault()
+    fun dayNames(mask: Int): String = java.time.DayOfWeek.entries
+        .filter { mask and (1 shl (it.value - 1)) != 0 }
+        .joinToString(", ") { it.getDisplayName(java.time.format.TextStyle.SHORT, locale) }
+    Card(
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        ),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.guard104_title), style = MaterialTheme.typography.titleSmall)
+            warning.lines().forEach { line ->
+                val parts = line.split("|")
+                when (parts.firstOrNull()) {
+                    "RECURRING" -> {
+                        val interval = parts.getOrNull(2)?.toIntOrNull() ?: 1
+                        val mask = parts.getOrNull(3)?.toIntOrNull() ?: 0
+                        val base = when (parts.getOrNull(1)) {
+                            "DAILY" -> if (interval == 1) stringResource(R.string.guard104_daily)
+                                else stringResource(R.string.guard104_daily_n, interval)
+                            "WEEKLY" -> if (interval == 1) stringResource(R.string.guard104_weekly)
+                                else stringResource(R.string.guard104_weekly_n, interval)
+                            "MONTHLY" -> if (interval == 1) stringResource(R.string.guard104_monthly)
+                                else stringResource(R.string.guard104_monthly_n, interval)
+                            else -> if (interval == 1) stringResource(R.string.guard104_yearly)
+                                else stringResource(R.string.guard104_yearly_n, interval)
+                        }
+                        val days = if (mask != 0) " " + stringResource(R.string.guard104_on_days, dayNames(mask)) else ""
+                        val paused = if (parts.getOrNull(4) == "1") " · " + stringResource(R.string.guard104_paused_now) else ""
+                        Text(base + days + paused, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            stringResource(when (actionName) {
+                                "trash_task" -> R.string.guard104_whole_series
+                                "pause_task_series" -> R.string.guard104_pause_note
+                                else -> R.string.guard104_only_occurrence
+                            }),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    "ROUTINE" -> {
+                        val mask = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                        val days = if (mask == 0x7F || mask == 0) stringResource(R.string.guard104_every_day) else dayNames(mask)
+                        val paused = if (parts.getOrNull(2) == "1") " · " + stringResource(R.string.guard104_paused_now) else ""
+                        Text(stringResource(R.string.guard104_routine, days) + paused, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            stringResource(if (actionName == "delete_routine") R.string.guard104_delete_routine else R.string.guard104_pause_note),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    "CLASH" -> {
+                        val start = parts.getOrNull(2)?.toIntOrNull() ?: 0
+                        val end = parts.getOrNull(3)?.toIntOrNull() ?: 0
+                        Text(
+                            stringResource(R.string.guard104_clash, parts.getOrNull(1).orEmpty(), minuteText(start), minuteText(end)),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        val alt = parts.getOrNull(4)?.toIntOrNull()
+                        Text(
+                            if (alt != null) stringResource(R.string.guard104_clash_alt, minuteText(alt))
+                            else stringResource(R.string.guard104_clash_none),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
                 }
             }
         }

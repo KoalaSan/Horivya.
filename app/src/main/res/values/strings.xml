@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="accessibility_colour">Colour %1$d</string>
-    <!-- app_name comes from the build type (resValue) so debug builds are distinguishable. -->
+    <!-- app_name comes from the build type (resValue); every build type shows plain "Horivya". -->
     <string name="app_tagline">Offline to-do list, daily planner &amp; reminders</string>
 
     <!-- Days -->

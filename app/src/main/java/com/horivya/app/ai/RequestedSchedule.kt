@@ -31,11 +31,27 @@ internal object RequestedSchedule {
             if (re.containsMatchIn(normalized)) DayOfWeek.of(index + 1) else null
         }
         val relative = normalized.replace("pasado mañana", "").replace("day after tomorrow", "")
+        // "la semana que viene" / "next week": that weekday next week, or next
+        // Monday when no weekday is named ("casa para la semana que viene").
+        val nextWeek = Regex("""semana que viene|semana próxima|semana proxima|next week""").containsMatchIn(normalized)
         val dates = buildSet {
             if ("pasado mañana" in normalized || "day after tomorrow" in normalized) add(today.plusDays(2))
             if (nextDay.containsMatchIn(relative)) add(today.plusDays(1))
-            if (todayWord.containsMatchIn(normalized) || Regex("""\b(?:esta|this)\s+(?:tarde|afternoon)\b""").containsMatchIn(normalized)) add(today)
-            if (!normalized.contains(Regex("""\b(?:cada|every|próxim[oa]|next|pasad[oa]|last)\b"""))) {
+            if (todayWord.containsMatchIn(normalized) || Regex("""\b(?:esta|this)\s+(?:tarde|afternoon)\b""").containsMatchIn(normalized) ||
+                Regex("""\b(?:esta noche|tonight)\b""").containsMatchIn(normalized)) add(today)
+            // "dentro de 3 días" / "in 3 days", "en una semana" / "in a week".
+            Regex("""\b(?:dentro de|en|in)\s+(\d{1,2})\s+(?:días|dias|days)\b""").find(normalized)
+                ?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it in 1..60 }?.let { add(today.plusDays(it.toLong())) }
+            if (Regex("""\b(?:en|dentro de) una semana\b|\bin a week\b""").containsMatchIn(normalized)) add(today.plusDays(7))
+            // "este fin de semana" / "this weekend": the coming Saturday (today if it is Saturday).
+            if (Regex("""\bfin de semana\b|\bweekend\b""").containsMatchIn(normalized) && days.isEmpty()) {
+                add(today.with(TemporalAdjusters.nextOrSame(DayOfWeek.SATURDAY)))
+            }
+            if (nextWeek) {
+                val nextMonday = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY))
+                if (days.isEmpty()) add(nextMonday)
+                else days.forEach { add(nextMonday.with(TemporalAdjusters.nextOrSame(it))) }
+            } else if (!normalized.contains(Regex("""\b(?:cada|every|próxim[oa]|next|pasad[oa]|last)\b"""))) {
                 days.forEach { add(today.with(TemporalAdjusters.nextOrSame(it))) }
             }
         }

@@ -222,6 +222,7 @@ fun TasksHomeScreen(nav: AppNavigator) {
                 AiQuickActions(
                     actions = listOf(
                         R.string.ai_action_prioritise to R.string.ai_action_prioritise_prompt,
+                        R.string.ai104_chip_byname to R.string.ai104_chip_byname_prompt,
                         R.string.ai_action_duplicates to R.string.ai_action_duplicates_prompt,
                         R.string.ai_action_overdue to R.string.ai_action_overdue_prompt,
                     ),

@@ -312,6 +312,7 @@ fun ShoppingHomeScreen(nav: AppNavigator) {
                     AiQuickActions(
                         actions = listOf(
                             R.string.ai_action_aisles to R.string.ai_action_aisles_prompt,
+                            R.string.ai104_chip_week_shop to R.string.ai104_chip_week_shop_prompt,
                             R.string.ai_action_missing to R.string.ai_action_missing_prompt,
                         ),
                         onAsk = { nav.openAi(it) },

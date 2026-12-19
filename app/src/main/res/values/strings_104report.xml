@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rep104_title">Send a report</string>
+    <string name="rep104_summary">Bug, improvement or idea, with preview</string>
+    <string name="rep104_summary_crash">The app closed unexpectedly last time: you can send the log</string>
+    <string name="rep104_type_bug">Bug</string>
+    <string name="rep104_type_improvement">Improvement</string>
+    <string name="rep104_type_idea">Idea</string>
+    <string name="rep104_description">What happened or what would you like?</string>
+    <string name="rep104_steps">Steps to reproduce it (optional)</string>
+    <string name="rep104_attach">Attach screenshot</string>
+    <string name="rep104_attached">Screenshot attached</string>
+    <string name="rep104_remove_attach">Remove</string>
+    <string name="rep104_technical">Include version, Android and model</string>
+    <string name="rep104_crash">Include the last crash log</string>
+    <string name="rep104_preview">Preview: exactly this will be sent</string>
+    <string name="rep104_privacy">Your tasks, notes and Gemini key are never included.</string>
+    <string name="rep104_share">Share</string>
+    <string name="rep104_email">Email</string>
+    <string name="rep104_github">GitHub issue</string>
+    <string name="rep104_need_description">Write a short description first</string>
+    <string name="rep104_no_app">No app could open that</string>
+    <string name="rep104_kw">report bug feedback issue crash error</string>
+</resources>

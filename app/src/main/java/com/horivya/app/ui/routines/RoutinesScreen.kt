@@ -299,6 +299,7 @@ fun RoutinesScreen(nav: AppNavigator) {
                     AiQuickActions(
                         actions = listOf(
                             R.string.ai_action_routines to R.string.ai_action_routines_prompt,
+                            R.string.ai104_chip_pause_routine to R.string.ai104_chip_pause_routine_prompt,
                             R.string.ai_action_new_routine to R.string.ai_action_new_routine_prompt,
                         ),
                         onAsk = { nav.openAi(it) },

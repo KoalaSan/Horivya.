@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -96,6 +97,8 @@ data class QuickAddDefaults(
     val text: String = "",
     /** A specific due date (e.g. the day selected in the calendar). Wins over [dueToday]/[dueTomorrow]. */
     val dueDate: LocalDate? = null,
+    /** A photo was shared from another app; the photo itself never goes to the AI. */
+    val sharedImage: Boolean = false,
 ) {
     companion object {
         val Saver: Saver<QuickAddDefaults?, Any> = Saver(
@@ -284,6 +287,40 @@ fun QuickAddContent(defaults: QuickAddDefaults, onClose: () -> Unit, modifier: M
                     },
                     leadingIcon = { Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(18.dp)) },
                 )
+            }
+        }
+
+        if (defaults.sharedImage) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.cap104_image_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (text.isNotBlank() || defaults.sharedImage) {
+            Spacer(Modifier.height(8.dp))
+            val capturePrompt = if (defaults.sharedImage && text.isBlank()) {
+                stringResource(R.string.cap104_image_prompt)
+            } else {
+                stringResource(R.string.cap104_prompt, text.trim())
+            }
+            androidx.compose.material3.FilledTonalButton(
+                onClick = {
+                    val uri = android.net.Uri.Builder().scheme("horivya").authority("capture")
+                        .appendQueryParameter("prefill", capturePrompt).build()
+                    context.startActivity(
+                        android.content.Intent(android.content.Intent.ACTION_VIEW, uri)
+                            .setPackage(context.packageName)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                    onClose()
+                },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.cap104_ai))
             }
         }
 

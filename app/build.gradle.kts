@@ -107,6 +107,9 @@ android {
         vectorDrawables.useSupportLibrary = true
         buildConfigField("String", "REPO_URL", "\"https://github.com/KoalaSan/Horivya.\"")
         buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
+        // The alpha channel is a distribution choice, not a build type: release builds must keep
+        // seeing the -alpha prereleases, so this is decoupled from BuildConfig.DEBUG.
+        buildConfigField("boolean", "ALPHA_UPDATES", "true")
     }
 
     signingConfigs {
@@ -133,10 +136,15 @@ android {
         debug {
             signingConfigs.findByName("release")?.let { signingConfig = it }
             applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
-            resValue("string", "app_name", "Horivya Debug")
+            resValue("string", "app_name", "Horivya")
         }
         release {
+            // The published APK is a real release build (not debuggable, minified), signed with the
+            // same persistent alpha key. The ".debug" applicationId suffix is kept on purpose and is
+            // invisible to the user: changing the package would install as a different app, losing
+            // the in-place update (and its data) and breaking the Google OAuth client, which is
+            // registered for com.horivya.app.debug + this signing certificate.
+            applicationIdSuffix = ".debug"
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

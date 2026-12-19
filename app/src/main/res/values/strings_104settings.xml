@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="char104_subtitle">Pick who keeps you company while you focus. You can change it here whenever you like.</string>
+    <string name="char104_preview_hint">Drag them to turn them around</string>
+    <string name="set104_sub_profile">Name, goals and welcome</string>
+    <string name="set104_sub_appearance">Theme, colours and text</string>
+    <string name="set104_sub_ai">Gemini key and assistant</string>
+    <string name="set104_sub_calendar">Your Google calendars</string>
+    <string name="set104_sub_reminders">Alerts, alarms and summaries</string>
+    <string name="set104_sub_permissions">What Horivya may use</string>
+    <string name="set104_sub_tasks">Week, day start and trash</string>
+    <string name="set104_sub_shopping_focus">Prices, Pomodoro and companion</string>
+    <string name="set104_sub_widgets">Add widgets to your home screen</string>
+    <string name="set104_sub_backup">Local, Drive and restore</string>
+    <string name="set104_sub_data">Availability, templates and archive</string>
+    <string name="set104_sub_updates">New versions of Horivya</string>
+    <string name="set104_sub_about">Version and credits</string>
+    <string name="set104_expand">Expand</string>
+    <string name="set104_collapse">Collapse</string>
+    <string name="char104_chosen">Your companion</string>
+</resources>

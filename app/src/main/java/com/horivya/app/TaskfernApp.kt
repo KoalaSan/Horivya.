@@ -18,6 +18,7 @@ class HorivyaApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        com.horivya.app.report.CrashLog.install(this)
         container = AppContainer(this)
         Notifications.createChannels(this)
         // Read the day start before anything computes "today" (receivers and widgets may start the process).

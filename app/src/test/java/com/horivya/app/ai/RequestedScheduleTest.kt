@@ -57,4 +57,27 @@ class RequestedScheduleTest {
         assertFalse(check("Mañana tengo entrenamiento de cinco a seis", "2026-12-16", "17:00"))
         assertTrue(check("Mañana tengo entrenamiento de cinco a seis", "2026-12-16", "17:00", "18:00"))
     }
+
+    @Test fun nextWeekMeansNextMondayOrThatWeekdayNextWeek() {
+        // 2026-12-15 is a Tuesday; next Monday is 2026-12-21.
+        assertEquals(LocalDate.of(2026, 12, 21), RequestedSchedule.expectedDate("Casa para la semana que viene", today))
+        assertEquals(LocalDate.of(2026, 12, 21), RequestedSchedule.expectedDate("Home for next week", today))
+        assertEquals(LocalDate.of(2026, 12, 25), RequestedSchedule.expectedDate("El viernes de la semana que viene", today))
+        assertEquals(LocalDate.of(2026, 12, 25), RequestedSchedule.expectedDate("Friday next week", today))
+        assertTrue(check("Casa para la semana que viene", "2026-12-21"))
+        assertFalse(check("Casa para la semana que viene", "2026-12-22"))
+        assertTrue(check("Limpiar en casa lo hago mañana", "2026-12-16"))
+    }
+
+    @Test fun relativePhrasesResolve() {
+        // today = Tuesday 2026-12-15.
+        assertEquals(LocalDate.of(2026, 12, 18), RequestedSchedule.expectedDate("dentro de 3 días", today))
+        assertEquals(LocalDate.of(2026, 12, 18), RequestedSchedule.expectedDate("in 3 days", today))
+        assertEquals(LocalDate.of(2026, 12, 22), RequestedSchedule.expectedDate("en una semana", today))
+        assertEquals(LocalDate.of(2026, 12, 22), RequestedSchedule.expectedDate("in a week", today))
+        assertEquals(LocalDate.of(2026, 12, 19), RequestedSchedule.expectedDate("este fin de semana", today))
+        assertEquals(LocalDate.of(2026, 12, 19), RequestedSchedule.expectedDate("this weekend", today))
+        assertEquals(today, RequestedSchedule.expectedDate("esta noche", today))
+        assertEquals(today, RequestedSchedule.expectedDate("tonight", today))
+    }
 }

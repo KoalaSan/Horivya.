@@ -9,11 +9,9 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,7 +61,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -86,7 +83,6 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -120,7 +116,6 @@ import com.horivya.app.focus.FocusStatsMath
 import com.horivya.app.reminders.Notifications
 import com.horivya.app.ui.common.AiQuickActions
 import com.horivya.app.ui.common.Formatters
-import com.horivya.app.ui.common.LocalAnimationsEnabled
 import com.horivya.app.ui.common.LocalSnackbarHost
 import com.horivya.app.ui.common.horivyaViewModel
 import com.horivya.app.ui.common.showMessage
@@ -174,14 +169,10 @@ class FocusViewModel(private val c: AppContainer, private val taskId: Long) : Vi
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val animationsEnabled = c.settings.settings.map { it.animationsEnabled }.distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
-    /** The Pomodoro companion chosen in the selector; persisted in settings. */
+    /** The Pomodoro companion chosen in Settings (only there); Focus just shows it. */
     val focusCharacter: StateFlow<FocusCharacter> = c.settings.settings.map { it.focusCharacter }
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FocusCharacter.TOMI)
-
-    fun setFocusCharacter(character: FocusCharacter) {
-        c.appScope.launch { c.settings.setFocusCharacter(character) }
-    }
 
     val linkedTask: StateFlow<LinkedTask?> = (if (taskId > 0) c.tasks.observeRow(taskId) else emptyFlow())
         .map { row -> row?.task?.takeIf { it.deletedAt == null }?.let { LinkedTask(it.id, it.title, it.isCompleted, it.estimatedMinutes) } }
@@ -441,14 +432,6 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
                     ),
                 )
             }
-            if (!immersive) {
-                item {
-                    CharacterSelector(
-                        selected = character,
-                        onSelect = vm::setFocusCharacter,
-                    )
-                }
-            }
             item {
                 TaskCard(
                     title = taskTitle,
@@ -559,7 +542,10 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
                 if (idle) {
                     item {
                         AiQuickActions(
-                            actions = listOf(R.string.ai_action_focus to R.string.ai_action_focus_prompt),
+                            actions = listOf(
+                                R.string.ai_action_focus to R.string.ai_action_focus_prompt,
+                                R.string.ai104_chip_focus_pick to R.string.ai104_chip_focus_pick_prompt,
+                            ),
                             onAsk = { nav.openAi(it) },
                         )
                     }
@@ -932,86 +918,6 @@ private fun mascotMessageRes(character: FocusCharacter, moment: MascotMoment): I
             MascotMoment.Pending -> R.string.masc103_gato_pending
         }
     }
-
-/**
- * Horizontal companion picker: real (static) drawings of each character with
- * their name; the chosen one is highlighted and their trait line sits below.
- * Thumbnails run no animation clock and take no drag, so the row stays cheap.
- */
-@Composable
-private fun CharacterSelector(selected: FocusCharacter, onSelect: (FocusCharacter) -> Unit) {
-    Column(Modifier.fillMaxWidth()) {
-        Text(
-            stringResource(R.string.masc103_choose_character),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FocusCharacter.entries.forEach { character ->
-                val isSelected = character == selected
-                Surface(
-                    shape = MaterialTheme.shapes.large,
-                    color = if (isSelected) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerLow
-                    },
-                    contentColor = if (isSelected) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                    border = BorderStroke(
-                        width = if (isSelected) 2.dp else 1.dp,
-                        color = if (isSelected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                        },
-                    ),
-                    modifier = Modifier.weight(1f)
-                        .selectable(selected = isSelected, role = Role.RadioButton) { onSelect(character) },
-                ) {
-                    Column(
-                        Modifier.padding(vertical = 10.dp, horizontal = 2.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Box(Modifier.size(56.dp).clearAndSetSemantics { }) {
-                            CompositionLocalProvider(LocalAnimationsEnabled provides false) {
-                                FocusMascot(
-                                    character = character,
-                                    mood = TomatoMood.Idle,
-                                    modifier = Modifier.size(56.dp),
-                                    interactive = false,
-                                )
-                            }
-                        }
-                        Text(
-                            stringResource(character.nameRes),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                            maxLines = 1,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                        Box(
-                            Modifier.padding(top = 4.dp).size(6.dp).background(
-                                if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                CircleShape,
-                            ),
-                        )
-                    }
-                }
-            }
-        }
-        Text(
-            stringResource(selected.nameRes) + " · " + stringResource(selected.traitRes),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        )
-    }
-}
 
 @Composable
 private fun TaskCard(title: String, canChange: Boolean, onChange: () -> Unit) {

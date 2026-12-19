@@ -239,6 +239,7 @@ fun CalendarScreen(nav: AppNavigator) {
                 AiQuickActions(
                     actions = listOf(
                         R.string.ai_action_fill_gaps to R.string.ai_action_fill_gaps_prompt,
+                        R.string.ai104_chip_no_clash to R.string.ai104_chip_no_clash_prompt,
                         R.string.ai_action_organise_week to R.string.ai_action_organise_week_prompt,
                     ),
                     onAsk = { nav.openAi(it) },

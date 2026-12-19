@@ -49,9 +49,12 @@ Pull requests and other branches run [CI](../.github/workflows/ci.yml) without a
 ## Alpha releases and the 1.0.0 scheme
 
 The builds Koala actually installs come from the
-[Alpha release workflow](../.github/workflows/alpha-release.yml) on `master`: a debug APK signed with the
-persistent alpha key, published as a GitHub pre-release. Publishing one is: bump the three `HORIVYA_*` values in
-that workflow, add `docs/releases/<tag>.md`, push to `master`.
+[Alpha release workflow](../.github/workflows/alpha-release.yml) on `master`: a release APK (not debuggable, minified) signed with the
+persistent alpha key, keeping the `com.horivya.app.debug` application id so it updates in place and the
+Google OAuth client keeps working, published as a GitHub pre-release. Publishing one is: bump `version.properties` in the repository root
+(`versionCode`, `versionName`, `releaseTag`), add `docs/releases/<tag>.md`, push to `master`.
+The workflow reads the version from `version.properties` and triggers on changes to it or to
+`docs/releases/**`, so publishing never requires editing a workflow file.
 
 Until 0.0.52 the display version and the tag were the same string (`0.0.52-alpha`, tag `v0.0.52-alpha`,
 versionCode 52). That cannot express 1.0.0: the update check reads the tag's last number as the versionCode, so a
@@ -59,16 +62,16 @@ versionCode 52). That cannot express 1.0.0: the update check reads the tag's las
 
 | | Value | 1.0.0 example |
 | --- | --- | --- |
-| `HORIVYA_VERSION_NAME` | Display version: Android `versionName`, APK name, release title | `1.0.0` |
-| `HORIVYA_VERSION_CODE` | Android `versionCode`; must grow with every release | `100` |
-| `HORIVYA_RELEASE_TAG` | Git tag; its last number **is** the versionCode | `v1.0.100-alpha` |
+| `versionName` | Display version: Android `versionName`, APK name, release title | `1.0.0` |
+| `versionCode` | Android `versionCode`; must grow with every release | `100` |
+| `releaseTag` | Git tag; its last number **is** the versionCode | `v1.0.100-alpha` |
 | Release title | Exactly `Horivya <versionName>` | `Horivya 1.0.0` |
-| APK | `Horivya-v<versionName>-debug.apk` (+ `.sha256`) | `Horivya-v1.0.0-debug.apk` |
+| APK | `Horivya-v<versionName>.apk` (+ `.sha256`) | `Horivya-v1.0.4.apk` |
 | Notes | `docs/releases/<tag>.md`, in Spanish | `docs/releases/v1.0.100-alpha.md` |
 
 Rules that keep updates working:
 
-- **The tag's last number must equal `HORIVYA_VERSION_CODE`** and be higher than every previous release
+- **The tag's last number must equal `versionCode`** and be higher than every previous release
   (52 → 100 → 101 → …). The first two numbers of the tag stay `1.0` while the display version is `1.0.x`.
 - **The title must stay exactly `Horivya X.Y.Z`.** Installed apps take the version they *show* in the update
   popup from the release title when it matches that shape (`ReleaseParser.displayName`), so users see 1.0.0,
@@ -78,8 +81,9 @@ Rules that keep updates working:
   `HORIVYA_RELEASE_TAG: v1.0.101-alpha`, notes in `docs/releases/v1.0.101-alpha.md`. A display 1.1.0 would be
   code 110, tag `v1.0.110-alpha`, title `Horivya 1.1.0` — the tag's first numbers do not need to follow the
   display version, only its last number matters.
-- The release stays a **pre-release** with the `-alpha` tag suffix: debug (alpha) builds list recent releases and
-  offer `-alpha` pre-releases; the suffix is what marks a pre-release as offerable to them.
+- The release stays a **pre-release** with the `-alpha` tag suffix: alpha-channel builds list recent releases and
+  offer `-alpha` pre-releases; the suffix is what marks a pre-release as offerable to them. Since 1.0.4 the
+  published build is a release build; the alpha channel is `BuildConfig.ALPHA_UPDATES`, not `DEBUG`.
 
 ## Signing
 
@@ -122,7 +126,7 @@ the intermediate ones are skipped. That newest run builds a commit that contains
 Installed apps with the update check turned on read the releases of `KoalaSan/Horivya.` (the default
 `horivya.updateRepo`) when the app opens and every few hours in the background (a notification announces a new
 version once; tapping it opens the app and the popup). Release builds read `/releases/latest` and only offer stable releases;
-alpha (debug) builds list recent releases and also offer `-alpha` pre-releases. They offer a release when its tag's
+alpha-channel builds (`ALPHA_UPDATES`) list recent releases and also offer `-alpha` pre-releases. They offer a release when its tag's
 last number (the versionCode) is higher than their own, show its release notes in the popup, and link **Download**
 to the first `.apk` asset (falling back to the release page). The version named in the popup comes from the
 release title when it is exactly `Horivya X.Y.Z` (so 1.0.0, not the `v1.0.100-alpha` tag that encodes code 100),

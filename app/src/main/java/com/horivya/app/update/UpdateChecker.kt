@@ -21,7 +21,7 @@ class UpdateChecker(
     private val installedCode: Int = BuildConfig.VERSION_CODE,
     private val userAgent: String = "Horivya/${BuildConfig.VERSION_NAME}",
 ) {
-    val endpoint: String get() = "https://api.github.com/repos/$repo/releases" + if (BuildConfig.DEBUG) "?per_page=30" else "/latest"
+    val endpoint: String get() = "https://api.github.com/repos/$repo/releases" + if (BuildConfig.ALPHA_UPDATES) "?per_page=30" else "/latest"
 
     suspend fun check(): UpdateResult = withContext(Dispatchers.IO) {
         var connection: HttpURLConnection? = null
@@ -42,7 +42,7 @@ class UpdateChecker(
                     if (body == null) {
                         UpdateResult.Failed("response larger than $MAX_RESPONSE_BYTES bytes", reachedServer = true)
                     } else {
-                        if (BuildConfig.DEBUG) {
+                        if (BuildConfig.ALPHA_UPDATES) {
                             val releases = runCatching { Json.parseToJsonElement(body) as JsonArray }.getOrNull()
                             if (releases == null) UpdateResult.Failed("invalid release list", reachedServer = true)
                             else {

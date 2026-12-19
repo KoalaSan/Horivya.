@@ -42,7 +42,9 @@ data class AiActionRequest(
     val plan: List<PlanItemPreview>? = null,
     val breakMinutes: Int = 15,
     /** Internal compound request used to show one confirmation for mixed categories. */
-    val children: List<AiActionRequest> = emptyList()
+    val children: List<AiActionRequest> = emptyList(),
+    /** Locally computed guardrail warnings (AiRoutineGuard codes) shown in the confirmation. */
+    val warning: String? = null
 ) {
     val sensitive get() = children.isNotEmpty() || ToolRegistry.get(name)?.writes != false || name == "plan_tasks"
 
@@ -172,8 +174,53 @@ class AiActionExecutor(private val app: AppContainer) {
                     (list != null || "create_shopping_list" !in disabled)) { "AI_TOOL_DISABLED" }
                 request.copy(args = args)
             }
+            "trash_task", "move_task", "skip_task_occurrence", "pause_task_series" -> {
+                val task = app.tasks.get(request.args.optLong("taskId"))?.takeIf { it.deletedAt == null }
+                val codes = mutableListOf<String>()
+                task?.recurrence?.let { codes += AiRoutineGuard.recurringCode(it) }
+                if (request.name == "move_task" && task != null) {
+                    clashWarning(task, request)?.let { codes += it }
+                }
+                if (codes.isEmpty()) request else request.copy(warning = codes.joinToString("\n"))
+            }
+            "pause_routine", "delete_routine" -> {
+                val routine = app.routines.getRoutine(request.args.optLong("routineId"))
+                if (routine == null) request
+                else request.copy(warning = AiRoutineGuard.routineCode(routine.weekdays, routine.paused))
+            }
             else -> request
         }
+    }
+
+    /**
+     * When a reschedule lands on a routine or a fixed block, warn in the confirmation and
+     * propose the next free start. Sources: routines that run that weekday at a set time,
+     * occupied/protected availability, Google Calendar commitments and other timed tasks.
+     */
+    private suspend fun clashWarning(task: TaskEntity, request: AiActionRequest): String? {
+        val schedule = runCatching {
+            AiDateParser.schedule(request.args.getString("dueDate"), request.args.optString("startTime").ifBlank { null }, null, null)
+        }.getOrNull() ?: return null
+        val date = schedule.date ?: return null
+        val start = schedule.start ?: task.dueTime ?: return null
+        val duration = (task.estimatedMinutes ?: 30).coerceIn(5, 1440)
+        val blocks = mutableListOf<AiRoutineGuard.Block>()
+        app.routines.getRoutines().filter { !it.paused && it.timeMinutes != null &&
+            it.weekdays and (1 shl (date.dayOfWeek.value - 1)) != 0
+        }.forEach { blocks += AiRoutineGuard.Block(it.name, it.timeMinutes!!, it.timeMinutes + 30) }
+        val day = app.planningRequest(date, PlanningHorizon.DAY)
+        day.manualBlocks.filter { it.date == date }.forEach {
+            blocks += AiRoutineGuard.Block(it.label, it.startMinute, it.endMinute)
+        }
+        com.horivya.app.domain.AvailabilityLogic.dayBlocks(day.availability, date)
+            .filter { it.kind == AvailabilityKinds.OCCUPIED || it.kind == AvailabilityKinds.PROTECTED }
+            .forEach { blocks += AiRoutineGuard.Block(it.label.ifBlank { it.category }, it.startMinute, it.endMinute) }
+        day.tasks.filter { it.id != task.id && it.dueDate == date && it.dueTime != null }.forEach {
+            val from = it.dueTime!!.hour * 60 + it.dueTime.minute
+            blocks += AiRoutineGuard.Block(it.title, from, from + it.durationMinutes)
+        }
+        val clash = AiRoutineGuard.clash(start.hour * 60 + start.minute, duration, blocks) ?: return null
+        return AiRoutineGuard.clashCode(clash)
     }
 
     /** Executes a confirmed request, using its edited preview when one is attached. */
@@ -331,19 +378,58 @@ class AiActionExecutor(private val app: AppContainer) {
             "rename_task" -> {
                 val old = task()
                 app.tasks.rename(old.id, request.args.getString("title"))
-                AiActionResult("TASK_RENAMED:${old.id}")
+                AiActionResult("TASK_RENAMED:${old.id}") { app.tasks.rename(old.id, old.title) }
             }
-            "duplicate_task" -> AiActionResult("TASK_DUPLICATED:" + requireNotNull(app.tasks.duplicate(task().id)))
+            "duplicate_task" -> {
+                val copyId = requireNotNull(app.tasks.duplicate(task().id))
+                AiActionResult("TASK_DUPLICATED:$copyId") { app.tasks.moveToTrash(listOf(copyId)) }
+            }
             "trash_task" -> {
-                val id = task().id
-                app.tasks.moveToTrash(listOf(id))
-                AiActionResult("TASK_TRASHED:$id") { app.tasks.restoreFromTrash(listOf(id)) }
+                val old = task()
+                app.tasks.moveToTrash(listOf(old.id))
+                AiActionResult("TASK_TRASHED:${old.id}:${old.title}") { app.tasks.restoreFromTrash(listOf(old.id)) }
+            }
+            "skip_task_occurrence" -> {
+                val old = task()
+                require(old.recurrence != null) { "NOT_RECURRING" }
+                val undo = app.tasks.skipOccurrence(old.id) ?: error("ACTION_FAILED")
+                AiActionResult("TASK_OCCURRENCE_SKIPPED:${old.id}:${old.title}") { app.tasks.undoCompletion(undo) }
+            }
+            "pause_task_series" -> {
+                val old = task()
+                require(old.recurrence != null) { "NOT_RECURRING" }
+                val paused = request.args.getBoolean("paused")
+                app.tasks.setSeriesPaused(old.id, paused)
+                AiActionResult("TASK_SERIES_${if (paused) "PAUSED" else "RESUMED"}:${old.id}:${old.title}") {
+                    app.tasks.setSeriesPaused(old.id, !paused)
+                }
+            }
+            "pause_routine" -> {
+                val routine = requireNotNull(app.routines.getRoutine(request.args.getLong("routineId"))) { "ROUTINE_NOT_FOUND" }
+                val paused = request.args.getBoolean("paused")
+                app.routines.setPaused(routine.id, paused)
+                AiActionResult("ROUTINE_${if (paused) "PAUSED" else "RESUMED"}:${routine.id}:${routine.name}") {
+                    app.routines.setPaused(routine.id, !paused)
+                }
+            }
+            "delete_routine" -> {
+                val routine = requireNotNull(app.routines.getRoutine(request.args.getLong("routineId"))) { "ROUTINE_NOT_FOUND" }
+                val steps = app.routines.getSteps(routine.id)
+                app.routines.delete(routine.id)
+                AiActionResult("ROUTINE_DELETED:${routine.id}:${routine.name}") {
+                    app.routines.create(com.horivya.app.data.repo.RoutineDraft(
+                        name = routine.name, emoji = routine.emoji, color = routine.color,
+                        weekdays = routine.weekdays, timeMinutes = routine.timeMinutes,
+                        steps = steps.map { com.horivya.app.data.repo.StepDraft(title = it.title) },
+                    ))
+                }
             }
             "create_routine" -> {
                 val days = request.args.getInt("weekdays").also { require(it in 1..127) }
                 val step = com.horivya.app.data.repo.StepDraft(title = request.args.getString("step"))
                 val draft = com.horivya.app.data.repo.RoutineDraft(request.args.getString("title"), weekdays = days, steps = listOf(step))
-                AiActionResult("ROUTINE_CREATED:" + app.routines.create(draft))
+                val routineId = app.routines.create(draft)
+                AiActionResult("ROUTINE_CREATED:$routineId") { app.routines.delete(routineId) }
             }
             "complete_routine" -> {
                 val date = AiDateParser.parse(request.args.getString("date"))
@@ -351,7 +437,7 @@ class AiActionExecutor(private val app: AppContainer) {
                 require(!date.isAfter(LocalDate.now()) && routine.weekdays and (1 shl (date.dayOfWeek.value - 1)) != 0)
                 require(app.routines.getSteps(routine.id).isNotEmpty())
                 app.routines.checkAll(routine.id, date)
-                AiActionResult("ROUTINE_COMPLETED:${routine.id}:$date")
+                AiActionResult("ROUTINE_COMPLETED:${routine.id}:$date") { app.routines.resetDay(routine.id, date) }
             }
             "create_shopping_list" -> {
                 val title = request.args.getString("title").trim()
@@ -372,7 +458,7 @@ class AiActionExecutor(private val app: AppContainer) {
                 if (request.name == "check_item") {
                     val item = items.single { it.id == request.args.getLong("itemId") }
                     app.shopping.setChecked(item.id, true)
-                    AiActionResult("ITEM_CHECKED:${item.id}")
+                    AiActionResult("ITEM_CHECKED:${item.id}") { app.shopping.setChecked(item.id, item.checked) }
                 } else AiActionResult(org.json.JSONArray(items.take(20).map {
                     org.json.JSONObject().put("id", it.id).put("name", it.name.take(80)).put("quantity", it.quantity).put("checked", it.checked).put("category", it.category)
                 }).toString())
@@ -456,7 +542,11 @@ class AiActionExecutor(private val app: AppContainer) {
                 val matches = app.tasks.search(request.args.getString("query")).first().take(8)
                 AiActionResult(org.json.JSONArray(matches.map { row -> org.json.JSONObject()
                     .put("id", row.task.id).put("title", row.task.title.take(100)).put("date", row.task.dueDate?.toString())
-                        .put("unfinished", com.horivya.app.domain.UnfinishedTask.isUnfinished(row.task)) }).toString())
+                        .put("time", row.task.dueTime?.toString()).put("completed", row.task.isCompleted)
+                        .put("unfinished", com.horivya.app.domain.UnfinishedTask.isUnfinished(row.task))
+                        .put("recurring", row.task.recurrence?.let { rule -> org.json.JSONObject()
+                            .put("frequency", rule.frequency.name).put("interval", rule.interval)
+                            .put("weekdays", rule.weekdays).put("paused", rule.paused) }) }).toString())
             }
             "list_shopping_lists" -> AiActionResult(org.json.JSONArray(app.shopping.getLists().take(20).map {
                 org.json.JSONObject().put("id", it.id).put("name", it.name.take(100))
@@ -472,19 +562,21 @@ class AiActionExecutor(private val app: AppContainer) {
                 val old = task()
                 val schedule = AiDateParser.schedule(request.args.getString("dueDate"), request.args.optString("startTime").ifBlank { null }, null, null)
                 app.tasks.setDueDate(listOf(old.id), schedule.date, schedule.start)
-                AiActionResult("TASK_MOVED:${old.id}:${schedule.date}:${schedule.start ?: old.dueTime ?: ""}")
+                AiActionResult("TASK_MOVED:${old.id}:${old.title}:${schedule.date}:${schedule.start ?: old.dueTime ?: ""}") {
+                    app.tasks.setDueDate(listOf(old.id), old.dueDate, old.dueTime, keepTime = false)
+                }
             }
             "reopen_task" -> {
                 val old = task()
                 require(old.isCompleted)
                 app.tasks.reopen(old.id)
-                AiActionResult("TASK_REOPENED:${old.id}")
+                AiActionResult("TASK_REOPENED:${old.id}") { app.tasks.complete(old.id) }
             }
             "set_task_priority" -> {
                 val old = task()
                 val priority = request.args.getInt("priority").also { require(it in 0..3) }
                 app.tasks.setPriority(listOf(old.id), priority)
-                AiActionResult("TASK_PRIORITY:${old.id}:$priority")
+                AiActionResult("TASK_PRIORITY:${old.id}:$priority") { app.tasks.setPriority(listOf(old.id), old.priority) }
             }
             "create_subtask" -> {
                 val parent = task()
@@ -609,19 +701,29 @@ class AiActionExecutor(private val app: AppContainer) {
                             .put("startMinute", it.startMinute).put("endMinute", it.endMinute)
                     })).toString())
             }
-            "list_routines" -> AiActionResult("ROUTINES:" + app.routines.getRoutines().take(20).joinToString("; ") { "${it.id}:${it.name}" })
+            "list_routines" -> AiActionResult(org.json.JSONArray(app.routines.getRoutines().take(20).map {
+                org.json.JSONObject().put("id", it.id).put("name", it.name.take(100))
+                    .put("weekdays", it.weekdays).put("timeMinutes", it.timeMinutes).put("paused", it.paused)
+            }).toString())
             "availability_summary" -> AiActionResult("AVAILABILITY:${app.availability.allBlocks().size}:${app.availability.preferences().minimumBreakMinutes}")
             "statistics" -> AiActionResult("STATISTICS:${app.tasks.observeOpenCount().first()}:${app.tasks.observeOverdueCount(LocalDate.now()).first()}")
             "get_task_details" -> {
                 val task = app.tasks.get(request.args.optLong("taskId").also { require(it > 0) }) ?: error("TASK_NOT_FOUND")
-                AiActionResult("TASK_DETAILS:${task.id}:${task.estimatedMinutes ?: 0}:${task.dueDate ?: "none"}")
+                AiActionResult(org.json.JSONObject().put("id", task.id).put("title", task.title.take(100))
+                    .put("date", task.dueDate?.toString()).put("time", task.dueTime?.toString())
+                    .put("estimatedMinutes", task.estimatedMinutes).put("priority", task.priority)
+                    .put("completed", task.isCompleted)
+                    .put("unfinished", com.horivya.app.domain.UnfinishedTask.isUnfinished(task))
+                    .put("recurring", task.recurrence?.let { rule -> org.json.JSONObject()
+                        .put("frequency", rule.frequency.name).put("interval", rule.interval)
+                        .put("weekdays", rule.weekdays).put("paused", rule.paused) }).toString())
             }
             "set_task_duration" -> {
                 val id = request.args.optLong("taskId").also { require(it > 0) }
                 val minutes = request.args.optInt("estimatedMinutes").also { require(it in 1..1440) }
-                require(app.tasks.get(id) != null)
+                val before = requireNotNull(app.tasks.get(id))
                 app.tasks.setEstimatedMinutes(id, minutes)
-                AiActionResult("TASK_DURATION_SET:$id:$minutes")
+                AiActionResult("TASK_DURATION_SET:$id:$minutes") { app.tasks.setEstimatedMinutes(id, before.estimatedMinutes) }
             }
             "gamification_stats" -> {
                 val events = app.gamification.observeAll().first()

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_op_skip_task_occurrence">Skip only this once</string>
+    <string name="ai_op_pause_task_series">Pause or resume repeating task</string>
+    <string name="ai_op_pause_routine">Pause or resume routine</string>
+    <string name="ai_op_delete_routine">Delete whole routine</string>
+    <string name="ai_arg_paused">Paused</string>
+    <string name="guard104_title">Careful: this is constant</string>
+    <string name="guard104_daily">Repeats every day</string>
+    <string name="guard104_daily_n">Repeats every %1$d days</string>
+    <string name="guard104_weekly">Repeats every week</string>
+    <string name="guard104_weekly_n">Repeats every %1$d weeks</string>
+    <string name="guard104_monthly">Repeats every month</string>
+    <string name="guard104_monthly_n">Repeats every %1$d months</string>
+    <string name="guard104_yearly">Repeats every year</string>
+    <string name="guard104_yearly_n">Repeats every %1$d years</string>
+    <string name="guard104_on_days">on %1$s</string>
+    <string name="guard104_routine">It is a routine: %1$s</string>
+    <string name="guard104_every_day">every day</string>
+    <string name="guard104_paused_now">currently paused</string>
+    <string name="guard104_whole_series">This would delete the whole series, not just this once.</string>
+    <string name="guard104_only_occurrence">Only this once changes; it will keep repeating.</string>
+    <string name="guard104_pause_note">It stays paused until you resume it; nothing is deleted.</string>
+    <string name="guard104_delete_routine">This deletes the whole routine and its steps.</string>
+    <string name="guard104_clash">Clashes with “%1$s” (%2$s–%3$s).</string>
+    <string name="guard104_clash_alt">Free from %1$s if you prefer moving it there.</string>
+    <string name="guard104_clash_none">No free slot is left that day afterwards.</string>
+    <string name="ai104_chip_byname">Delete/move by name</string>
+    <string name="ai104_chip_byname_prompt">Delete or move a task by its name: </string>
+    <string name="ai104_chip_pause_routine">Pause a routine</string>
+    <string name="ai104_chip_pause_routine_prompt">Pause this routine (do not delete it): </string>
+    <string name="ai104_chip_no_clash">Move without clashing</string>
+    <string name="ai104_chip_no_clash_prompt">Reschedule this avoiding my routines and fixed blocks: </string>
+    <string name="ai104_chip_week_shop">Week shopping</string>
+    <string name="ai104_chip_week_shop_prompt">Plan my shopping for this week from my tasks and routines</string>
+    <string name="ai104_chip_focus_pick">Pick my focus task</string>
+    <string name="ai104_chip_focus_pick_prompt">Pick the best task for a focus session now and prepare it</string>
+    <string name="ai104_chip_report">My week report</string>
+    <string name="ai104_chip_report_prompt">Give me a report of my week and what to improve</string>
+    <string name="ai104_example_delete_chip">Delete by name</string>
+    <string name="ai104_example_delete_prompt">Delete cleaning at home</string>
+    <string name="ai104_example_pause_chip">Pause a routine</string>
+    <string name="ai104_example_pause_prompt">Pause my gym routine, do not delete it</string>
+    <string name="set104_search_results">%1$d settings found</string>
+</resources>

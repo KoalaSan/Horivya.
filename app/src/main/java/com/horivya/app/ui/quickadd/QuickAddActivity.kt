@@ -53,6 +53,8 @@ class QuickAddActivity : ComponentActivity() {
                 dueToday = due == "today",
                 dueTomorrow = due == "tomorrow",
                 text = shared,
+                sharedImage = intent.action == Intent.ACTION_SEND &&
+                    intent.type?.startsWith("image/") == true,
             )
         }
     }

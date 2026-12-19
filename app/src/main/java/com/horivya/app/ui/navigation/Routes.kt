@@ -27,6 +27,8 @@ sealed interface Route {
     @Serializable data object Reports : Route
     @Serializable data class Focus(val taskId: Long = 0) : Route
     @Serializable data object About : Route
+    @Serializable data object OneStep : Route
+    @Serializable data object NightReview : Route
 }
 
 /** Names of the smart views a [Route.TaskList] can show. */
@@ -73,6 +75,8 @@ interface AppNavigator {
     fun openReports()
     fun openFocus(taskId: Long = 0)
     fun openAbout()
+    fun openOneStep()
+    fun openNightReview()
     /** Opens the Quick Add sheet with optional defaults. */
     fun quickAdd(listId: Long? = null, dueToday: Boolean = false, dueDate: java.time.LocalDate? = null)
 }

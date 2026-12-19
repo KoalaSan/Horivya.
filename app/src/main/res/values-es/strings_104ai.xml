@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_op_skip_task_occurrence">Saltar solo esta vez</string>
+    <string name="ai_op_pause_task_series">Pausar o reanudar tarea recurrente</string>
+    <string name="ai_op_pause_routine">Pausar o reanudar rutina</string>
+    <string name="ai_op_delete_routine">Borrar la rutina entera</string>
+    <string name="ai_arg_paused">En pausa</string>
+    <string name="guard104_title">Ojo: esto es constante</string>
+    <string name="guard104_daily">Se repite cada día</string>
+    <string name="guard104_daily_n">Se repite cada %1$d días</string>
+    <string name="guard104_weekly">Se repite cada semana</string>
+    <string name="guard104_weekly_n">Se repite cada %1$d semanas</string>
+    <string name="guard104_monthly">Se repite cada mes</string>
+    <string name="guard104_monthly_n">Se repite cada %1$d meses</string>
+    <string name="guard104_yearly">Se repite cada año</string>
+    <string name="guard104_yearly_n">Se repite cada %1$d años</string>
+    <string name="guard104_on_days">los %1$s</string>
+    <string name="guard104_routine">Es una rutina: %1$s</string>
+    <string name="guard104_every_day">todos los días</string>
+    <string name="guard104_paused_now">ahora en pausa</string>
+    <string name="guard104_whole_series">Esto borraría la serie entera, no solo esta vez.</string>
+    <string name="guard104_only_occurrence">Solo cambia esta vez; seguirá repitiéndose.</string>
+    <string name="guard104_pause_note">Quedará en pausa hasta que la reanudes; no se borra nada.</string>
+    <string name="guard104_delete_routine">Esto borra la rutina entera y sus pasos.</string>
+    <string name="guard104_clash">Choca con «%1$s» (%2$s–%3$s).</string>
+    <string name="guard104_clash_alt">Hueco libre desde las %1$s si prefieres moverla ahí.</string>
+    <string name="guard104_clash_none">No queda hueco libre ese día después.</string>
+    <string name="ai104_chip_byname">Borrar/mover por nombre</string>
+    <string name="ai104_chip_byname_prompt">Borra o mueve una tarea por su nombre: </string>
+    <string name="ai104_chip_pause_routine">Pausar una rutina</string>
+    <string name="ai104_chip_pause_routine_prompt">Pausa esta rutina (no la borres): </string>
+    <string name="ai104_chip_no_clash">Mover sin chocar</string>
+    <string name="ai104_chip_no_clash_prompt">Reprograma esto evitando mis rutinas y bloques fijos: </string>
+    <string name="ai104_chip_week_shop">Compra de la semana</string>
+    <string name="ai104_chip_week_shop_prompt">Planifica mi compra de esta semana según mis tareas y rutinas</string>
+    <string name="ai104_chip_focus_pick">Elige mi tarea de foco</string>
+    <string name="ai104_chip_focus_pick_prompt">Elige la mejor tarea para una sesión de foco ahora y prepárala</string>
+    <string name="ai104_chip_report">Reporte de mi semana</string>
+    <string name="ai104_chip_report_prompt">Dame un reporte de mi semana y qué mejorar</string>
+    <string name="ai104_example_delete_chip">Borrar por nombre</string>
+    <string name="ai104_example_delete_prompt">Borra limpiar en casa</string>
+    <string name="ai104_example_pause_chip">Pausar una rutina</string>
+    <string name="ai104_example_pause_prompt">Pausa mi rutina de gimnasio, no la borres</string>
+    <string name="set104_search_results">%1$d ajustes encontrados</string>
+</resources>
