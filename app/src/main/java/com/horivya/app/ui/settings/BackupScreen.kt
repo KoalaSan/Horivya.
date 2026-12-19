@@ -255,6 +255,7 @@ fun BackupScreen(nav: AppNavigator) {
         val current = preview.current
         AlertDialog(
             onDismissRequest = { confirmReplace = false },
+            shape = MaterialTheme.shapes.extraLarge,
             icon = { Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             title = { Text(stringResource(R.string.backup_replace_title)) },
             text = {

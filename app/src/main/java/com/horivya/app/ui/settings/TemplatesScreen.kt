@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -152,6 +153,11 @@ fun TemplatesScreen(nav: AppNavigator) {
                 EmptyState(
                     title = stringResource(R.string.templates_empty_title),
                     message = stringResource(R.string.templates_empty_message),
+                    action = {
+                        Button(onClick = { creating = true }) {
+                            Text(stringResource(R.string.templates_new))
+                        }
+                    },
                 )
             }
             return@SettingsScaffold
@@ -283,6 +289,7 @@ private fun TemplateEditor(initial: TemplateEntity?, onSave: (TemplateEntity) ->
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.extraLarge,
         title = { Text(stringResource(if (initial == null) R.string.templates_new else R.string.templates_edit)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {

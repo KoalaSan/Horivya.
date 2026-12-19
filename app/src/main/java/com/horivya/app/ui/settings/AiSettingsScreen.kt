@@ -239,10 +239,10 @@ fun AiSettingsScreen(nav: AppNavigator) {
         }
     }
     if (showKey) {
-        AlertDialog(onDismissRequest = { showKey = false }, title = { Text(stringResource(R.string.ai_settings_key)) }, text = { OutlinedTextField(keyDraft, { keyDraft = it }, label = { Text(stringResource(R.string.ai_settings_key_label)) }, visualTransformation = PasswordVisualTransformation(), singleLine = true) }, confirmButton = { TextButton(enabled = keyDraft.isNotBlank(), onClick = { secure.save(keyDraft); keyDraft = ""; hasKey = true; authorizedModels = secure.automaticModels(); models = emptyList(); write { setGeminiEnabled(true); setAiAutomaticModel(false) }; showKey = false }) { Text(stringResource(R.string.ai_settings_save_key)) } }, dismissButton = { TextButton(onClick = { showKey = false; keyDraft = "" }) { Text(stringResource(R.string.action_cancel)) } })
+        AlertDialog(onDismissRequest = { showKey = false }, shape = MaterialTheme.shapes.extraLarge, title = { Text(stringResource(R.string.ai_settings_key)) }, text = { OutlinedTextField(keyDraft, { keyDraft = it }, label = { Text(stringResource(R.string.ai_settings_key_label)) }, visualTransformation = PasswordVisualTransformation(), singleLine = true) }, confirmButton = { TextButton(enabled = keyDraft.isNotBlank(), onClick = { secure.save(keyDraft); keyDraft = ""; hasKey = true; authorizedModels = secure.automaticModels(); models = emptyList(); write { setGeminiEnabled(true); setAiAutomaticModel(false) }; showKey = false }) { Text(stringResource(R.string.ai_settings_save_key)) } }, dismissButton = { TextButton(onClick = { showKey = false; keyDraft = "" }) { Text(stringResource(R.string.action_cancel)) } })
     }
     if (verifyModels) {
-        AlertDialog(onDismissRequest = { verifyModels = false }, title = { Text(stringResource(R.string.ai_auto_model_verify)) }, text = {
+        AlertDialog(onDismissRequest = { verifyModels = false }, shape = MaterialTheme.shapes.extraLarge, title = { Text(stringResource(R.string.ai_auto_model_verify)) }, text = {
             Text(stringResource(R.string.ai_auto_model_verify_summary) + "\n\n" + models.filter { it.name in authorizedModels }.joinToString("\n") { it.displayName })
         }, confirmButton = { TextButton(onClick = {
             verifyModels = false; busy = true; message = null
@@ -269,10 +269,10 @@ fun AiSettingsScreen(nav: AppNavigator) {
         }) { Text(stringResource(R.string.action_confirm)) } }, dismissButton = { TextButton(onClick = { verifyModels = false }) { Text(stringResource(R.string.action_cancel)) } })
     }
     if (custom) {
-        AlertDialog(onDismissRequest = { custom = false }, title = { Text(stringResource(R.string.ai_settings_custom)) }, text = { OutlinedTextField(settings.aiCustomInstructions, { write { setAiCustomInstructions(it) } }, label = { Text(stringResource(R.string.ai_settings_custom_hint)) }, minLines = 3) }, confirmButton = { TextButton(onClick = { custom = false }) { Text(stringResource(R.string.action_done)) } })
+        AlertDialog(onDismissRequest = { custom = false }, shape = MaterialTheme.shapes.extraLarge, title = { Text(stringResource(R.string.ai_settings_custom)) }, text = { OutlinedTextField(settings.aiCustomInstructions, { write { setAiCustomInstructions(it) } }, label = { Text(stringResource(R.string.ai_settings_custom_hint)) }, minLines = 3) }, confirmButton = { TextButton(onClick = { custom = false }) { Text(stringResource(R.string.action_done)) } })
     }
     if (restore) {
-        AlertDialog(onDismissRequest = { restore = false }, title = { Text(stringResource(R.string.ai_settings_restore_confirm)) }, text = { Text(stringResource(R.string.ai_settings_restore_text)) }, confirmButton = { TextButton(onClick = { write { resetAiSettings() }; restore = false }) { Text(stringResource(R.string.action_confirm)) } }, dismissButton = { TextButton(onClick = { restore = false }) { Text(stringResource(R.string.action_cancel)) } })
+        AlertDialog(onDismissRequest = { restore = false }, shape = MaterialTheme.shapes.extraLarge, title = { Text(stringResource(R.string.ai_settings_restore_confirm)) }, text = { Text(stringResource(R.string.ai_settings_restore_text)) }, confirmButton = { TextButton(onClick = { write { resetAiSettings() }; restore = false }) { Text(stringResource(R.string.action_confirm)) } }, dismissButton = { TextButton(onClick = { restore = false }) { Text(stringResource(R.string.action_cancel)) } })
     }
 }
 
