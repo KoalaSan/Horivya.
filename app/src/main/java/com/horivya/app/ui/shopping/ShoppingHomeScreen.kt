@@ -72,6 +72,7 @@ import com.horivya.app.data.db.TemplateEntity
 import com.horivya.app.data.db.TemplateKind
 import com.horivya.app.data.repo.ShoppingRepository
 import com.horivya.app.data.repo.TemplateRepository
+import com.horivya.app.ui.common.AiQuickActions
 import com.horivya.app.ui.common.ConfirmDialog
 import com.horivya.app.ui.common.EmptyState
 import com.horivya.app.ui.common.LocalSnackbarHost
@@ -214,6 +215,15 @@ fun ShoppingHomeScreen(nav: AppNavigator) {
                 ),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                item(key = "ai-actions") {
+                    AiQuickActions(
+                        actions = listOf(
+                            R.string.ai_action_aisles to R.string.ai_action_aisles_prompt,
+                            R.string.ai_action_missing to R.string.ai_action_missing_prompt,
+                        ),
+                        onAsk = { nav.openAi(it) },
+                    )
+                }
                 items(current, key = { it.list.id }) { row ->
                     ShoppingListCard(
                         row = row,
