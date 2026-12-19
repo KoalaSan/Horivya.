@@ -16,6 +16,7 @@ class ReleaseParserTest {
     }
     private fun release(
         tag: String = "v1.0.42",
+        name: String? = null,
         draft: Boolean = false,
         prerelease: Boolean = false,
         body: String? = "## Changes since v1.0.41\n\n- Streaks for routines\n- **Faster** widgets",
@@ -30,7 +31,7 @@ class ReleaseParserTest {
           "url": "https://api.github.com/repos/o/r/releases/1",
           "html_url": "https://github.com/o/r/releases/tag/$tag",
           "tag_name": "$tag",
-          "name": "Horivya $tag",
+          "name": "${name ?: "Horivya $tag"}",
           "draft": $draft,
           "prerelease": $prerelease,
           "body": ${body?.let { "\"" + it.replace("\n", "\\n") + "\"" } ?: "null"},
@@ -53,6 +54,40 @@ class ReleaseParserTest {
         assertEquals("https://github.com/o/r/releases/download/v1.0.42/Horivya-v1.0.42-release.apk", info.downloadUrl)
         assertEquals("https://github.com/o/r/releases/tag/v1.0.42", info.pageUrl)
         assertEquals("Changes since v1.0.41\n\n• Streaks for routines\n• Faster widgets", info.notes)
+    }
+
+    @Test
+    fun displayVersionComesFromTheReleaseTitleWhenItMatches() {
+        // 1.0.0 scheme: the tag encodes versionCode 100, the title shows 1.0.0.
+        val body = release(tag = "v1.0.100-alpha", name = "Horivya 1.0.0", prerelease = true)
+        val parsed = ReleaseParser.parse(body, allowAlpha = true) as ParsedRelease.Stable
+        assertEquals(100, parsed.info.versionCode)
+        assertEquals("1.0.0", parsed.info.versionName)
+        // A later release keeps its own display version, whatever the tag's code is.
+        val later = ReleaseParser.parse(
+            release(tag = "v1.0.101-alpha", name = "Horivya 1.0.1", prerelease = true),
+            allowAlpha = true
+        ) as ParsedRelease.Stable
+        assertEquals(101, later.info.versionCode)
+        assertEquals("1.0.1", later.info.versionName)
+        assertEquals("1.0.0", ReleaseParser.displayName("  Horivya 1.0.0  "))
+        assertEquals("1.0.0", ReleaseParser.displayName("Horivya 1.0.0-alpha"))
+    }
+
+    @Test
+    fun titlesThatDoNotMatchFallBackToTheTag() {
+        // Old-style titles ("Horivya v0.0.52-alpha"), anything else, or no title at all:
+        // the tag without its "v" is shown, exactly as before 1.0.0.
+        listOf("Horivya v1.0.100-alpha", "Horivya nightly", "Horivya 1.0", "Other 2.0.0", "", "1.0.0")
+            .forEach { name ->
+                val parsed = ReleaseParser.parse(
+                    release(tag = "v1.0.100-alpha", name = name, prerelease = true),
+                    allowAlpha = true
+                ) as ParsedRelease.Stable
+                assertEquals("name '$name'", "1.0.100-alpha", parsed.info.versionName)
+                assertEquals(100, parsed.info.versionCode)
+            }
+        assertNull(ReleaseParser.displayName(null))
     }
 
     @Test
