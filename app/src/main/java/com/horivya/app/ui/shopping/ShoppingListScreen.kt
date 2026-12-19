@@ -598,6 +598,22 @@ private fun ShoppingItemRow(
                     if (item.note.isNotBlank()) {
                         Text(item.note, style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
+                    if (item.category.isNotBlank()) {
+                        // Aisle pill, same as the Compra tab (category is persisted, AI grouping writes it).
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = RoundedCornerShape(999.dp),
+                            modifier = Modifier.padding(top = 4.dp),
+                        ) {
+                            Text(
+                                categoryLabel(item.category),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
                 }
                 if (qty.isNotEmpty()) {
                     Spacer(Modifier.width(8.dp))
