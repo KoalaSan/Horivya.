@@ -1,11 +1,14 @@
 package com.horivya.app.ui.onboarding
 
 import android.Manifest
+import android.app.AlarmManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -14,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,9 +25,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccessAlarm
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +57,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -66,7 +80,11 @@ import com.horivya.app.ui.availability.WeeklyScheduleEditor
 import com.horivya.app.ui.availability.GoogleCalendarSettings
 import com.horivya.app.ui.availability.DAYS
 import com.horivya.app.ui.availability.scheduleBlockLabel
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.horivya.app.reminders.Notifications
 import com.horivya.app.ui.common.applyAppLanguage
+import com.horivya.app.ui.update.UpdateInstaller
 import kotlinx.coroutines.launch
 
 private const val LAST_STEP = 7
@@ -92,7 +110,6 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
     val secure = remember { GeminiSecureStore(context) }
     var hasGeminiKey by remember { mutableStateOf(!secure.read().isNullOrBlank()) }
     val gateway = remember { GeminiGateway(secure) }
-    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     // Persist appearance as soon as it is selected. Locale changes and activity recreation
     // during onboarding must not restore an older theme from DataStore.
@@ -211,13 +228,13 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
                                 modifier = Modifier.fillMaxWidth(),
                             ) { Text(stringResource(R.string.onboarding_with_ai)) }
                         }
-                        6 -> PermissionsStep(onRequest = { if (Build.VERSION.SDK_INT >= 33) notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }, onContinue = { saveProgress(7) })
+                        6 -> PermissionsStep(onContinue = { saveProgress(7) })
                         else -> SummaryStep(name, goals, model, onFinish = { scope.launch { app.container.settings.setOnboardingDone(true); onFinished() } })
                     }
                 }
             }
             Spacer(Modifier.height(24.dp))
-            if (step != 0 && step != 3 && step != 5 && step != 6 && step != LAST_STEP) OutlinedButton(onClick = { saveProgress(step - 1) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.onboarding_back)) }
+            if (step != 0 && step != 3 && step != 5 && step != 6) OutlinedButton(onClick = { saveProgress(step - 1) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.onboarding_back)) }
             if (step == 0) Button(onClick = { saveProgress(1) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.onboarding_start)) }
             if (step in listOf(1, 2)) Button(onClick = { saveProgress(step + 1) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.onboarding_continue)) }
             Spacer(Modifier.height(28.dp))
@@ -319,7 +336,247 @@ private fun ScheduleStep(app: HorivyaApp, onCreated: () -> Unit) {
     Text(stringResource(R.string.ai_byok_info))
     Button(onClick = onModels, enabled = (hasGeminiKey || apiKey.isNotBlank()) && !busy, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.onboarding_detect_models)) }; if (models.isNotEmpty()) { Text(stringResource(R.string.onboarding_model)); models.forEach { item -> FilterChip(model == item.name, { onModel(item.name) }, label = { Text(item.displayName) }) }; Button(onClick = onTest, enabled = model.isNotBlank() && !busy, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.onboarding_test_connection)) } }; if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp)); if (message != null) Text(message, color = if (message == stringResource(R.string.onboarding_connection_ok)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant); HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)); OutlinedButton(onClick = onSkip, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.onboarding_without_ai)) } }
 
-@Composable private fun PermissionsStep(onRequest: () -> Unit, onContinue: () -> Unit) { Text(stringResource(R.string.onboarding_permissions_title), style = MaterialTheme.typography.headlineSmall); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.onboarding_permissions_text)); Spacer(Modifier.height(12.dp)); Button(onClick = onRequest, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.onboarding_allow_notifications)) }; OutlinedButton(onClick = onContinue, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.onboarding_continue)) } }
+/**
+ * Every permission Horivya actually declares and can ask for, explained one by one. Nothing blocks:
+ * each row can be granted, left for later, and the whole step can be skipped. Statuses are re-read
+ * on every resume, so coming back from a system settings screen updates the rows in place.
+ * (INTERNET, VIBRATE and RECEIVE_BOOT_COMPLETED need no runtime grant, so they are not listed.)
+ */
+@Composable
+private fun PermissionsStep(onContinue: () -> Unit) {
+    val context = LocalContext.current
+    var revision by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        revision++
+        onPauseOrDispose { }
+    }
+    // Rows the user chose to leave for later, and rows Android refused (so we offer system settings instead).
+    var later by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    var denied by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    var pendingKey by rememberSaveable { mutableStateOf("") }
+
+    fun granted(permission: String): Boolean =
+        ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+    // Keyed on revision, so every status is re-read after a resume or a permission result.
+    val notificationsOk = remember(revision) { Notifications.canPost(context) }
+    val exactOk = remember(revision) {
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
+    }
+    val calendarRead = remember(revision) { granted(Manifest.permission.READ_CALENDAR) }
+    val calendarWrite = remember(revision) { granted(Manifest.permission.WRITE_CALENDAR) }
+    val micOk = remember(revision) { granted(Manifest.permission.RECORD_AUDIO) }
+    val installOk = remember(revision) { UpdateInstaller.canInstallPackages(context) }
+
+    val singleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (!ok && pendingKey.isNotEmpty()) denied = (denied + pendingKey).distinct()
+        revision++
+    }
+    val calendarLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        if (result.values.any { !it }) denied = (denied + "calendar").distinct()
+        revision++
+    }
+
+    fun openSafely(intent: Intent) {
+        try {
+            context.startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            openAppDetails(context)
+        } catch (_: SecurityException) {
+            openAppDetails(context)
+        }
+    }
+
+    Text(stringResource(R.string.perm101_onboarding_title), style = MaterialTheme.typography.headlineSmall)
+    Spacer(Modifier.height(8.dp))
+    Text(stringResource(R.string.perm101_onboarding_intro), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Spacer(Modifier.height(16.dp))
+
+    PermissionCard(
+        icon = { Icon(Icons.Outlined.NotificationsActive, contentDescription = null) },
+        title = stringResource(R.string.perm101_notifications_title),
+        description = stringResource(R.string.perm101_notifications_desc),
+        granted = notificationsOk,
+        later = "notifications" in later,
+        denied = "notifications" in denied,
+        onGrant = {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !granted(Manifest.permission.POST_NOTIFICATIONS)) {
+                pendingKey = "notifications"
+                singleLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                // Permission granted (or not needed) but notifications are switched off in system settings.
+                openSafely(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                )
+            }
+        },
+        onLater = { later = (later + "notifications").distinct() },
+        onOpenSettings = {
+            openSafely(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+            )
+        },
+    )
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        PermissionCard(
+            icon = { Icon(Icons.Outlined.AccessAlarm, contentDescription = null) },
+            title = stringResource(R.string.perm101_exact_title),
+            description = stringResource(R.string.perm101_exact_desc),
+            granted = exactOk,
+            later = "exact" in later,
+            denied = false,
+            onGrant = {
+                openSafely(
+                    Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")),
+                )
+            },
+            onLater = { later = (later + "exact").distinct() },
+            onOpenSettings = { openAppDetails(context) },
+        )
+    }
+    PermissionCard(
+        icon = { Icon(Icons.Outlined.Event, contentDescription = null) },
+        title = stringResource(R.string.perm101_calendar_title),
+        description = stringResource(R.string.perm101_calendar_desc),
+        granted = calendarRead && calendarWrite,
+        partial = calendarRead != calendarWrite,
+        later = "calendar" in later,
+        denied = "calendar" in denied,
+        onGrant = {
+            val missing = listOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
+                .filter { !granted(it) }
+            if (missing.isNotEmpty()) calendarLauncher.launch(missing.toTypedArray())
+        },
+        onLater = { later = (later + "calendar").distinct() },
+        onOpenSettings = { openAppDetails(context) },
+    )
+    PermissionCard(
+        icon = { Icon(Icons.Outlined.Mic, contentDescription = null) },
+        title = stringResource(R.string.perm101_mic_title),
+        description = stringResource(R.string.perm101_mic_desc),
+        granted = micOk,
+        later = "mic" in later,
+        denied = "mic" in denied,
+        onGrant = {
+            pendingKey = "mic"
+            singleLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        },
+        onLater = { later = (later + "mic").distinct() },
+        onOpenSettings = { openAppDetails(context) },
+    )
+    PermissionCard(
+        icon = { Icon(Icons.Outlined.SystemUpdate, contentDescription = null) },
+        title = stringResource(R.string.perm101_install_title),
+        description = stringResource(R.string.perm101_install_desc),
+        granted = installOk,
+        later = "install" in later,
+        denied = false,
+        onGrant = { openSafely(UpdateInstaller.unknownAppSourcesIntent(context)) },
+        onLater = { later = (later + "install").distinct() },
+        onOpenSettings = { openAppDetails(context) },
+    )
+
+    val allGranted = notificationsOk && exactOk && calendarRead && calendarWrite && micOk && installOk
+    if (allGranted) {
+        Text(
+            stringResource(R.string.perm101_all_granted),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.height(12.dp))
+    }
+    Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+        Text(stringResource(R.string.onboarding_continue))
+    }
+    if (!allGranted) {
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(onClick = onContinue, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Text(stringResource(R.string.perm101_skip_all))
+        }
+    }
+}
+
+/** One permission: what it is for, its live status, and Grant / Not now (never a dead end). */
+@Composable
+private fun PermissionCard(
+    icon: @Composable () -> Unit,
+    title: String,
+    description: String,
+    granted: Boolean,
+    later: Boolean,
+    denied: Boolean,
+    onGrant: () -> Unit,
+    onLater: () -> Unit,
+    onOpenSettings: () -> Unit,
+    partial: Boolean = false,
+) {
+    Card(Modifier.fillMaxWidth().padding(bottom = 12.dp), shape = MaterialTheme.shapes.large) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                icon()
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(start = 12.dp).weight(1f),
+                )
+                Icon(
+                    if (granted) Icons.Outlined.CheckCircle else Icons.Outlined.Schedule,
+                    contentDescription = null,
+                    tint = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(
+                    stringResource(
+                        when {
+                            granted -> R.string.perm101_granted
+                            partial -> R.string.perm101_partial
+                            later -> R.string.perm101_later
+                            else -> R.string.perm101_pending
+                        },
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 6.dp),
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (!granted) {
+                if (denied) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        stringResource(R.string.perm101_denied_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Button(onClick = if (denied) onOpenSettings else onGrant) {
+                        Text(stringResource(if (denied) R.string.perm101_open_settings else R.string.perm101_grant))
+                    }
+                    if (!later) {
+                        TextButton(onClick = onLater) { Text(stringResource(R.string.perm101_not_now)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun openAppDetails(context: Context) {
+    try {
+        context.startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+        )
+    } catch (_: ActivityNotFoundException) {
+        // Nothing else to try; the user can still finish onboarding.
+    } catch (_: SecurityException) {
+    }
+}
 
 @Composable private fun SummaryStep(name: String, goals: String, model: String, onFinish: () -> Unit) { Text(stringResource(R.string.onboarding_summary_title, if (name.isBlank()) "" else ", $name"), style = MaterialTheme.typography.headlineSmall); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.onboarding_summary_text)); Spacer(Modifier.height(12.dp)); Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Text(stringResource(R.string.onboarding_weekly_availability), style = MaterialTheme.typography.titleMedium); Text(stringResource(R.string.onboarding_energy_preferences)); Text(stringResource(if (goals.isBlank()) R.string.onboarding_no_goals else R.string.onboarding_goals_saved)); Text(stringResource(if (model.isBlank()) R.string.onboarding_gemini_unconfigured else R.string.onboarding_gemini_model, model)) } }; Spacer(Modifier.height(16.dp)); Button(onClick = onFinish, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.onboarding_finish)) } }
 
