@@ -24,6 +24,7 @@ sealed interface Route {
     @Serializable data object Backup : Route
     @Serializable data object Templates : Route
     @Serializable data object Insights : Route
+    @Serializable data object Reports : Route
     @Serializable data class Focus(val taskId: Long = 0) : Route
     @Serializable data object About : Route
 }
@@ -69,6 +70,7 @@ interface AppNavigator {
     fun openBackup()
     fun openTemplates()
     fun openInsights()
+    fun openReports()
     fun openFocus(taskId: Long = 0)
     fun openAbout()
     /** Opens the Quick Add sheet with optional defaults. */

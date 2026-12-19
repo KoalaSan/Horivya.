@@ -38,7 +38,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -89,6 +92,7 @@ import com.horivya.app.ui.routines.RoutinesScreen
 import com.horivya.app.ui.settings.AboutScreen
 import com.horivya.app.ui.settings.BackupScreen
 import com.horivya.app.ui.settings.InsightsScreen
+import com.horivya.app.ui.settings.ReportsScreen
 import com.horivya.app.ui.settings.SettingsScreen
 import com.horivya.app.ui.settings.AiSettingsScreen
 import com.horivya.app.ui.settings.TemplatesScreen
@@ -144,6 +148,7 @@ private class NavControllerNavigator(
     override fun openBackup() = nav.navigate(Route.Backup) { launchSingleTop = true }
     override fun openTemplates() = nav.navigate(Route.Templates) { launchSingleTop = true }
     override fun openInsights() = nav.navigate(Route.Insights) { launchSingleTop = true }
+    override fun openReports() = nav.navigate(Route.Reports) { launchSingleTop = true }
     override fun openFocus(taskId: Long) = nav.navigate(Route.Focus(taskId)) { launchSingleTop = true }
     override fun openAbout() = nav.navigate(Route.About) { launchSingleTop = true }
     override fun quickAdd(listId: Long?, dueToday: Boolean, dueDate: java.time.LocalDate?) =
@@ -182,6 +187,7 @@ fun handleDeepLink(uri: Uri, navigator: AppNavigator, switchTab: (Route) -> Unit
             voice = uri.getQueryParameter("voice") == "1",
         )
         "progress", "insights" -> { switchTab(Route.More); navigator.openInsights() }
+        "reports" -> { switchTab(Route.More); navigator.openReports() }
         "focus" -> navigator.openFocus(0)
         "quickadd" -> navigator.quickAdd()
         "backup" -> navigator.openBackup()
@@ -226,6 +232,24 @@ fun HorivyaAppRoot(pendingDeepLink: Uri?, onDeepLinkHandled: () -> Unit) {
         LocalSnackbarHost provides snackbar,
         LocalAnimationsEnabled provides settings.animationsEnabled,
     ) {
+        // Themed selection pill: the suite default (secondaryContainer) reads as a
+        // foreign navy block under dynamic colour; primaryContainer matches the app.
+        val navItemColors = NavigationSuiteDefaults.itemColors(
+            navigationBarItemColors = NavigationBarItemDefaults.colors(
+                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+            navigationRailItemColors = NavigationRailItemDefaults.colors(
+                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+        )
         NavigationSuiteScaffold(
             navigationSuiteItems = {
                 topLevels.forEach { item ->
@@ -233,6 +257,7 @@ fun HorivyaAppRoot(pendingDeepLink: Uri?, onDeepLinkHandled: () -> Unit) {
                     item(
                         selected = selected,
                         onClick = { navigator.switchTab(item.route) },
+                        colors = navItemColors,
                         icon = {
                             if (item.routeClass == Route.Ai::class) {
                                 // Horivya AI is the centre of the app: a raised, filled medallion
@@ -287,7 +312,7 @@ fun HorivyaAppRoot(pendingDeepLink: Uri?, onDeepLinkHandled: () -> Unit) {
                 LocalConfiguration.current.screenWidthDp >= 600 -> NavigationSuiteType.NavigationRail
                 else -> NavigationSuiteType.NavigationBar
             },
-            containerColor = MaterialTheme.colorScheme.surface,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
             Scaffold(
                 snackbarHost = {
@@ -378,6 +403,7 @@ private fun HorivyaNavHost(
         composable<Route.Backup> { BackupScreen(navigator) }
         composable<Route.Templates> { TemplatesScreen(navigator) }
         composable<Route.Insights> { InsightsScreen(navigator) }
+        composable<Route.Reports> { ReportsScreen(navigator) }
         composable<Route.Focus> { FocusScreen(navigator, it.toRoute<Route.Focus>().taskId) }
         composable<Route.About> { AboutScreen(navigator) }
     }
