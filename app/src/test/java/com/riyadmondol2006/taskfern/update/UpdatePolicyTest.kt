@@ -8,8 +8,6 @@ import org.junit.Test
 import java.io.ByteArrayInputStream
 
 class UpdatePolicyTest {
-    private val day = UpdatePolicy.CHECK_INTERVAL_MILLIS
-    private val now = 1_800_000_000_000L
 
     private fun info(code: Int) = ReleaseInfo("1.0.$code", code, "", "https://x/a.apk", "https://x/tag")
 
@@ -43,22 +41,19 @@ class UpdatePolicyTest {
 
     @Test
     fun neverChecksUnlessTheUserTurnedItOn() {
-        assertFalse(UpdatePolicy.isCheckDue(now, lastCheckAt = 0, enabled = null))
-        assertFalse(UpdatePolicy.isCheckDue(now, lastCheckAt = 0, enabled = false))
-        assertTrue(UpdatePolicy.isCheckDue(now, lastCheckAt = 0, enabled = true))
+        assertFalse(UpdatePolicy.isCheckDue(enabled = null))
+        assertFalse(UpdatePolicy.isCheckDue(enabled = false))
+        assertTrue(UpdatePolicy.isCheckDue(enabled = true))
     }
 
     @Test
-    fun checksAtMostOnceADay() {
-        assertFalse(UpdatePolicy.isCheckDue(now, lastCheckAt = now, enabled = true))
-        assertFalse(UpdatePolicy.isCheckDue(now, lastCheckAt = now - day + 1, enabled = true))
-        assertTrue(UpdatePolicy.isCheckDue(now, lastCheckAt = now - day, enabled = true))
-        assertTrue(UpdatePolicy.isCheckDue(now, lastCheckAt = now - 10 * day, enabled = true))
-    }
-
-    @Test
-    fun aClockSetBackDoesNotBlockChecksForever() {
-        assertTrue(UpdatePolicy.isCheckDue(now, lastCheckAt = now + 365 * day, enabled = true))
+    fun eachVersionIsNotifiedOnceAndSkippedVersionsNever() {
+        val available = UpdateResult.Available(info(42))
+        assertEquals(info(42), UpdatePolicy.notifyFor(available, skippedCode = 0, notifiedCode = 0))
+        assertEquals(info(42), UpdatePolicy.notifyFor(available, skippedCode = 0, notifiedCode = 41))
+        assertNull(UpdatePolicy.notifyFor(available, skippedCode = 0, notifiedCode = 42))
+        assertNull(UpdatePolicy.notifyFor(available, skippedCode = 42, notifiedCode = 0))
+        assertNull(UpdatePolicy.notifyFor(UpdateResult.UpToDate, skippedCode = 0, notifiedCode = 0))
     }
 
     @Test
