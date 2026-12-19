@@ -259,7 +259,7 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
 
             // Subtasks: part of the task itself, so they come right after its title and notes.
             SubtasksSection(subtasks, taskOpen = task != null && !completed && !inTrash, vm = vm)
-            HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
             // Date & time
             FieldRow(Icons.Outlined.Event) {
@@ -425,7 +425,7 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
                     }
                 }
             }
-            HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
             // List & priority
             FieldRow(Icons.Outlined.Inbox) {
@@ -455,7 +455,7 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
 
             // History
             if (task != null) {
-                HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 FieldRow(Icons.Outlined.History) {
                     Column {
                         val zone = ZoneId.systemDefault()
