@@ -86,7 +86,8 @@ class AvailabilityViewModel(private val c: AppContainer) : ViewModel() {
     fun delete(id: Long) = viewModelScope.launch { c.availability.delete(id) }
     fun savePreferences(value: AvailabilityPreferencesEntity) { preferences = value; viewModelScope.launch { c.availability.savePreferences(value) } }
     fun duplicate(block: AvailabilityBlockEntity, day: Int) = viewModelScope.launch { c.availability.add(AvailabilityLogic.duplicateForDay(block, day)) }
-    suspend fun syncCalendar() = c.googleCalendar.syncTasks(c.tasks.openForPlanning(LocalDate.now().plusMonths(12)))
+    // Full reconciliation (not just open tasks) so completed/deleted tasks also lose their Google event.
+    suspend fun syncCalendar() = c.syncGoogleCalendarNow()
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
