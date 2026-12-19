@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.0.0 frente B: Compra + Rutinas + Progreso -->
+    <string name="b100_shop_quick_hint">Añade algo… p. ej. 2 leche</string>
+    <string name="b100_shop_quick_add">Añadir a %1$s</string>
+    <string name="b100_shop_to_buy">Por comprar</string>
+    <string name="b100_shop_in_basket">En la cesta</string>
+    <string name="b100_shop_empty_basket">Vaciar cesta</string>
+    <plurals name="b100_shop_basket_emptied">
+        <item quantity="one">%d artículo retirado de la cesta</item>
+        <item quantity="other">%d artículos retirados de la cesta</item>
+    </plurals>
+    <string name="b100_shop_already">«%1$s» ya está en la lista</string>
+    <string name="b100_shop_list_empty">Esta lista está vacía. Añade el primer artículo arriba.</string>
+    <string name="b100_shop_all_in_basket">Todo en la cesta. ¡Compra hecha!</string>
+    <string name="b100_shop_decrease">Uno menos de %1$s</string>
+    <string name="b100_shop_increase">Uno más de %1$s</string>
+    <string name="b100_shop_quantity">Cantidad de %1$s: %2$s</string>
+    <string name="b100_shop_aisle">Pasillo: %1$s</string>
+    <string name="b100_shop_your_lists">Tus listas</string>
+    <string name="b100_shop_progress">%1$d de %2$d en la cesta</string>
+
+    <string name="b100_routine_pause">%1$s: pausar rutina</string>
+    <string name="b100_routine_resume">%1$s: activar rutina</string>
+    <string name="b100_routine_active">Activa</string>
+    <string name="b100_routine_done_today_points">Hecha hoy · +1 punto</string>
+    <string name="b100_routine_mark_done_points">Marcar hecha hoy · +1</string>
+    <string name="b100_routine_days">Días: %1$s</string>
+    <string name="b100_routine_time">A las %1$s</string>
+
+    <string name="b100_progress_recent_points">Últimos puntos</string>
+    <string name="b100_progress_no_points">Aún no hay puntos. Completa una tarea o una rutina y aparecerán aquí.</string>
+    <string name="b100_progress_kind_task">Tarea completada</string>
+    <string name="b100_progress_kind_routine">Rutina completada</string>
+    <string name="b100_progress_kind_focus">Extra de concentración</string>
+    <string name="b100_progress_kind_other">Puntos</string>
+    <string name="b100_progress_plus">+%1$d</string>
+    <string name="b100_progress_base_extra">%1$d base + %2$d extra</string>
+    <string name="b100_progress_week_goal">Objetivo semanal</string>
+    <string name="b100_progress_best_day">Mejor día</string>
+    <string name="b100_progress_streak">Racha</string>
+    <string name="b100_progress_total">Total</string>
+    <plurals name="b100_progress_streak_days">
+        <item quantity="one">%d día</item>
+        <item quantity="other">%d días</item>
+    </plurals>
+    <plurals name="b100_progress_points_count">
+        <item quantity="one">%d punto</item>
+        <item quantity="other">%d puntos</item>
+    </plurals>
+    <string name="b100_shop_list_gone">Esa lista ya no existe</string>
+</resources>

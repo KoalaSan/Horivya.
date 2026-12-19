@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Enlace con Google Calendar (1.0.0): solo el CalendarProvider del dispositivo, sin OAuth ni servidores. -->
+    <string name="gcal_privacy">Horivya solo habla con los calendarios que Android ya sincroniza en este móvil. Sin iniciar sesión en Google y sin servidores: nada sale del dispositivo a través de Horivya.</string>
+    <string name="gcal_connect_explain">Al conectar, Android pedirá permiso para leer y escribir el calendario. Leer permite mostrar tus eventos de Google y que la planificación los evite; escribir permite publicar tus tareas con fecha en el calendario de Google que elijas. Puedes desconectarlo cuando quieras.</string>
+    <string name="gcal_permission_denied">No se concedió el permiso de calendario, así que Google Calendar sigue desconectado. Puedes permitirlo en los ajustes de Android.</string>
+    <string name="gcal_open_app_settings">Abrir ajustes de la app en Android</string>
+    <string name="gcal_grant_read">Permitir leer el calendario</string>
+    <string name="gcal_grant_write">Permitir escribir el calendario</string>
+    <string name="gcal_read_only_note">La lectura está activada y la escritura no: los eventos se muestran y se respetan al planificar, pero las tareas no se publican en Google Calendar.</string>
+    <string name="gcal_no_calendars">No se ha encontrado ningún calendario de Google en este móvil. Añade una cuenta de Google en los ajustes de Android y comprueba que tiene activada la sincronización del calendario; luego vuelve aquí.</string>
+    <string name="gcal_no_writable">Ninguno de tus calendarios de Google se puede editar desde este móvil, así que no se pueden publicar tareas. Los eventos sí se pueden mostrar y respetar al planificar.</string>
+    <string name="gcal_read_section">Calendarios que lee Horivya</string>
+    <string name="gcal_read_section_info">Los calendarios marcados aparecen en Hoy y en Calendario y bloquean tiempo cuando Horivya planifica. Desmarca uno para ignorarlo en todas partes.</string>
+    <string name="gcal_write_here">Publicar las tareas aquí</string>
+    <string name="gcal_calendar_read_only">Solo lectura</string>
+    <string name="gcal_calendar_hidden">Oculto en Android</string>
+    <string name="gcal_calendar_not_synced">No se sincroniza con Google</string>
+    <string name="gcal_auto_sync">Sincronizar las tareas automáticamente</string>
+    <string name="gcal_auto_sync_info">Al crear, cambiar, completar o eliminar una tarea con fecha, su evento de Google Calendar se actualiza al momento.</string>
+    <string name="gcal_remove_on_done">Quitar de Google Calendar al terminar</string>
+    <string name="gcal_remove_on_done_info">Al completar, archivar o eliminar una tarea también se borra su evento. Desactívalo si quieres conservar las tareas completadas como registro en Google Calendar.</string>
+    <string name="gcal_sync_now">Sincronizar ahora</string>
+    <string name="gcal_syncing">Sincronizando…</string>
+    <string name="gcal_last_sync">Última sincronización: %1$s</string>
+    <string name="gcal_never_synced">Todavía sin sincronizar</string>
+    <string name="gcal_synced_detail">Tareas publicadas o actualizadas: %1$d. Eventos eliminados: %2$d. Omitidas: %3$d.</string>
+    <string name="gcal_disconnect_note">Al desconectar se deja de leer y de sincronizar. Los eventos que Horivya ya publicó se quedan en Google Calendar hasta que los borres allí.</string>
+    <string name="gcal_events_title">Google Calendar</string>
+    <string name="gcal_event_all_day">Todo el día</string>
+    <string name="gcal_event_free">Libre</string>
+    <string name="gcal_event_no_title">(Sin título)</string>
+</resources>

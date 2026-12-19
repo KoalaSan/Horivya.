@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.0.0, frente C: propuestas de la IA agrupadas por día, con descansos, hueco libre visible y exclusión por ítem. -->
+    <string name="ai_plan_edit_hint">Ajusta cada bloque de 15 en 15 minutos o excluye lo que no quieras; el resto se recoloca sin solapes.</string>
+    <string name="ai_plan_day_summary">%1$d bloques · %2$d min planificados · %3$d min libres entre bloques</string>
+    <string name="ai_plan_break">Descanso de %1$d min</string>
+    <string name="ai_plan_free_gap">Hueco libre %1$s–%2$s (%3$d min)</string>
+    <string name="ai_plan_no_day">Sin día asignado</string>
+    <string name="ai_plan_exclude">Excluir</string>
+    <string name="ai_plan_include">Incluir otra vez</string>
+    <string name="ai_plan_excluded">Excluido de este plan</string>
+    <string name="ai_plan_all_excluded">Todo está excluido, así que no hay nada que aplicar. Incluye algo otra vez o cancela.</string>
+</resources>

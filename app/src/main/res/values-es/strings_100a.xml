@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.0.0 frente A: Hoy + Tareas -->
+    <string name="today100_goals_title">Tus objetivos</string>
+    <string name="today100_your_day">Tu día</string>
+    <string name="today100_overdue_section">Vencidas</string>
+    <string name="today100_shopping">Compra</string>
+    <string name="today100_shopping_clear">Nada por comprar</string>
+    <plurals name="today100_shopping_left">
+        <item quantity="one">%d por comprar</item>
+        <item quantity="other">%d por comprar</item>
+    </plurals>
+    <string name="today100_routines_done">Rutinas de hoy hechas</string>
+    <string name="today100_routines_none">Sin rutinas para hoy</string>
+    <plurals name="today100_routines_left">
+        <item quantity="one">%d rutina de hoy pendiente</item>
+        <item quantity="other">%d rutinas de hoy pendientes</item>
+    </plurals>
+    <string name="today100_suggestion_dismiss">Descartar sugerencia</string>
+
+    <string name="tasks100_search_hint">Busca por título</string>
+    <string name="tasks100_search_clear">Borrar búsqueda</string>
+    <string name="tasks100_all">Todas</string>
+    <string name="tasks100_no_list">Sin lista</string>
+    <plurals name="tasks100_pending">
+        <item quantity="one">%d pendiente</item>
+        <item quantity="other">%d pendientes</item>
+    </plurals>
+    <string name="tasks100_search_empty_title">Sin resultados para «%1$s»</string>
+    <string name="tasks100_search_empty_message">Prueba con otra palabra o borra la búsqueda para ver todas tus tareas.</string>
+    <string name="tasks100_list_empty_title">Esta lista está vacía</string>
+    <string name="tasks100_list_empty_message">Añade tu primera tarea y la verás aquí.</string>
+    <string name="tasks100_all_empty_title">No tienes tareas pendientes</string>
+    <string name="tasks100_all_empty_message">Añade una tarea o pídele a la IA que te organice el día.</string>
+</resources>
