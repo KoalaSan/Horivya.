@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Button
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -237,12 +238,18 @@ fun CalendarScreen(nav: AppNavigator) {
                     EmptyState(
                         title = stringResource(R.string.calendar_day_empty_title),
                         message = stringResource(R.string.calendar_day_empty_message),
+                        action = {
+                            Button(onClick = { nav.quickAdd(dueDate = state.selected) }) {
+                                Text(stringResource(R.string.action_add_task))
+                            }
+                        },
                     )
                 }
             }
             items(state.dayRows, key = { it.task.id }) { row ->
                 TaskItem(
                     row,
+                    modifier = Modifier.animateItem(),
                     showList = true,
                     onToggle = { vm.toggle(row) },
                     onClick = { nav.openTask(row.task.id) },
