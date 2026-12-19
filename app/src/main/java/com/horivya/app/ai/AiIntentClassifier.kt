@@ -69,10 +69,12 @@ internal object AiIntentClassifier {
 
     private fun hasShoppingCue(text: String): Boolean {
         if (hasAny(text, "compr", "supermerc", "shop", "grocer", "buy", "milk", "bread")) return true
+        if (Regex("\\b(tienda|mercado|leche|store|market)\\b").containsMatchIn(text)) return true
         // Covers dictation errors such as "ir de compresa por aguacate": the
         // preposition plus an errand verb is a shopping signal even if the verb
-        // was not transcribed as "comprar".
-        return Regex("\\b(ir|voy|vamos|pasar|paso|salir|salgo|go|going|head|out)\\b.{0,24}\\b(por|a|for|to)\\b").containsMatchIn(text)
+        // was not transcribed as "comprar". Only por/for: "voy a estudiar" and
+        // "going to study" are plans, not errands.
+        return Regex("\\b(ir|voy|vamos|pasar|paso|salir|salgo|go|going|head|out)\\b.{0,24}\\b(por|for)\\b").containsMatchIn(text)
     }
 
     private fun hasAny(text: String, vararg values: String): Boolean = values.any(text::contains)
