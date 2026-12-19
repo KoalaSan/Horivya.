@@ -1,13 +1,26 @@
 package com.horivya.app.ui.update
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,7 +32,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -53,7 +68,7 @@ class UpdatePromptsViewModel(private val c: AppContainer) : ViewModel() {
 }
 
 /**
- * Hosted once by the root UI: asks the one-time update question on release builds, runs the daily automatic check
+ * Hosted once by the root UI: asks the one-time update question on release builds, runs the automatic check on open
  * when the user agreed, and shows the update popup (also opened by "Check now" in Settings).
  */
 @Composable
@@ -78,6 +93,7 @@ fun UpdatePrompts() {
     when {
         release != null -> UpdateAvailableDialog(
             release = release,
+            downloading = downloading,
             onDownload = {
                 if (!downloading) {
                     downloading = true
@@ -103,8 +119,9 @@ fun UpdatePrompts() {
 private fun UpdateConsentDialog(onAnswer: (Boolean) -> Unit, onPostpone: () -> Unit) {
     AlertDialog(
         onDismissRequest = onPostpone,
+        shape = MaterialTheme.shapes.extraLarge,
         properties = DialogProperties(dismissOnClickOutside = false),
-        icon = { Icon(Icons.Outlined.Update, contentDescription = null) },
+        icon = { DialogIcon(Icons.Outlined.Update) },
         title = { Text(stringResource(R.string.update_consent_title)) },
         text = {
             Column {
@@ -117,16 +134,68 @@ private fun UpdateConsentDialog(onAnswer: (Boolean) -> Unit, onPostpone: () -> U
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { onAnswer(true) }) { Text(stringResource(R.string.update_consent_on)) } },
+        confirmButton = { Button(onClick = { onAnswer(true) }) { Text(stringResource(R.string.update_consent_on)) } },
         dismissButton = { TextButton(onClick = { onAnswer(false) }) { Text(stringResource(R.string.update_consent_off)) } },
     )
 }
 
+/** Round tinted medallion behind a dialog icon, matching the empty-state illustration. */
 @Composable
-private fun UpdateAvailableDialog(release: ReleaseInfo, onDownload: () -> Unit, onLater: () -> Unit, onSkip: () -> Unit) {
+private fun DialogIcon(icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    Box(
+        Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(28.dp))
+    }
+}
+
+/**
+ * Release notes as readable lines: the redundant "Horivya X.Y.Z" heading is dropped, "- item" lines become
+ * bullets with a primary dot, and any other line stays as a paragraph.
+ */
+@Composable
+private fun ReleaseNotes(notes: String, versionName: String) {
+    val lines = notes.lineSequence().map { it.trim() }
+        .filter { it.isNotEmpty() && !it.contains(versionName) }
+        .toList()
+    if (lines.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.update_whats_new),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        lines.forEach { line ->
+            val bullet = line.removePrefix("- ").removePrefix("• ").removePrefix("* ")
+            if (bullet != line) {
+                Row {
+                    Box(
+                        Modifier.padding(top = 8.dp).size(6.dp).clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(bullet, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                }
+            } else {
+                Text(line, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateAvailableDialog(
+    release: ReleaseInfo,
+    downloading: Boolean,
+    onDownload: () -> Unit,
+    onLater: () -> Unit,
+    onSkip: () -> Unit,
+) {
     AlertDialog(
         onDismissRequest = onLater,
-        icon = { Icon(Icons.Outlined.SystemUpdate, contentDescription = null) },
+        shape = MaterialTheme.shapes.extraLarge,
+        icon = { DialogIcon(Icons.Outlined.SystemUpdate) },
         title = { Text(stringResource(R.string.update_available_title, release.versionName)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -135,21 +204,38 @@ private fun UpdateAvailableDialog(release: ReleaseInfo, onDownload: () -> Unit, 
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (release.notes.isNotEmpty()) {
-                    Text(release.notes, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp))
+                if (release.notes.isNotBlank()) {
+                    Spacer(Modifier.height(16.dp))
+                    ReleaseNotes(release.notes, release.versionName)
                 }
+                Spacer(Modifier.height(16.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                Spacer(Modifier.height(12.dp))
                 Text(
                     stringResource(R.string.update_available_install_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 12.dp),
                 )
             }
         },
-        confirmButton = { TextButton(onClick = onDownload) { Text(stringResource(R.string.update_download)) } },
+        confirmButton = {
+            Button(onClick = onDownload, enabled = !downloading) {
+                if (downloading) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.update_downloading))
+                } else {
+                    Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.update_download))
+                }
+            }
+        },
         dismissButton = {
-            TextButton(onClick = onSkip) { Text(stringResource(R.string.update_skip)) }
-            TextButton(onClick = onLater) { Text(stringResource(R.string.update_later)) }
+            Row {
+                TextButton(onClick = onSkip, enabled = !downloading) { Text(stringResource(R.string.update_skip)) }
+                TextButton(onClick = onLater, enabled = !downloading) { Text(stringResource(R.string.update_later)) }
+            }
         },
     )
 }
