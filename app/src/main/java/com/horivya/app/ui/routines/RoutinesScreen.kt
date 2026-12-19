@@ -81,6 +81,7 @@ import com.horivya.app.data.db.TemplateKind
 import com.horivya.app.data.prefs.SettingsRepository
 import com.horivya.app.data.repo.RoutineRepository
 import com.horivya.app.data.repo.TemplateRepository
+import com.horivya.app.ui.common.AiQuickActions
 import com.horivya.app.ui.common.EmptyState
 import com.horivya.app.ui.common.Formatters
 import com.horivya.app.ui.common.SectionHeader
@@ -276,6 +277,15 @@ fun RoutinesScreen(nav: AppNavigator) {
                 ),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                item(key = "ai-actions") {
+                    AiQuickActions(
+                        actions = listOf(
+                            R.string.ai_action_routines to R.string.ai_action_routines_prompt,
+                            R.string.ai_action_new_routine to R.string.ai_action_new_routine_prompt,
+                        ),
+                        onAsk = { nav.openAi(it) },
+                    )
+                }
                 item(key = "summary") {
                     val doneCount = state.todayCards.count { it.complete }
                     Column(Modifier.padding(horizontal = 4.dp).semantics(mergeDescendants = true) {}) {
