@@ -94,15 +94,18 @@ internal object ToolRegistry {
             ToolSpec("focus_history", "Read recent local focus session durations and completion.")
         ),
         "shopping" to listOf(
-            ToolSpec("add_shopping_items", "Propose all shopping products in ONE call, including with a task plan. The local executor reuses the requested/only list or creates a list if none exists, only after confirmation. No list-creation call or invented listId is needed. Omit listId/title unless the user named a specific list. Put every product in items as {name, quantity?}; omit unknown quantities.",
+            ToolSpec("add_shopping_items", "Propose all shopping products in ONE call, including with a task plan. The local executor reuses the requested/only list or creates a list if none exists, only after confirmation. No list-creation call or invented listId is needed. Omit listId/title unless the user named a specific list. Put every product in items as {name, quantity?, category}; omit unknown quantities. Always set category to the supermarket aisle, exactly one of: Produce, Bakery, Dairy & eggs, Meat & fish, Pantry, Frozen, Drinks, Snacks, Household, Personal care, Baby & pet, Other.",
                 mapOf("listId" to "INTEGER", "title" to "STRING", "items" to "ARRAY"), setOf("items"), true,
-                itemFields = mapOf("name" to "STRING", "quantity" to "STRING"), itemRequired = setOf("name")),
+                itemFields = mapOf("name" to "STRING", "quantity" to "STRING", "category" to "STRING"), itemRequired = setOf("name")),
             ToolSpec("create_shopping_list", "Create an empty shopping list only when explicitly requested. To add products, use add_shopping_items, which handles a missing list in the same confirmation.", title, title.keys, true),
             ToolSpec("list_items", "Read shopping items and checked status.", mapOf("listId" to "INTEGER"), setOf("listId")),
             ToolSpec("check_item", "Mark an existing shopping item purchased.", mapOf("listId" to "INTEGER","itemId" to "INTEGER"), setOf("listId","itemId"), true),
             ToolSpec("list_shopping_lists", "Read shopping list names and ids."),
             ToolSpec("shopping_summary", "Read every shopping list and its unchecked items in one local result."),
-            ToolSpec("add_shopping_item", "Add a product to a shopping list.", mapOf("listId" to "INTEGER","name" to "STRING","quantity" to "STRING"), setOf("listId","name"), true)
+            ToolSpec("set_shopping_categories", "Group existing shopping items by supermarket aisle: set the category of items already on a list (read list_items or shopping_summary first for item ids and current categories). Send every item that needs an aisle in ONE call as items {itemId, category}; category exactly one of: Produce, Bakery, Dairy & eggs, Meat & fish, Pantry, Frozen, Drinks, Snacks, Household, Personal care, Baby & pet, Other.",
+                mapOf("listId" to "INTEGER", "items" to "ARRAY"), setOf("listId", "items"), true,
+                itemFields = mapOf("itemId" to "INTEGER", "category" to "STRING"), itemRequired = setOf("itemId", "category")),
+            ToolSpec("add_shopping_item", "Add a product to a shopping list. Always set category to the supermarket aisle, exactly one of: Produce, Bakery, Dairy & eggs, Meat & fish, Pantry, Frozen, Drinks, Snacks, Household, Personal care, Baby & pet, Other.", mapOf("listId" to "INTEGER","name" to "STRING","quantity" to "STRING","category" to "STRING"), setOf("listId","name"), true)
         ),
         "stats" to listOf(ToolSpec("statistics", "Count pending and overdue tasks."), ToolSpec("gamification_stats", "Read verified base and bonus points."))
     )

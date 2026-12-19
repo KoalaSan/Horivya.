@@ -11,6 +11,7 @@ import com.horivya.app.domain.AvailabilityLogic
 import com.horivya.app.domain.OfflinePlanner
 import com.horivya.app.domain.PlanningHorizon
 import com.horivya.app.domain.PlanningTask
+import com.horivya.app.domain.GroceryCategories
 import com.horivya.app.domain.ManualPlanBlock
 import java.time.LocalDate
 import java.time.LocalTime
@@ -28,6 +29,8 @@ data class PlanItemPreview(
     val endMinute: Int? = null,
     val scheduled: Boolean = false,
     val duplicate: Boolean = false,
+    /** The user dropped this row from the preview: it is shown struck through and never created. */
+    val excluded: Boolean = false,
     val priority: Int = 0,
     val notes: String = ""
 )
@@ -57,7 +60,7 @@ data class AiActionRequest(
             .put("plan", org.json.JSONArray(plan.orEmpty().map {
                 org.json.JSONObject().put("title", it.title).put("date", it.date?.toString())
                     .put("minutes", it.minutes).put("start", it.startMinute).put("end", it.endMinute)
-                    .put("duplicate", it.duplicate).put("scheduled", it.scheduled)
+                    .put("duplicate", it.duplicate).put("excluded", it.excluded).put("scheduled", it.scheduled)
                     .put("priority", it.priority).put("notes", it.notes)
             })).toString()
     }
@@ -98,7 +101,7 @@ class AiActionExecutor(private val app: AppContainer) {
             }
             val prepared = request.children.map { child ->
                 prepare(child, occupied, titles).also { done ->
-                    done.plan.orEmpty().filter { !it.duplicate }.forEach { item ->
+                    done.plan.orEmpty().filter { !it.duplicate && !it.excluded }.forEach { item ->
                         val date = item.date ?: return@forEach
                         titles += date to item.title.trim().lowercase(Locale.ROOT)
                         if (item.scheduled && item.startMinute != null && item.endMinute != null) {
@@ -211,7 +214,7 @@ class AiActionExecutor(private val app: AppContainer) {
             }
             val children = request.children.map { child ->
                 replan(child, items, occupied, titles).also { done ->
-                    done.plan.orEmpty().filter { !it.duplicate }.forEach { item ->
+                    done.plan.orEmpty().filter { !it.duplicate && !it.excluded }.forEach { item ->
                         val date = item.date ?: return@forEach
                         titles += date to item.title.trim().lowercase(Locale.ROOT)
                         if (item.scheduled && item.startMinute != null && item.endMinute != null) {
@@ -225,19 +228,61 @@ class AiActionExecutor(private val app: AppContainer) {
             return request.copy(children = children, plan = children.flatMap { it.plan.orEmpty() }.takeIf { it.isNotEmpty() })
         }
         if (request.plan == null) return request
-        val minutes = items.associate { it.title to it.minutes }
+        // Only this child's own rows (same day, same titles) steer its replan; a compound
+        // preview carries every sibling's rows, including same titles on other days.
+        val ownTitles = request.plan.map { it.title.trim().lowercase(Locale.ROOT) }.toSet()
+        val ownDates = request.plan.mapNotNull { it.date }.toSet()
+        val scoped = items.filter {
+            it.title.trim().lowercase(Locale.ROOT) in ownTitles &&
+                (it.date == null || ownDates.isEmpty() || it.date in ownDates)
+        }
+        val excluded = scoped.filter { it.excluded }
+            .map { it.copy(scheduled = false, startMinute = null, endMinute = null) }
+        val excludedTitles = excluded.map { it.title.trim().lowercase(Locale.ROOT) }.toSet()
+        val minutes = scoped.filter { !it.excluded }.associate { it.title to it.minutes }
         val args = org.json.JSONObject(request.args.toString())
         when (request.name) {
             "create_tasks" -> {
                 val tasks = args.getJSONArray("tasks")
+                val kept = org.json.JSONArray()
                 for (i in 0 until tasks.length()) {
                     val task = tasks.getJSONObject(i)
+                    if (task.getString("title").trim().lowercase(Locale.ROOT) in excludedTitles) continue
                     minutes[task.getString("title")]?.let { task.put("estimatedMinutes", it) }
+                    kept.put(task)
                 }
+                // A row excluded in an earlier edit was dropped from args; including it
+                // again must put it back, with its edited duration, priority and notes.
+                val present = (0 until kept.length()).map {
+                    kept.getJSONObject(it).getString("title").trim().lowercase(Locale.ROOT)
+                }.toSet()
+                scoped.filter {
+                    !it.excluded && !it.duplicate &&
+                        it.title.trim().lowercase(Locale.ROOT) !in present
+                }.forEach { item ->
+                    kept.put(
+                        org.json.JSONObject().put("title", item.title)
+                            .put("estimatedMinutes", item.minutes)
+                            .put("priority", item.priority)
+                            .put("notes", item.notes)
+                    )
+                }
+                // Everything excluded: keep the rows visible as excluded, create nothing.
+                if (kept.length() == 0) return request.copy(plan = excluded)
+                args.put("tasks", kept)
             }
-            "create_task" -> minutes[args.getString("title")]?.let { args.put("estimatedMinutes", it) }
+            "create_task" -> {
+                if (args.getString("title").trim().lowercase(Locale.ROOT) in excludedTitles) {
+                    return request.copy(plan = excluded)
+                }
+                minutes[args.getString("title")]?.let { args.put("estimatedMinutes", it) }
+            }
         }
-        return prepare(request.copy(args = args, plan = null), extraOccupied, siblingTitles)
+        val prepared = prepare(request.copy(args = args, plan = null), extraOccupied, siblingTitles)
+        // Excluded rows ride along (unscheduled) so the user can bring them back; the planner
+        // never saw them, so their time is genuinely free for the rest.
+        return if (excluded.isEmpty()) prepared
+        else prepared.copy(plan = prepared.plan.orEmpty() + excluded)
     }
 
     private suspend fun executeCompound(request: AiActionRequest): AiActionResult {
@@ -251,8 +296,11 @@ class AiActionExecutor(private val app: AppContainer) {
             }.toSet()
             request.children.forEach { child ->
                 val edited = if (request.plan != null && child.plan != null) {
-                    val byTitle = request.plan.associateBy { it.title.trim().lowercase(Locale.ROOT) }
-                    child.copy(plan = child.plan.map { byTitle[it.title.trim().lowercase(Locale.ROOT)] ?: it })
+                    // Same title on two days is two rows: key edits by day + title, not title alone.
+                    fun key(item: PlanItemPreview) =
+                        (item.date?.toString() ?: "") + "|" + item.title.trim().lowercase(Locale.ROOT)
+                    val byDayAndTitle = request.plan.associateBy(::key)
+                    child.copy(plan = child.plan.map { byDayAndTitle[key(it)] ?: it })
                 } else child
                 // Earlier siblings are already in the database; fixed-time ones may not be yet,
                 // so their slots are passed along for validation instead of being rediscovered.
@@ -326,7 +374,7 @@ class AiActionExecutor(private val app: AppContainer) {
                     app.shopping.setChecked(item.id, true)
                     AiActionResult("ITEM_CHECKED:${item.id}")
                 } else AiActionResult(org.json.JSONArray(items.take(20).map {
-                    org.json.JSONObject().put("id", it.id).put("name", it.name.take(80)).put("quantity", it.quantity).put("checked", it.checked)
+                    org.json.JSONObject().put("id", it.id).put("name", it.name.take(80)).put("quantity", it.quantity).put("checked", it.checked).put("category", it.category)
                 }).toString())
             }
             "prepare_focus" -> {
@@ -414,7 +462,7 @@ class AiActionExecutor(private val app: AppContainer) {
             "shopping_summary" -> AiActionResult(org.json.JSONArray(app.shopping.getLists().take(20).map { list ->
                 org.json.JSONObject().put("id", list.id).put("name", list.name.take(100)).put("items", org.json.JSONArray(
                     app.shopping.getItems(list.id).filterNot { it.checked }.take(50).map { item ->
-                        org.json.JSONObject().put("id", item.id).put("name", item.name.take(100)).put("quantity", item.quantity)
+                        org.json.JSONObject().put("id", item.id).put("name", item.name.take(100)).put("quantity", item.quantity).put("category", item.category)
                     }
                 ))
             }).toString())
@@ -473,12 +521,34 @@ class AiActionExecutor(private val app: AppContainer) {
                 val undo = app.tasks.complete(id) ?: error("TASK_ALREADY_DONE")
                 AiActionResult("TASK_COMPLETED:${task.title}") { app.tasks.undoCompletion(undo) }
             }
+            "set_shopping_categories" -> {
+                val listId = request.args.optLong("listId").also { require(it > 0) }
+                require(app.shopping.getList(listId) != null)
+                val existing = app.shopping.getItems(listId).associateBy { it.id }
+                val items = request.args.getJSONArray("items")
+                val changes = (0 until items.length()).map { i ->
+                    val entry = items.getJSONObject(i)
+                    val item = requireNotNull(existing[entry.optLong("itemId")]) { "ITEM_NOT_FOUND" }
+                    val category = requireNotNull(shoppingCategory(entry.optString("category"))) { "INVALID_CATEGORY" }
+                    item to category
+                }
+                changes.forEach { (item, category) ->
+                    if (item.category != category) app.shopping.updateItem(item.copy(category = category))
+                }
+                AiActionResult("SHOPPING_CATEGORIES_SET:${changes.size}") {
+                    changes.forEach { (item, _) ->
+                        app.shopping.getItems(listId).firstOrNull { it.id == item.id }
+                            ?.let { app.shopping.updateItem(it.copy(category = item.category)) }
+                    }
+                }
+            }
             "add_shopping_item" -> {
                 val listId = request.args.optLong("listId").also { require(it > 0) }
                 require(app.shopping.getList(listId) != null)
                 val name = request.args.optString("name").trim().take(120).also { require(it.isNotBlank()) }
                 val quantity = request.args.optString("quantity").trim().take(40)
-                val result = app.shopping.addItem(listId, ItemInput(name, quantity), allowDuplicate = false)
+                val category = shoppingCategory(request.args.optString("category"))
+                val result = app.shopping.addItem(listId, ItemInput(name, quantity), category = category, allowDuplicate = false)
                 when (result) {
                     is com.horivya.app.data.repo.AddItemResult.Added -> {
                         val added = app.shopping.getItems(listId).single { it.id == result.id }
@@ -506,6 +576,7 @@ class AiActionExecutor(private val app: AppContainer) {
                     val item = items.getJSONObject(i)
                     val args = org.json.JSONObject().put("listId", listId).put("name", item.getString("name"))
                     if (item.has("quantity")) args.put("quantity", item.getString("quantity"))
+                    if (item.has("category")) args.put("category", item.getString("category"))
                     val result = executeInternal(AiActionRequest("add_shopping_item", args))
                     messages += result.message
                     result.undo?.let { undone += it }
@@ -525,7 +596,10 @@ class AiActionExecutor(private val app: AppContainer) {
                 val days = request.args.optInt("days", 1).coerceIn(1, 31)
                 val start = request.args.optString("date").ifBlank { null }?.let(AiDateParser::parse) ?: LocalDate.now()
                 val horizon = when { days <= 1 -> PlanningHorizon.DAY; days <= 7 -> PlanningHorizon.WEEK; else -> PlanningHorizon.MONTH }
-                val result = LocalPlanningGateway().preview(app.planningRequest(start, horizon))
+                val base = app.planningRequest(start, horizon)
+                val result = LocalPlanningGateway().preview(
+                    base.copy(manualBlocks = base.manualBlocks + pastBlockToday(start))
+                )
                 AiActionResult(org.json.JSONObject().put("capacityMinutes", result.capacityMinutes)
                     .put("unplannedCount", result.unplanned.size)
                     .put("preview", org.json.JSONArray(result.blocks.take(16).map {
@@ -600,6 +674,18 @@ class AiActionExecutor(private val app: AppContainer) {
         ))
     }
 
+    /**
+     * Today is already partly gone: nothing new may be planned before the current time.
+     * Other days are untouched. Fixed blocks the user already has stay where they are.
+     */
+    private fun pastBlockToday(date: LocalDate): List<ManualPlanBlock> {
+        if (date != LocalDate.now()) return emptyList()
+        val now = LocalTime.now()
+        val minute = (now.hour * 60 + now.minute + 1).coerceAtMost(1440)
+        return if (minute <= 0) emptyList()
+        else listOf(ManualPlanBlock("ai-past", date, 0, minute, "Horivya past"))
+    }
+
     private data class ComputedPlan(val items: List<PlanItemPreview>, val breakMinutes: Int)
 
     /** Runs the offline planner over real availability. Writes nothing; duplicates are flagged, never planned. */
@@ -637,7 +723,7 @@ class AiActionExecutor(private val app: AppContainer) {
         }
         val baseWithProtected = base.copy(
             tasks = base.tasks - fixed.toSet(),
-            manualBlocks = base.manualBlocks + protected + fixedBlocks + siblingBlocks
+            manualBlocks = base.manualBlocks + protected + fixedBlocks + siblingBlocks + pastBlockToday(date)
         )
         if (afternoon) preferences = preferences.copy(
             preferredStartMinute = maxOf(preferences.preferredStartMinute, RequestedSchedule.AFTERNOON_START_MINUTE)
@@ -706,30 +792,34 @@ class AiActionExecutor(private val app: AppContainer) {
         }) { "INVALID_ACTION" }
         if (request.plan != null) {
             val current = replan(request, items, extraOccupied, siblingTitles).plan.orEmpty()
-            require(items.filter { it.scheduled && !it.duplicate }.all { item ->
+            require(items.filter { it.scheduled && !it.duplicate && !it.excluded }.all { item ->
                 current.any { fresh -> fresh.title == item.title && (fresh.duplicate ||
                     fresh.scheduled && fresh.date == item.date && fresh.startMinute == item.startMinute &&
                     fresh.minutes == item.minutes && fresh.priority == item.priority && fresh.notes == item.notes) }
             }) { "PLAN_CHANGED" }
         }
+        var previousDate: LocalDate? = null
         var previousEnd = -1
-        items.filter { it.scheduled && !it.duplicate }.sortedBy { it.startMinute ?: Int.MAX_VALUE }.forEach { item ->
-            val start = requireNotNull(item.startMinute) { "INVALID_ACTION" }
-            require(start in 0..1439 && start + item.minutes <= 1440 && start >= previousEnd) { "INVALID_ACTION" }
-            previousEnd = start + item.minutes
-        }
+        items.filter { it.scheduled && !it.duplicate && !it.excluded }
+            .sortedWith(compareBy<PlanItemPreview> { it.date }.thenBy { it.startMinute ?: Int.MAX_VALUE })
+            .forEach { item ->
+                if (item.date != previousDate) { previousDate = item.date; previousEnd = -1 }
+                val start = requireNotNull(item.startMinute) { "INVALID_ACTION" }
+                require(start in 0..1439 && start + item.minutes <= 1440 && start >= previousEnd) { "INVALID_ACTION" }
+                previousEnd = start + item.minutes
+            }
         val created = mutableListOf<TaskEntity>()
         val lines = mutableListOf<String>()
         var skipped = 0
         var unscheduled = 0
         for (item in items) {
             val itemDate = item.date ?: targetDate
-            val already = !item.duplicate && app.tasks.search(item.title).first().any { row ->
+            val already = !item.duplicate && !item.excluded && app.tasks.search(item.title).first().any { row ->
                 val task = row.task
                     task.deletedAt == null && task.dueDate == itemDate &&
                     task.title.trim().equals(item.title.trim(), ignoreCase = true)
             }
-            if (item.duplicate || already) {
+            if (item.excluded || item.duplicate || already) {
                 skipped++
                 continue
             }
@@ -764,5 +854,31 @@ class AiActionExecutor(private val app: AppContainer) {
     companion object {
         const val DEFAULT_MINUTES = 45
         val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
+    }
+}
+
+/**
+ * Normalises an AI-supplied aisle to the canonical [GroceryCategories] names persisted on the item
+ * (the UI localises those). Spanish labels are accepted too; anything unknown returns null so the
+ * repository falls back to the remembered/guessed category instead of storing free text.
+ */
+internal fun shoppingCategory(raw: String): String? {
+    val value = raw.trim().lowercase(Locale.ROOT)
+    if (value.isEmpty()) return null
+    GroceryCategories.ordered.firstOrNull { it.lowercase(Locale.ROOT) == value }?.let { return it }
+    return when (value) {
+        "fruta", "fruta y verdura", "verdura", "verduras", "frescos", "produce" -> GroceryCategories.PRODUCE
+        "panadería", "panaderia", "pan", "bollería", "bolleria" -> GroceryCategories.BAKERY
+        "lácteos", "lacteos", "lácteos y huevos", "lacteos y huevos", "huevos", "quesos" -> GroceryCategories.DAIRY
+        "carne", "carne y pescado", "pescado", "carnicería", "carniceria", "pescadería", "pescaderia" -> GroceryCategories.MEAT
+        "despensa", "alimentación", "alimentacion", "conservas", "pasta y arroz" -> GroceryCategories.PANTRY
+        "congelados", "congelado" -> GroceryCategories.FROZEN
+        "bebidas", "bebida" -> GroceryCategories.DRINKS
+        "aperitivos", "snacks", "dulces", "chucherías", "chucherias" -> GroceryCategories.SNACKS
+        "hogar", "limpieza", "droguería", "drogueria" -> GroceryCategories.HOUSEHOLD
+        "cuidado personal", "higiene", "perfumería", "perfumeria" -> GroceryCategories.PERSONAL
+        "bebé y mascotas", "bebe y mascotas", "bebé", "bebe", "mascotas" -> GroceryCategories.BABY_PET
+        "otros", "otro" -> GroceryCategories.OTHER
+        else -> null
     }
 }
