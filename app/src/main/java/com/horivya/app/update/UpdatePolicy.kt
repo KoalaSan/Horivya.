@@ -19,8 +19,8 @@ sealed interface UpdateResult {
 
 /** Pure decisions of the update check, kept apart from the network and storage so they are easy to test. */
 object UpdatePolicy {
-    /** Automatic checks run at most once per this interval. */
-    const val CHECK_INTERVAL_MILLIS = 24L * 60 * 60 * 1000
+    /** Background checks run about this often, so a new version is announced even while the app is closed. */
+    const val BACKGROUND_CHECK_HOURS = 6L
 
     fun isNewer(releaseCode: Int, installedCode: Int): Boolean = releaseCode > installedCode
 
@@ -33,18 +33,19 @@ object UpdatePolicy {
     }
 
     /**
-     * Whether an automatic check should run now: only when the user turned it on ([enabled] is null until they answer)
-     * and the last answered check is at least [CHECK_INTERVAL_MILLIS] old. A [lastCheckAt] in the future means the
-     * clock was set back; the check is then due rather than postponed for that long.
+     * Whether an automatic check should run now: whenever the app opens and on the background schedule, as long as
+     * the user turned automatic checks on ([enabled] is null until they answer the one-time question).
      */
-    fun isCheckDue(now: Long, lastCheckAt: Long, enabled: Boolean?): Boolean = when {
-        enabled != true -> false
-        lastCheckAt <= 0L -> true
-        now < lastCheckAt -> true
-        else -> now - lastCheckAt >= CHECK_INTERVAL_MILLIS
-    }
+    fun isCheckDue(enabled: Boolean?): Boolean = enabled == true
 
     /** The release to show in the automatic popup, or null when there is none or the user skipped this version. */
     fun promptFor(result: UpdateResult, skippedCode: Int): ReleaseInfo? =
         (result as? UpdateResult.Available)?.info?.takeIf { it.versionCode > skippedCode }
+
+    /**
+     * The release a background check should announce with a notification: a newer version the user has neither
+     * skipped nor already been notified about, so each version is announced once.
+     */
+    fun notifyFor(result: UpdateResult, skippedCode: Int, notifiedCode: Int): ReleaseInfo? =
+        promptFor(result, skippedCode)?.takeIf { it.versionCode > notifiedCode }
 }

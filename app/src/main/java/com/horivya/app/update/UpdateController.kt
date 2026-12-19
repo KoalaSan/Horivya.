@@ -33,14 +33,14 @@ class UpdateController(
     private var autoCheckedThisProcess = false
 
     /**
-     * Checks for an update if the user turned automatic checks on and the last check is more than a day old. Shows the
-     * popup only for a newer version the user has not skipped. Failures are silent.
+     * Checks for an update every time the app opens (once per process), if the user turned automatic checks on.
+     * Shows the popup only for a newer version the user has not skipped. Failures are silent.
      */
     fun checkAutomaticallyIfDue() {
         scope.launch {
             val s = settings.current()
             val due = mutex.withLock {
-                val due = !autoCheckedThisProcess && UpdatePolicy.isCheckDue(now(), s.lastUpdateCheckAt, s.updateCheck)
+                val due = !autoCheckedThisProcess && UpdatePolicy.isCheckDue(s.updateCheck)
                 if (due) autoCheckedThisProcess = true
                 due
             }
@@ -57,7 +57,7 @@ class UpdateController(
         return result
     }
 
-    /** "Later": hide the popup; it may come back with the next daily check. */
+    /** "Later": hide the popup; it may come back the next time the app opens. */
     fun dismiss() {
         _offer.value = null
     }
