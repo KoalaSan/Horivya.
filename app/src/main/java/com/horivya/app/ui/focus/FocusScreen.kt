@@ -83,6 +83,7 @@ import com.horivya.app.focus.FocusState
 import com.horivya.app.focus.FocusInterruptionController
 import com.horivya.app.focus.FocusOptions
 import com.horivya.app.reminders.Notifications
+import com.horivya.app.ui.common.AiQuickActions
 import com.horivya.app.ui.common.Formatters
 import com.horivya.app.ui.common.LocalSnackbarHost
 import com.horivya.app.ui.common.showMessage
@@ -311,6 +312,13 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
                 )
             }
             if (!focus.isActive) {
+                item {
+                    AiQuickActions(
+                        actions = listOf(R.string.ai_action_focus to R.string.ai_action_focus_prompt),
+                        onAsk = { nav.openAi(it) },
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
                 item {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
