@@ -39,6 +39,7 @@ import com.horivya.app.data.db.SubtaskEntity
 import com.horivya.app.data.db.TaskListEntity
 import com.horivya.app.data.db.TaskRow
 import com.horivya.app.data.repo.CompletionUndo
+import com.horivya.app.data.repo.PostponeUndo
 import com.horivya.app.data.repo.TaskRepository
 import com.horivya.app.domain.Streak
 import com.horivya.app.ui.common.DatePickerSheet
@@ -66,6 +67,7 @@ sealed interface TaskEvent {
     data class CompletedMany(val undos: List<CompletionUndo>) : TaskEvent
     data class Deleted(val ids: List<Long>) : TaskEvent
     data class Skipped(val undo: CompletionUndo, val nextDue: LocalDate?) : TaskEvent
+    data class Postponed(val title: String, val undo: PostponeUndo, val toToday: Boolean) : TaskEvent
 }
 
 /**
@@ -121,6 +123,24 @@ open class TaskActionsViewModel(protected val tasks: TaskRepository) : ViewModel
     override fun toggleSubtask(subtask: SubtaskEntity) {
         viewModelScope.launch { tasks.setSubtaskDone(subtask.id, !subtask.done) }
     }
+
+    /** "Sin terminar: pasar a mañana", keeping time/duration/priority/notes; undoable from the snackbar. */
+    fun postponeUnfinished(row: TaskRow) {
+        viewModelScope.launch {
+            val undo = tasks.postponeUnfinished(row.task.id) ?: return@launch
+            _events.emit(TaskEvent.Postponed(row.task.title, undo, toToday = false))
+        }
+    }
+
+    /** Quick rescue for an overdue task. */
+    fun moveToToday(row: TaskRow) {
+        viewModelScope.launch {
+            val undo = tasks.moveToToday(row.task.id) ?: return@launch
+            _events.emit(TaskEvent.Postponed(row.task.title, undo, toToday = true))
+        }
+    }
+
+    fun undoPostpone(undo: PostponeUndo) = viewModelScope.launch { tasks.undoPostpone(undo) }
 
     fun undoCompletion(undo: CompletionUndo) = viewModelScope.launch { tasks.undoCompletion(undo) }
     fun undoMany(undos: List<CompletionUndo>) = viewModelScope.launch { undos.asReversed().forEach { tasks.undoCompletion(it) } }
@@ -180,6 +200,14 @@ fun TaskEventsEffect(vm: TaskActionsViewModel) {
                     else resources.getQuantityString(R.plurals.snack_deleted_many, e.ids.size, e.ids.size),
                     undo,
                 ) { vm.restore(e.ids) }
+                is TaskEvent.Postponed -> scope.showUndo(
+                    host,
+                    resources.getString(
+                        if (e.toToday) R.string.unfinished_snack_today else R.string.unfinished_snack_postponed,
+                        e.title, Formatters.relativeDay(context, e.undo.newDue),
+                    ),
+                    undo,
+                ) { vm.undoPostpone(e.undo) }
                 is TaskEvent.Skipped -> scope.showUndo(
                     host,
                     resources.getString(R.string.snack_skipped, e.nextDue?.let { Formatters.relativeDay(context, it) } ?: "—"),

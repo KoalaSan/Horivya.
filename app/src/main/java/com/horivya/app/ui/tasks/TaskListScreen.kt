@@ -349,6 +349,8 @@ fun TaskListScreen(nav: AppNavigator, view: String, listId: Long) {
                             onLongClick = if (vm.isOpenMode) ({ vm.toggleSelection(row.task.id) }) else null,
                             onSwipeComplete = if (vm.isOpenMode) ({ vm.toggle(row) }) else null,
                             onSwipeDelete = { vm.delete(listOf(row.task.id)) },
+                        onPostponeUnfinished = { vm.postponeUnfinished(row) },
+                        onMoveToToday = { vm.moveToToday(row) },
                             streak = streaks[row.task.id]?.current ?: 0,
                             subtasks = vm,
                         )

@@ -282,20 +282,30 @@ fun TasksHomeScreen(nav: AppNavigator) {
                         onClick = { nav.openTask(row.task.id) },
                         onSwipeComplete = { vm.toggle(row) },
                         onSwipeDelete = { vm.delete(listOf(row.task.id)) },
+                        onPostponeUnfinished = { vm.postponeUnfinished(row) },
+                        onMoveToToday = { vm.moveToToday(row) },
                         subtasks = vm,
                     )
                 }
             }
 
-            items(smartViews, key = { it.key }) { v ->
-                SmartViewTile(
-                    label = stringResource(v.label),
-                    icon = v.icon,
-                    count = state.counts[v.key] ?: 0,
-                    tint = if (v.key == SmartViewKey.OVERDUE && (state.counts[v.key] ?: 0) > 0) LocalHorivyaColors.current.overdue
-                    else MaterialTheme.colorScheme.primary,
-                    onClick = { nav.openTaskList(v.key) },
-                )
+            item(span = { GridItemSpan(maxLineSpan) }, key = "smart-views") {
+                // Compact: one sideways row of chips instead of a full grid of tiles.
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 2.dp)) {
+                    lazyItems(smartViews, key = { it.key }) { v ->
+                        val count = state.counts[v.key] ?: 0
+                        val label = stringResource(v.label)
+                        val tint = if (v.key == SmartViewKey.OVERDUE && count > 0) LocalHorivyaColors.current.overdue
+                        else MaterialTheme.colorScheme.primary
+                        AssistChip(
+                            onClick = { nav.openTaskList(v.key) },
+                            label = { Text(if (count > 0) "$label · $count" else label, maxLines = 1) },
+                            leadingIcon = { Icon(v.icon, null, tint = tint, modifier = Modifier.size(18.dp)) },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                                .semantics(mergeDescendants = true) { contentDescription = "$label, $count" },
+                        )
+                    }
+                }
             }
 
             item(span = { GridItemSpan(maxLineSpan) }, key = "lists-h") {
@@ -404,6 +414,10 @@ private fun ListChips(lists: List<TaskListWithCount>, selectedListId: Long?, onS
                 selected = selectedListId == null,
                 onClick = { onSelect(null) },
                 label = { Text(stringResource(R.string.tasks100_all)) },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ),
                 modifier = Modifier.heightIn(min = 48.dp),
             )
         }
@@ -479,26 +493,6 @@ private fun TasksEmptyCard(title: String, message: String, actionLabel: String, 
             FilledTonalButton(onClick = onAction, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(actionLabel)
             }
-        }
-    }
-}
-
-@Composable
-private fun SmartViewTile(label: String, icon: ImageVector, count: Int, tint: Color, onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = MaterialTheme.shapes.large,
-        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "$label, $count" },
-    ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(36.dp).clip(CircleShape).background(tint.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center,
-            ) { Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp)) }
-            Spacer(Modifier.width(12.dp))
-            Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (count > 0) Text(count.toString(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

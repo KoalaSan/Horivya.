@@ -152,6 +152,8 @@ fun SearchScreen(nav: AppNavigator) {
                         modifier = Modifier.animateItem(),
                         onToggle = { vm.toggle(row) },
                         onClick = { nav.openTask(row.task.id) },
+                        onPostponeUnfinished = { vm.postponeUnfinished(row) },
+                        onMoveToToday = { vm.moveToToday(row) },
                         streak = streaks[row.task.id]?.current ?: 0,
                         subtasks = vm,
                     )
