@@ -36,7 +36,11 @@ import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.PauseCircle
+import androidx.compose.material.icons.outlined.EventRepeat
+import androidx.compose.material.icons.outlined.HourglassEmpty
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -45,7 +49,10 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
@@ -89,6 +96,7 @@ import androidx.compose.ui.unit.dp
 import com.horivya.app.R
 import com.horivya.app.data.db.Priority
 import com.horivya.app.data.db.TaskRow
+import com.horivya.app.domain.UnfinishedTask
 import com.horivya.app.ui.theme.LocalHorivyaColors
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -217,6 +225,10 @@ fun TaskItem(
     onLongClick: (() -> Unit)? = null,
     onSwipeComplete: (() -> Unit)? = null,
     onSwipeDelete: (() -> Unit)? = null,
+    /** "Sin terminar: pasar a mañana" in the row menu; null hides the menu. */
+    onPostponeUnfinished: (() -> Unit)? = null,
+    /** Quick rescue for overdue tasks, shown in the row menu when the task is overdue. */
+    onMoveToToday: (() -> Unit)? = null,
     /** Completed occurrences in a row for a repeating task; shown from 2 up. */
     streak: Int = 0,
     /** Shows and ticks the row's subtasks inline; null leaves a plain "1/3" count. */
@@ -232,7 +244,7 @@ fun TaskItem(
     var subtasksOpen by rememberSaveable(t.id) { mutableStateOf(false) }
     val rowInteraction = remember { MutableInteractionSource() }
     val rowColor by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+        if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         animationSpec = motionTween(rememberAnimationsEnabled(), Motion.FastMillis), label = "rowColor",
     )
     val canExpand = subtasks != null && row.subtaskTotal > 0 && !selectionMode
@@ -277,8 +289,10 @@ fun TaskItem(
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        val unfinished = UnfinishedTask.isUnfinished(t)
+                        val visibleTags = UnfinishedTask.visibleTags(t)
                         val hasMeta = t.dueDate != null || t.isRecurring || row.subtaskTotal > 0 || row.reminderCount > 0 ||
-                            (showList && row.listName != null) || t.notes.isNotBlank() || t.tags.isNotEmpty()
+                            (showList && row.listName != null) || t.notes.isNotBlank() || visibleTags.isNotEmpty() || unfinished
                         if (hasMeta) {
                             Spacer(Modifier.height(4.dp))
                             androidx.compose.foundation.layout.FlowRow(
@@ -294,6 +308,30 @@ fun TaskItem(
                                         if (t.isPlan) Icons.Outlined.DateRange else Icons.Outlined.Event, label,
                                         if (overdue) c.overdue else muted,
                                     )
+                                }
+                                if (unfinished) {
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                                        shape = CircleShape,
+                                    ) {
+                                        Row(
+                                            Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Icon(
+                                                Icons.Outlined.HourglassEmpty, null,
+                                                tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                                modifier = Modifier.size(13.dp),
+                                            )
+                                            Spacer(Modifier.width(3.dp))
+                                            Text(
+                                                stringResource(R.string.unfinished_badge),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                                maxLines = 1,
+                                            )
+                                        }
+                                    }
                                 }
                                 if (paused) MetaChip(Icons.Outlined.PauseCircle, stringResource(R.string.paused), muted)
                                 else if (t.isRecurring) MetaChip(Icons.Outlined.Repeat, null, muted)
@@ -312,7 +350,7 @@ fun TaskItem(
                                         Text(row.listName, style = MaterialTheme.typography.labelMedium, color = muted, maxLines = 1)
                                     }
                                 }
-                                t.tagList.take(3).forEach { tag ->
+                                visibleTags.take(3).forEach { tag ->
                                     Text("#$tag", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, maxLines = 1)
                                 }
                             }
@@ -320,6 +358,30 @@ fun TaskItem(
                     }
                     if (t.pinned) {
                         Icon(Icons.Outlined.PushPin, stringResource(R.string.pinned), tint = muted, modifier = Modifier.size(18.dp))
+                    }
+                    if (!selectionMode && !t.isCompleted && (onPostponeUnfinished != null || (overdue && onMoveToToday != null))) {
+                        var menuOpen by remember { mutableStateOf(false) }
+                        Box {
+                            IconButton(onClick = { menuOpen = true }) {
+                                Icon(Icons.Outlined.MoreVert, stringResource(R.string.action_more), tint = muted)
+                            }
+                            DropdownMenu(menuOpen, onDismissRequest = { menuOpen = false }) {
+                                if (overdue && onMoveToToday != null) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.unfinished_move_today)) },
+                                        leadingIcon = { Icon(Icons.Outlined.Today, null) },
+                                        onClick = { menuOpen = false; onMoveToToday() },
+                                    )
+                                }
+                                if (onPostponeUnfinished != null) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.unfinished_postpone_action)) },
+                                        leadingIcon = { Icon(Icons.Outlined.EventRepeat, null) },
+                                        onClick = { menuOpen = false; onPostponeUnfinished() },
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
                 if (subtasks != null) {
@@ -382,7 +444,7 @@ fun StreakChip(count: Int, modifier: Modifier = Modifier) {
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, count: Int? = null, color: Color = MaterialTheme.colorScheme.primary, trailing: (@Composable () -> Unit)? = null) {
     Row(
-        modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 16.dp, bottom = 6.dp).semantics(mergeDescendants = true) {},
+        modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 12.dp, bottom = 4.dp).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = MaterialTheme.typography.titleSmall, color = color)

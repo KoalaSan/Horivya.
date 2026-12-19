@@ -47,12 +47,15 @@ object Formatters {
 
     fun longDate(date: LocalDate): String {
         val pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEE d MMMM")
+        // Headline date: capitalise the first letter ("Sábado, 19 de diciembre").
         return date.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
+            .replaceFirstChar { it.titlecase(Locale.getDefault()) }
     }
 
     fun monthYear(date: LocalDate): String {
         val pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "MMMM yyyy")
         return date.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
+            .replaceFirstChar { it.titlecase(Locale.getDefault()) }
     }
 
     fun mediumDate(date: LocalDate): String = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
