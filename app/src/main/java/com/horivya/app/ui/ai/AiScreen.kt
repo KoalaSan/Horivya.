@@ -75,7 +75,13 @@ import org.json.JSONObject
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
+fun AiScreen(
+    openFocus: (Long) -> Unit,
+    openSettings: () -> Unit,
+    prefill: String? = null,
+    startVoice: Boolean = false,
+    onRequestConsumed: () -> Unit = {},
+) {
     val context = LocalContext.current
     val app = context.applicationContext as HorivyaApp
     val repo = app.container.aiConversations
@@ -118,6 +124,20 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
     val microphone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) voiceInputOpen = true
         else pendingError = context.getString(R.string.ai_voice_error_permission)
+    }
+
+    // A request handed over from another screen (e.g. "Organízamelo" on Today) lands in the
+    // draft, ready to review and send; the microphone button there opens voice input directly.
+    LaunchedEffect(prefill, startVoice) {
+        if (prefill.isNullOrBlank() && !startVoice) return@LaunchedEffect
+        if (!prefill.isNullOrBlank()) draft = prefill
+        if (startVoice) {
+            if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) voiceInputOpen = true
+            else microphone.launch(android.Manifest.permission.RECORD_AUDIO)
+        }
+        onRequestConsumed()
     }
 
     LaunchedEffect(conversations != null, conversationId) {
@@ -342,7 +362,7 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
             if (messages.isEmpty() && !streaming) {
                 Card(
                     Modifier.fillMaxWidth().padding(top = 16.dp),
-                    shape = MaterialTheme.shapes.large,
+                    shape = MaterialTheme.shapes.extraLarge,
                     colors = androidx.compose.material3.CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                     ),
@@ -360,10 +380,26 @@ fun AiScreen(openFocus: (Long) -> Unit, openSettings: () -> Unit) {
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
                         )
                         Spacer(Modifier.height(16.dp))
-                        AssistChip(
-                            onClick = { draft = context.getString(R.string.ai_example_prompt) },
-                            label = { Text(stringResource(R.string.ai_example_chip)) },
+                        // Example chips from the prototype: one tap leaves the request
+                        // written in the draft, ready to review and send.
+                        val examples = listOf(
+                            R.string.today_ai_organize to R.string.today_ai_organize_prompt,
+                            R.string.ai_action_organise_week to R.string.ai_action_organise_week_prompt,
+                            R.string.ai_example_capture_chip to R.string.ai_example_capture_prompt,
+                            R.string.ai_example_shopping_chip to R.string.ai_example_shopping_prompt,
+                            R.string.ai_example_chip to R.string.ai_example_prompt,
                         )
+                        androidx.compose.foundation.layout.FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            examples.forEach { (label, prompt) ->
+                                AssistChip(
+                                    onClick = { draft = context.getString(prompt) },
+                                    label = { Text(stringResource(label)) },
+                                )
+                            }
+                        }
                     }
                 }
             }
