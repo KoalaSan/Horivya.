@@ -78,6 +78,10 @@ class ToolRoutingTest {
         // Read-only: neither tool writes, so neither needs confirmation.
         assertTrue(ToolRegistry.get("get_life_overview")?.writes == false)
         assertTrue(ToolRegistry.get("get_report")?.writes == false)
-        assertTrue(ToolRegistry.get("get_report")!!.valid(org.json.JSONObject().put("period", "week")))
+        // Schema only: org.json is stubbed in unit tests (returnDefaultValues),
+        // so JSONObject.put() returns null there and valid() cannot be exercised.
+        val report = ToolRegistry.get("get_report")!!
+        assertTrue(report.fields["period"] == "STRING")
+        assertTrue("period" in report.required)
     }
 }
