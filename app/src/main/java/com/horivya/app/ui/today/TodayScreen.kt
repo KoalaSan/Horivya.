@@ -211,11 +211,12 @@ fun TodayScreen(nav: AppNavigator) {
             }
             if (state.dueToday.isEmpty() && state.overdue.isEmpty()) {
                 item(key = "empty") {
+                    val organizePrompt = stringResource(R.string.today_ai_organize_prompt)
                     EmptyState(
                         title = stringResource(if (state.completedToday.isEmpty()) R.string.today_empty_title else R.string.today_all_done_title),
                         message = stringResource(if (state.completedToday.isEmpty()) R.string.today_empty_message else R.string.today_all_done_message),
                         action = {
-                            FilledTonalButton(onClick = { nav.openAi(stringResource(R.string.today_ai_organize_prompt)) }) {
+                            FilledTonalButton(onClick = { nav.openAi(organizePrompt) }) {
                                 Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.today_ai_ask))
