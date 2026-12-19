@@ -20,13 +20,14 @@ data class PlanningTask(
     val priority: Int,
     val splittable: Boolean = true,
     val minimumChunkMinutes: Int = 15,
+    val unfinished: Boolean = false,
 ) {
     companion object {
         /** Existing tasks have no duration column; accept a small human-readable note convention and use 30 min. */
         fun from(task: TaskEntity): PlanningTask {
             val marker = Regex("(?:duration|duración|duracion)\\s*[:=]\\s*(\\d+)", RegexOption.IGNORE_CASE)
                 .find(task.notes)?.groupValues?.getOrNull(1)?.toIntOrNull()
-            return PlanningTask(task.id, task.title, (task.estimatedMinutes ?: marker ?: 30).coerceIn(5, 1440), task.dueDate, task.dueTime, task.priority)
+            return PlanningTask(task.id, task.title, (task.estimatedMinutes ?: marker ?: 30).coerceIn(5, 1440), task.dueDate, task.dueTime, task.priority, unfinished = UnfinishedTask.isUnfinished(task))
         }
     }
 }
