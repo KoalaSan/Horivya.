@@ -19,14 +19,14 @@ import androidx.glance.GlanceTheme
 import androidx.glance.LocalContext
 import androidx.glance.color.ColorProvider
 import androidx.glance.color.ColorProviders
-import androidx.glance.color.DynamicThemeColorProviders
 import androidx.glance.material3.ColorProviders as materialColors
 import androidx.glance.unit.ColorProvider
 import com.horivya.app.HorivyaApp
 import com.horivya.app.data.prefs.Accent
 import com.horivya.app.data.prefs.Settings
 import com.horivya.app.data.prefs.ThemeMode
-import com.horivya.app.ui.theme.seed
+import com.horivya.app.data.prefs.ContrastLevel
+import com.horivya.app.ui.theme.seedFor
 import com.horivya.app.ui.common.localizedContext
 
 /** The theme settings that affect widgets. */
@@ -34,9 +34,16 @@ data class WidgetLook(
     val mode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
     val accent: Accent = Accent.FERN,
+    val customHue: Int = 150,
+    val customSaturation: Int = 55,
+    val amoledBlack: Boolean = false,
+    val contrast: ContrastLevel = ContrastLevel.NORMAL,
 ) {
     companion object {
-        fun from(settings: Settings) = WidgetLook(settings.themeMode, settings.dynamicColor, settings.accent)
+        fun from(settings: Settings) = WidgetLook(
+            settings.themeMode, settings.dynamicColor, settings.accent,
+            settings.customHue, settings.customSaturation, settings.amoledBlack, settings.contrast,
+        )
 
         suspend fun load(context: Context): WidgetLook =
             from((context.applicationContext as HorivyaApp).container.settings.current())
@@ -80,21 +87,26 @@ private fun accentsFor(mode: ThemeMode) = WidgetAccents(
  */
 fun widgetColors(context: Context, look: WidgetLook): ColorProviders {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && look.dynamicColor) {
-        // Resource-backed colours follow wallpaper and night-mode changes without waking the app.
-        if (look.mode == ThemeMode.SYSTEM) return DynamicThemeColorProviders
+        if (look.mode == ThemeMode.SYSTEM) {
+            return materialColors(light = dynamicScheme(context, dark = false), dark = dynamicScheme(context, dark = true))
+        }
         return materialColors(dynamicScheme(context, dark = look.mode == ThemeMode.DARK))
     }
-    val seed = look.accent.seed()
+    val seed = seedFor(look.accent, look.customHue, look.customSaturation)
     return when (look.mode) {
-        ThemeMode.SYSTEM -> materialColors(light = brandLightScheme(seed), dark = brandDarkScheme(seed))
-        ThemeMode.LIGHT -> materialColors(brandLightScheme(seed))
-        ThemeMode.DARK -> materialColors(brandDarkScheme(seed))
+        ThemeMode.SYSTEM -> materialColors(light = brandLightScheme(seed).widgetContrast(look, false), dark = brandDarkScheme(seed).widgetContrast(look, true))
+        ThemeMode.LIGHT -> materialColors(brandLightScheme(seed).widgetContrast(look, false))
+        ThemeMode.DARK -> materialColors(brandDarkScheme(seed).widgetContrast(look, true))
     }
 }
 
 @RequiresApi(Build.VERSION_CODES.S)
 private fun dynamicScheme(context: Context, dark: Boolean): ColorScheme =
-    if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    (if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)).let {
+        // As in the app theme: selections follow the primary, never a stray navy secondary.
+        it.copy(secondary = it.primary, onSecondary = it.onPrimary,
+            secondaryContainer = it.primaryContainer, onSecondaryContainer = it.onPrimaryContainer)
+    }
 
 /** A tone of [seed] at the given HSL lightness, as the app theme builds its accent palettes. */
 private fun tone(seed: Color, lightness: Float, saturationScale: Float = 1f): Color {
@@ -154,6 +166,27 @@ internal fun brandDarkScheme(seed: Color): ColorScheme = darkColorScheme(
     error = Color(0xFFF2B8B5),
     errorContainer = Color(0xFF8C1D18),
 )
+
+private fun ColorScheme.widgetContrast(look: WidgetLook, dark: Boolean): ColorScheme {
+    var scheme = this
+    if (dark && look.amoledBlack) {
+        scheme = scheme.copy(
+            background = Color.Black, surface = Color.Black,
+            surfaceContainerLowest = Color.Black, surfaceContainerLow = Color(0xFF0B0D0C),
+            surfaceContainer = Color(0xFF111413), surfaceContainerHigh = Color(0xFF171A19),
+            surfaceContainerHighest = Color(0xFF1D201F),
+        )
+    }
+    if (look.contrast == ContrastLevel.HIGH) {
+        scheme = scheme.copy(
+            onBackground = if (dark) Color.White else Color.Black,
+            onSurface = if (dark) Color.White else Color.Black,
+            onSurfaceVariant = if (dark) Color(0xFFE8ECE9) else Color(0xFF232824),
+            outline = if (dark) Color(0xFFB9C2BB) else Color(0xFF4C554E),
+        )
+    }
+    return scheme
+}
 
 @Composable
 fun HorivyaWidgetTheme(look: WidgetLook, content: @Composable () -> Unit) {
