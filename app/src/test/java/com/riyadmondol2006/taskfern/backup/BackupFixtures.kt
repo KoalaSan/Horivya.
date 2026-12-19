@@ -1,6 +1,9 @@
 package com.horivya.app.backup
 
+import com.horivya.app.data.db.AvailabilityBlockEntity
+import com.horivya.app.data.db.AvailabilityPreferencesEntity
 import com.horivya.app.data.db.FocusSessionEntity
+import com.horivya.app.data.db.GamificationEventEntity
 import com.horivya.app.data.db.ItemMemoryEntity
 import com.horivya.app.data.db.OccurrenceAction
 import com.horivya.app.data.db.OccurrenceLogEntity
@@ -72,8 +75,21 @@ object BackupFixtures {
             routineChecks = listOf(RoutineCheckEntity(stepId = 80, routineId = 70, date = LocalDate.of(2026, 10, 28), checkedAt = T0 + 20)),
             templates = listOf(TemplateEntity(id = 90, kind = TemplateKind.SHOPPING, name = "Weekly groceries", emoji = "🛒", items = "Milk\nEggs", builtin = true)),
             focusSessions = listOf(
-                FocusSessionEntity(id = 100, taskId = 10, startedAt = T0 + 30, plannedMinutes = 25, focusedSeconds = 1500, completed = true),
+                FocusSessionEntity(id = 100, taskId = 10, startedAt = T0 + 30, plannedMinutes = 25, focusedSeconds = 1500, completed = true, occurrenceDate = LocalDate.of(2026, 11, 2)),
                 FocusSessionEntity(id = 101, taskId = null, startedAt = T0 + 40, plannedMinutes = 45, focusedSeconds = 600),
+            ),
+            gamificationEvents = listOf(
+                GamificationEventEntity(id = 110, eventKey = "task:10:2026-10-26", kind = "task", basePoints = 1, bonusPoints = 0, occurredAt = T0 + 100),
+                GamificationEventEntity(id = 111, eventKey = "focus:100", kind = "focus", basePoints = 1, bonusPoints = 1, occurredAt = T0 + 130),
+            ),
+            availabilityBlocks = listOf(
+                AvailabilityBlockEntity(
+                    id = 120, date = LocalDate.of(2026, 11, 3), weekday = 2, startMinute = 9 * 60, endMinute = 13 * 60,
+                    kind = "occupied", category = "work", label = "Trabajo",
+                ),
+            ),
+            availabilityPreferences = AvailabilityPreferencesEntity(
+                setupCompleted = true, preferredStartMinute = 8 * 60, preferredEndMinute = 21 * 60, minimumBreakMinutes = 15,
             ),
         )
     }

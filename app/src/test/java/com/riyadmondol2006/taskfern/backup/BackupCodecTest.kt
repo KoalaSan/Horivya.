@@ -30,7 +30,7 @@ class BackupCodecTest {
         val text = BackupCodec.encode(BackupMapper.toBackup(original, settings, BackupFixtures.T0, "1.2.3"))
         val file = decodeOk(text)
         assertEquals(BackupFile.FORMAT, file.format)
-        assertEquals(1, file.version)
+        assertEquals(2, file.version)
         assertEquals("1.2.3", file.appVersion)
         assertEquals(settings, file.settings)
         assertEquals(original.withoutAlarms(), BackupMapper.fromBackup(file))
@@ -66,7 +66,7 @@ class BackupCodecTest {
 
     @Test
     fun `a newer format version is refused with its number`() {
-        assertEquals(BackupError.NewerVersion(2), decodeError("{\"format\": \"horivya-backup\", \"version\": 2, \"exportedAt\": 0}"))
+        assertEquals(BackupError.NewerVersion(3), decodeError("{\"format\": \"horivya-backup\", \"version\": 3, \"exportedAt\": 0}"))
     }
 
     @Test
@@ -106,6 +106,34 @@ class BackupCodecTest {
         val withDangling = file.copy(tasks = file.tasks.map { if (it.id == 11L) it.copy(sourceTaskId = 555) else it })
         val decoded = decodeOk(BackupCodec.encode(withDangling))
         assertEquals(null, BackupMapper.fromBackup(decoded).tasks.first { it.id == 11L }.sourceTaskId)
+    }
+
+    @Test
+    fun `version 1 backups still restore without points or availability`() {
+        val v1 = "{\"format\": \"horivya-backup\", \"version\": 1, \"exportedAt\": 5, " +
+            "\"tasks\": [{\"id\": 1, \"title\": \"Old task\", \"createdAt\": 1, \"updatedAt\": 1}]}"
+        val file = decodeOk(v1)
+        assertEquals(1, file.counts.tasks)
+        assertTrue(file.gamificationEvents.isEmpty())
+        assertTrue(file.availabilityBlocks.isEmpty())
+        assertEquals(null, file.availabilityPreferences)
+    }
+
+    @Test
+    fun `points, goals and ai preferences are backed up but never the gemini key`() {
+        val settings = BackupMapper.settingsToBackup(
+            Settings(userName = "Koala", personalGoals = "Leer más", geminiEnabled = true, backupAutoFrequency = "WEEKLY", backupRetention = 10),
+        )
+        val text = BackupCodec.encode(BackupMapper.toBackup(BackupFixtures.snapshot(), settings, BackupFixtures.T0, "1.0.0"))
+        assertTrue(text.contains("\"gamificationEvents\""))
+        assertTrue(text.contains("\"availabilityBlocks\""))
+        assertTrue(text.contains("Leer más"))
+        assertTrue(!text.lowercase().contains("apikey"))
+        assertTrue(!text.lowercase().contains("api_key"))
+        val file = decodeOk(text)
+        assertEquals(3, file.counts.points)
+        assertEquals(1, file.counts.availabilityBlocks)
+        assertEquals("WEEKLY", file.settings?.backupAutoFrequency)
     }
 
     @Test

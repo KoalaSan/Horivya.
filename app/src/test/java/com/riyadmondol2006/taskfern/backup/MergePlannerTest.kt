@@ -67,6 +67,20 @@ class MergePlannerTest {
     }
 
     @Test
+    fun `points merge by event key and availability blocks are not duplicated`() {
+        val first = MergePlanner.plan(DatabaseSnapshot(), incoming).insert
+        assertEquals(2, first.gamificationEvents.size)
+        assertEquals(1, first.availabilityBlocks.size)
+        val second = MergePlanner.plan(first, incoming)
+        assertTrue(second.insert.gamificationEvents.isEmpty())
+        assertTrue(second.insert.availabilityBlocks.isEmpty())
+        assertEquals(3, second.skipped.points)
+        assertEquals(1, second.skipped.availabilityBlocks)
+        // Existing availability preferences win on merge; replace restores the file's.
+        assertEquals(null, second.insert.availabilityPreferences)
+    }
+
+    @Test
     fun `lists with the same name are merged, ignoring case and spaces`() {
         val existing = DatabaseSnapshot(taskLists = listOf(TaskListEntity(id = 1, name = "  work ", createdAt = 1, position = 5)))
         val plan = MergePlanner.plan(existing, incoming)
