@@ -1,11 +1,13 @@
 package com.horivya.app.ui.update
 
+import android.content.ActivityNotFoundException
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,18 +43,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.horivya.app.AppContainer
 import com.horivya.app.BuildConfig
 import com.horivya.app.R
-import com.horivya.app.ui.common.LocalSnackbarHost
-import com.horivya.app.ui.common.showMessage
 import com.horivya.app.ui.common.horivyaViewModel
 import com.horivya.app.update.ReleaseInfo
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.File
 
 class UpdatePromptsViewModel(private val c: AppContainer) : ViewModel() {
     val settings = c.settings.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -67,9 +70,17 @@ class UpdatePromptsViewModel(private val c: AppContainer) : ViewModel() {
     fun skip(info: ReleaseInfo) = c.updates.skip(info)
 }
 
+/** Where the download/install flow stands; each state has its own explanation and next action in the dialog. */
+private enum class UpdatePhase { READY, NEEDS_INSTALL_PERMISSION, DOWNLOAD_FAILED, INSTALLER_UNAVAILABLE }
+
 /**
  * Hosted once by the root UI: asks the one-time update question on release builds, runs the automatic check on open
  * when the user agreed, and shows the update popup (also opened by "Check now" in Settings).
+ *
+ * Installing from inside the app needs Android's per-app "install unknown apps" allowance. When it is missing the
+ * dialog explains it first and only then opens the system screen; coming back with the allowance granted retries
+ * the install straight away, reusing the APK already in the cache instead of downloading it again. Download and
+ * installer failures stay visible in the dialog with a retry, never as a passing snackbar.
  */
 @Composable
 fun UpdatePrompts() {
@@ -79,35 +90,111 @@ fun UpdatePrompts() {
     // Back on the question means "not now": it is asked again on the next start, not answered for the user.
     var consentPostponed by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
-    val snackbar = LocalSnackbarHost.current
     val scope = rememberCoroutineScope()
     var downloading by rememberSaveable { mutableStateOf(false) }
-    val downloadError = stringResource(R.string.update_download_error)
-    val s = settings ?: return
+    var phaseName by rememberSaveable { mutableStateOf(UpdatePhase.READY.name) }
+    val phase = UpdatePhase.valueOf(phaseName)
+    // Set while the user is on the system "install unknown apps" screen, so returning can retry automatically.
+    var awaitingInstallPermission by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(s.updateCheck) {
-        if (s.updateCheck == true) vm.checkAutomaticallyIfDue()
+    // Automatic check on every app open (once per process in the controller), as soon as consent is known/on.
+    LaunchedEffect(settings?.updateCheck) {
+        if (settings?.updateCheck == true) vm.checkAutomaticallyIfDue()
+    }
+    val s = settings ?: return
+    val release = offer
+
+    // A different release starts clean; the cached-APK check below decides whether it is install-ready.
+    LaunchedEffect(release?.versionCode) {
+        if (!downloading) phaseName = UpdatePhase.READY.name
     }
 
-    val release = offer
-    when {
-        release != null -> UpdateAvailableDialog(
-            release = release,
-            downloading = downloading,
-            onDownload = {
-                if (!downloading) {
-                    downloading = true
-                    scope.launch {
-                        UpdateInstaller.download(context, release.downloadUrl, release.versionCode)
-                            .onSuccess { context.startActivity(it); vm.later() }
-                            .onFailure { scope.showMessage(snackbar, downloadError) }
-                        downloading = false
+    fun launchInstaller(file: File) {
+        try {
+            context.startActivity(UpdateInstaller.installIntent(context, file))
+            phaseName = UpdatePhase.READY.name
+            vm.later()
+        } catch (e: ActivityNotFoundException) {
+            phaseName = UpdatePhase.INSTALLER_UNAVAILABLE.name
+        } catch (e: SecurityException) {
+            phaseName = UpdatePhase.NEEDS_INSTALL_PERMISSION.name
+        }
+    }
+
+    fun installOrDownload(info: ReleaseInfo) {
+        if (downloading) return
+        val cached = UpdateInstaller.cachedApk(context, info.versionCode)
+        if (cached != null) {
+            if (UpdateInstaller.canInstallPackages(context)) {
+                launchInstaller(cached)
+            } else {
+                phaseName = UpdatePhase.NEEDS_INSTALL_PERMISSION.name
+            }
+            return
+        }
+        downloading = true
+        scope.launch {
+            UpdateInstaller.download(context, info.downloadUrl, info.versionCode)
+                .onSuccess { file ->
+                    if (UpdateInstaller.canInstallPackages(context)) {
+                        launchInstaller(file)
+                    } else {
+                        phaseName = UpdatePhase.NEEDS_INSTALL_PERMISSION.name
                     }
                 }
-            },
-            onLater = vm::later,
-            onSkip = { vm.skip(release) },
-        )
+                .onFailure { phaseName = UpdatePhase.DOWNLOAD_FAILED.name }
+            downloading = false
+        }
+    }
+
+    fun openInstallPermissionSettings() {
+        awaitingInstallPermission = true
+        try {
+            context.startActivity(UpdateInstaller.unknownAppSourcesIntent(context))
+        } catch (e: ActivityNotFoundException) {
+            awaitingInstallPermission = false
+            phaseName = UpdatePhase.INSTALLER_UNAVAILABLE.name
+        } catch (e: SecurityException) {
+            awaitingInstallPermission = false
+            phaseName = UpdatePhase.INSTALLER_UNAVAILABLE.name
+        }
+    }
+
+    // Back from the system allowance screen: install right away if it was granted, otherwise keep the
+    // explanation (and the ready cached APK) in the dialog so the user can try again.
+    LifecycleResumeEffect(release?.versionCode) {
+        if (awaitingInstallPermission && release != null) {
+            awaitingInstallPermission = false
+            if (UpdateInstaller.canInstallPackages(context)) {
+                installOrDownload(release)
+            } else {
+                phaseName = UpdatePhase.NEEDS_INSTALL_PERMISSION.name
+            }
+        }
+        onPauseOrDispose { }
+    }
+
+    when {
+        release != null -> {
+            val readyToInstall = remember(release.versionCode, downloading, phase) {
+                UpdateInstaller.cachedApk(context, release.versionCode) != null
+            }
+            UpdateAvailableDialog(
+                release = release,
+                downloading = downloading,
+                phase = phase,
+                readyToInstall = readyToInstall,
+                onConfirm = {
+                    if (phase == UpdatePhase.NEEDS_INSTALL_PERMISSION) {
+                        openInstallPermissionSettings()
+                    } else {
+                        installOrDownload(release)
+                    }
+                },
+                onLater = vm::later,
+                onSkip = { vm.skip(release) },
+            )
+        }
         s.updateCheck == null && !consentPostponed -> UpdateConsentDialog(
             onAnswer = vm::setUpdateCheck,
             onPostpone = { consentPostponed = true },
@@ -188,7 +275,9 @@ private fun ReleaseNotes(notes: String, versionName: String) {
 private fun UpdateAvailableDialog(
     release: ReleaseInfo,
     downloading: Boolean,
-    onDownload: () -> Unit,
+    phase: UpdatePhase,
+    readyToInstall: Boolean,
+    onConfirm: () -> Unit,
     onLater: () -> Unit,
     onSkip: () -> Unit,
 ) {
@@ -216,10 +305,44 @@ private fun UpdateAvailableDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                val problem = when (phase) {
+                    UpdatePhase.READY -> if (readyToInstall) {
+                        R.string.update_ready_to_install to false
+                    } else {
+                        null
+                    }
+                    UpdatePhase.NEEDS_INSTALL_PERMISSION -> R.string.update_install_permission_text to false
+                    UpdatePhase.DOWNLOAD_FAILED -> R.string.update_download_error to true
+                    UpdatePhase.INSTALLER_UNAVAILABLE -> R.string.update_installer_error to true
+                }
+                if (problem != null) {
+                    Spacer(Modifier.height(12.dp))
+                    Box(
+                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                            .background(
+                                if (problem.second) {
+                                    MaterialTheme.colorScheme.errorContainer
+                                } else {
+                                    MaterialTheme.colorScheme.secondaryContainer
+                                },
+                            )
+                            .padding(12.dp),
+                    ) {
+                        Text(
+                            stringResource(problem.first),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (problem.second) {
+                                MaterialTheme.colorScheme.onErrorContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSecondaryContainer
+                            },
+                        )
+                    }
+                }
             }
         },
         confirmButton = {
-            Button(onClick = onDownload, enabled = !downloading) {
+            Button(onClick = onConfirm, enabled = !downloading) {
                 if (downloading) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(8.dp))
@@ -227,7 +350,20 @@ private fun UpdateAvailableDialog(
                 } else {
                     Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.update_download))
+                    Text(
+                        stringResource(
+                            when (phase) {
+                                UpdatePhase.NEEDS_INSTALL_PERMISSION -> R.string.update_install_permission_button
+                                UpdatePhase.DOWNLOAD_FAILED -> R.string.update_retry_download
+                                UpdatePhase.INSTALLER_UNAVAILABLE -> R.string.update_retry_install
+                                UpdatePhase.READY -> if (readyToInstall) {
+                                    R.string.update_install
+                                } else {
+                                    R.string.update_download_install
+                                }
+                            },
+                        ),
+                    )
                 }
             }
         },
