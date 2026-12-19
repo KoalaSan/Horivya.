@@ -91,7 +91,7 @@ abstract class WidgetConfigActivity : ComponentActivity() {
         setContent {
             val settings by settingsFlow.collectAsState(initial = null)
             val s = settings ?: return@setContent
-            HorivyaTheme(s.themeMode, s.dynamicColor, s.amoledBlack, s.accent) {
+            HorivyaTheme(s.themeMode, s.dynamicColor, s.amoledBlack, s.accent, s.customHue, s.customSaturation, s.contrast, s.textSize, s.densityMode) {
                 ConfigContent()
             }
         }
