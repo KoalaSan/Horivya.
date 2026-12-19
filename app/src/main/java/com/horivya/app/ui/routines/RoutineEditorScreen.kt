@@ -427,6 +427,7 @@ fun RoutineEditorScreen(nav: AppNavigator, routineId: Long) {
     if (confirmDiscard) {
         AlertDialog(
             onDismissRequest = { confirmDiscard = false },
+            shape = MaterialTheme.shapes.extraLarge,
             title = { Text(stringResource(R.string.routines_discard_title)) },
             text = { Text(stringResource(R.string.routines_discard_message)) },
             confirmButton = {
