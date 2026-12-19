@@ -25,10 +25,12 @@ object Notifications {
     const val CHANNEL_AGENDA = "daily_agenda"
     const val CHANNEL_FOCUS = "focus"
     const val CHANNEL_UPDATES = "updates"
+    const val CHANNEL_BACKUPS = "backups"
 
     const val AGENDA_NOTIFICATION_ID = 1
     const val FOCUS_NOTIFICATION_ID = 2
     const val UPDATE_NOTIFICATION_ID = 3
+    const val BACKUP_NOTIFICATION_ID = 4
 
     // Ids for task and routine notifications are derived from their database ids in separate ranges.
     fun taskNotificationId(taskId: Long): Int = (1_000_000 + (taskId % 900_000_000)).toInt()
@@ -53,6 +55,9 @@ object Notifications {
                 },
                 NotificationChannel(CHANNEL_UPDATES, context.getString(R.string.channel_updates), NotificationManager.IMPORTANCE_DEFAULT).apply {
                     description = context.getString(R.string.channel_updates_desc)
+                },
+                NotificationChannel(CHANNEL_BACKUPS, context.getString(R.string.channel_backups), NotificationManager.IMPORTANCE_LOW).apply {
+                    description = context.getString(R.string.channel_backups_desc)
                 },
             ),
         )
@@ -162,6 +167,26 @@ object Notifications {
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
         post(context, UPDATE_NOTIFICATION_ID, builder)
+    }
+
+    /** Gentle nudge when no backup has been made for a long time; tapping opens the backup screen. */
+    fun showBackupReminder(context: Context, lastBackupAt: Long) {
+        if (!canPost(context)) return
+        val text = if (lastBackupAt <= 0L) context.getString(R.string.backup_reminder_never)
+        else context.getString(
+            R.string.backup_reminder_stale,
+            ((System.currentTimeMillis() - lastBackupAt) / (24 * 60 * 60 * 1000L)).toInt(),
+        )
+        val builder = NotificationCompat.Builder(context, CHANNEL_BACKUPS)
+            .setSmallIcon(R.drawable.ic_stat_horivya)
+            .setContentTitle(context.getString(R.string.backup_reminder_title))
+            .setContentText(text)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setContentIntent(openIntent(context, "horivya://backup", BACKUP_NOTIFICATION_ID))
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+        post(context, BACKUP_NOTIFICATION_ID, builder)
     }
 
     fun cancelUpdate(context: Context) = NotificationManagerCompat.from(context).cancel(UPDATE_NOTIFICATION_ID)
