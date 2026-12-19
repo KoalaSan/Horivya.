@@ -84,11 +84,14 @@ the intermediate ones are skipped. That newest run builds a commit that contains
 
 ## How the app finds new releases
 
-Installed apps with the update check turned on read `https://api.github.com/repos/horivya-org/Horivya/releases/latest`
-at most once a day. They offer a release when its tag's last number (the versionCode) is higher than their own, skip
-drafts and pre-releases, and link **Download** to the first `.apk` asset (falling back to the release page). Keep the
-tag format `vMAJOR.MINOR.CODE` and the APK attached, and the popup keeps working. Forks set
-`-Phorivya.updateRepo=owner/name` (or `horivya.updateRepo` in `gradle.properties`) to check their own releases.
+Installed apps with the update check turned on read the releases of `KoalaSan/Horivya.` (the default
+`horivya.updateRepo`) at most once a day. Release builds read `/releases/latest` and only offer stable releases;
+alpha (debug) builds list recent releases and also offer `-alpha` pre-releases. They offer a release when its tag's
+last number (the versionCode) is higher than their own, show its release notes in the popup, and link **Download**
+to the first `.apk` asset (falling back to the release page). Alpha release notes live in
+`docs/releases/vX.Y.Z-alpha.md`; the alpha workflow publishes them with the release so the popup shows them.
+Forks set `-Phorivya.updateRepo=owner/name` (or `horivya.updateRepo` in `gradle.properties`) to check their own
+releases.
 
 ## Checking a release
 
