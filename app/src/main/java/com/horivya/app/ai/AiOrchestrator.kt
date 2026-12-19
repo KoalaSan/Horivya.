@@ -178,6 +178,9 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
                     onProgress("applying")
                     currentCoroutineContext().ensureActive()
                     val result = executeOrError(execute, approved) ?: return GeminiResult.Error("ACTION_FAILED")
+                    // A confirmed, applied repair resolves the earlier omission: the next
+                    // text-only turn must finish as Ok, not as a stale INCOMPLETE_PROPOSAL.
+                    incompleteProposal = false
                     if (mixedStudyShopping || requiresShoppingErrand) mixedProposalApplied = true
                     action.calls.forEach { call -> results[call] = resultFor(call, action, result) }
                 } else {
