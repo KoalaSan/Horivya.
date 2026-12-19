@@ -1,6 +1,7 @@
 package com.horivya.app.update
 
 import com.horivya.app.data.prefs.SettingsRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,15 +39,22 @@ class UpdateController(
      */
     fun checkAutomaticallyIfDue() {
         scope.launch {
-            val s = settings.current()
-            val due = mutex.withLock {
-                val due = !autoCheckedThisProcess && UpdatePolicy.isCheckDue(s.updateCheck)
-                if (due) autoCheckedThisProcess = true
-                due
+            // The automatic check must never crash the app, whatever goes wrong inside it.
+            try {
+                val s = settings.current()
+                val due = mutex.withLock {
+                    val due = !autoCheckedThisProcess && UpdatePolicy.isCheckDue(s.updateCheck)
+                    if (due) autoCheckedThisProcess = true
+                    due
+                }
+                if (!due) return@launch
+                val result = run()
+                UpdatePolicy.promptFor(result, settings.current().skippedUpdateCode)?.let { _offer.value = it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Silent: the next app start tries again.
             }
-            if (!due) return@launch
-            val result = run()
-            UpdatePolicy.promptFor(result, settings.current().skippedUpdateCode)?.let { _offer.value = it }
         }
     }
 
