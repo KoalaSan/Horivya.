@@ -272,6 +272,12 @@ data class BackupSettings(
     val dynamicColor: Boolean? = null,
     /** "FERN", "MOSS", "OCEAN", "DUSK" or "CLAY". */
     val accent: String? = null,
+    val customHue: Int? = null,
+    val customSaturation: Int? = null,
+    val contrast: String? = null,
+    val textSize: String? = null,
+    val densityMode: String? = null,
+    val animationsEnabled: Boolean? = null,
     val userName: String? = null,
     /** "HH:mm". */
     val defaultReminderTime: String? = null,
@@ -279,6 +285,13 @@ data class BackupSettings(
     val dailyAgendaEnabled: Boolean? = null,
     /** "HH:mm". */
     val dailyAgendaTime: String? = null,
+    val notificationSnoozeMinutes: Int? = null,
+    val notificationRepeatMinutes: Int? = null,
+    val quietHoursEnabled: Boolean? = null,
+    val quietStartTime: String? = null,
+    val quietEndTime: String? = null,
+    val eveningSummaryEnabled: Boolean? = null,
+    val eveningSummaryTime: String? = null,
     val weekStartsMonday: Boolean? = null,
     val showCompletedToday: Boolean? = null,
     /** "SMART", "DUE_DATE", "PRIORITY", "CREATED", "TITLE" or "MANUAL". */

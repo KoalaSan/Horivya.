@@ -56,7 +56,8 @@ object IcsExporter {
             }
             line("SUMMARY:${escape(t.title)}")
             if (t.notes.isNotBlank()) line("DESCRIPTION:${escape(t.notes.trim())}")
-            if (t.tagList.isNotEmpty()) line("CATEGORIES:${t.tagList.joinToString(",") { escape(it) }}")
+            val visibleTags = com.horivya.app.domain.UnfinishedTask.visibleTags(t)
+            if (visibleTags.isNotEmpty()) line("CATEGORIES:${visibleTags.joinToString(",") { escape(it) }}")
             when (t.priority) {
                 Priority.HIGH -> line("PRIORITY:1")
                 Priority.MEDIUM -> line("PRIORITY:5")

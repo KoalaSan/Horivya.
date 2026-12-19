@@ -198,6 +198,9 @@ object BackupValidator {
             s.taskSort?.let { v -> p.require(TaskSort.entries.any { it.name == v }, "$at: unknown sort order '$v'.") }
             p.time(at, "defaultReminderTime", s.defaultReminderTime)
             p.time(at, "dailyAgendaTime", s.dailyAgendaTime)
+            p.time(at, "quietStartTime", s.quietStartTime)
+            p.time(at, "quietEndTime", s.quietEndTime)
+            p.time(at, "eveningSummaryTime", s.eveningSummaryTime)
             s.focusMinutes?.let { p.require(it in 1..180, "$at: focus length $it is not between 1 and 180 minutes.") }
             s.trashRetentionDays?.let { p.require(it in 1..365, "$at: trash retention $it is not between 1 and 365 days.") }
             s.dayStartMinutes?.let { p.require(it in 0..com.horivya.app.domain.LogicalDay.MAX_START_MINUTES, "$at: day start $it is out of range.") }

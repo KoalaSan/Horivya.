@@ -26,9 +26,67 @@ class BackupService(private val context: Context, private val container: AppCont
     private val store get() = BackupStore(container.database)
 
     /** One local backup file kept inside the app (automatic, manual or pre-import safety copy). */
-    data class LocalBackup(val name: String, val createdAt: Long, val sizeBytes: Long, val kind: Kind) {
+    data class LocalBackup(
+        val name: String,
+        val createdAt: Long,
+        val sizeBytes: Long,
+        val kind: Kind,
+        /** True when the same copy was also written to the user's chosen Drive folder. */
+        val driveWritten: Boolean = false,
+        /** True when the same copy was also uploaded to the connected Google Drive account. */
+        val googleDriveWritten: Boolean = false,
+        val googleDriveError: String? = null,
+        /** Why the Drive-folder copy failed, when a folder is configured but the write did not work. */
+        val driveError: String? = null,
+    ) {
         enum class Kind { AUTO, MANUAL, PRE_IMPORT }
     }
+
+    private val drive get() = DriveBackup(context)
+    private val googleDrive get() = GoogleDriveBackup(context)
+
+    /** State of the optional direct Google Drive backup (connected account, last copy, errors). */
+    suspend fun googleDriveState(): GoogleDriveBackup.State = googleDrive.state()
+
+    /** Starts connecting Google; throws NeedsResolution when Google must show its picker. */
+    suspend fun googleDriveBeginConnect() = googleDrive.beginConnect()
+
+    suspend fun googleDriveFinishConnect(data: android.content.Intent?) =
+        googleDrive.finishConnectFromIntent(data)
+
+    suspend fun googleDriveDisconnect() = googleDrive.disconnect()
+
+    suspend fun googleDriveBackups(interactive: Boolean = true): List<GoogleDriveBackup.RemoteFile> =
+        googleDrive.list(interactive)
+
+    suspend fun googleDriveDelete(fileId: String) = googleDrive.delete(fileId, interactive = true)
+
+    suspend fun googleDriveDeleteAll(): Int = googleDrive.deleteAll(interactive = true)
+
+    /** Uploads a fresh backup to the connected Drive account right now. */
+    suspend fun googleDriveBackupNow(interactive: Boolean = true): GoogleDriveBackup.RemoteFile {
+        val (bytes, _) = buildBackup()
+        val retention = container.settings.current().backupRetention
+        return googleDrive.upload(bytes, "manual", retention, interactive)
+    }
+
+    /** Downloads a Drive backup and validates it like any imported file. */
+    suspend fun readGoogleDrive(fileId: String): BackupReadResult {
+        val bytes = googleDrive.download(fileId, interactive = true)
+        return BackupCodec.decode(bytes.toString(Charsets.UTF_8).removePrefix(BYTE_ORDER_MARK))
+    }
+
+    /** State of the optional Drive-folder backup (folder, last copy, last error, lost permission). */
+    suspend fun driveState(): DriveBackup.State = drive.state()
+
+    /** Remembers the folder picked with the system picker and takes the persisted grant for it. */
+    suspend fun setDriveFolder(treeUri: Uri) = drive.setFolder(treeUri)
+
+    /** Forgets the Drive folder and releases its grant; files already there stay. */
+    suspend fun clearDriveFolder() = drive.clearFolder()
+
+    /** Backup files currently in the chosen Drive folder, newest first, for restoring from there. */
+    suspend fun driveBackups(): List<DriveBackup.DriveFile> = drive.listBackups()
 
     private val localDir: File get() = File(context.filesDir, "backups").apply { mkdirs() }
 
@@ -57,7 +115,36 @@ class BackupService(private val context: Context, private val container: AppCont
         val keep = if (kind == LocalBackup.Kind.PRE_IMPORT) 3 else retention.coerceIn(1, 30)
         localBackups().filter { it.kind == kind }.drop(keep).forEach { File(localDir, it.name).delete() }
         container.settings.recordBackup(now, bytes.size.toLong())
-        LocalBackup(file.name, now, bytes.size.toLong(), kind)
+        // Automatic and manual copies are mirrored to the user's Drive folder when one is
+        // chosen; the pre-import safety copy stays on the phone. A Drive failure never
+        // loses the local copy, but it is reported so the screen can show it.
+        val driveResult = if (kind == LocalBackup.Kind.PRE_IMPORT) {
+            DriveBackup.WriteResult.NotConfigured
+        } else {
+            drive.writeIfConfigured(bytes, prefix, keep)
+        }
+        // Direct Google Drive (connected account) mirrors automatic/manual copies too.
+        // Background runs never launch Google UI: if consent is missing the state is
+        // marked needs-reconnect and the local/SAF copies still succeed.
+        var googleWritten = false
+        var googleError: String? = null
+        if (kind != LocalBackup.Kind.PRE_IMPORT && googleDrive.state().connected) {
+            try {
+                googleDrive.upload(bytes, prefix, keep, interactive = false)
+                googleWritten = true
+            } catch (e: GoogleDriveBackup.DriveException) {
+                googleError = e.message
+            } catch (_: GoogleDriveBackup.NeedsResolution) {
+                googleError = "reconnect"
+            }
+        }
+        LocalBackup(
+            file.name, now, bytes.size.toLong(), kind,
+            driveWritten = driveResult is DriveBackup.WriteResult.Written,
+            driveError = (driveResult as? DriveBackup.WriteResult.Failed)?.detail,
+            googleDriveWritten = googleWritten,
+            googleDriveError = googleError,
+        )
     }
 
     /** Local backups, newest first. */
@@ -212,11 +299,26 @@ class BackupService(private val context: Context, private val container: AppCont
             if (s.amoledBlack != current.amoledBlack) repo.setAmoledBlack(s.amoledBlack)
             if (s.dynamicColor != current.dynamicColor) repo.setDynamicColor(s.dynamicColor)
             if (s.accent != current.accent) repo.setAccent(s.accent)
+            if (s.customHue != current.customHue || s.customSaturation != current.customSaturation) {
+                repo.setCustomSeed(s.customHue, s.customSaturation)
+                if (s.accent != com.horivya.app.data.prefs.Accent.CUSTOM) repo.setAccent(s.accent)
+            }
+            if (s.contrast != current.contrast) repo.setContrast(s.contrast)
+            if (s.textSize != current.textSize) repo.setTextSize(s.textSize)
+            if (s.densityMode != current.densityMode) repo.setDensityMode(s.densityMode)
+            if (s.animationsEnabled != current.animationsEnabled) repo.setAnimationsEnabled(s.animationsEnabled)
             if (s.userName != current.userName) repo.setUserName(s.userName)
             if (s.defaultReminderMinutes != current.defaultReminderMinutes) repo.setDefaultReminderMinutes(s.defaultReminderMinutes)
             if (s.autoReminder != current.autoReminder) repo.setAutoReminder(s.autoReminder)
             if (s.dailyAgendaEnabled != current.dailyAgendaEnabled) repo.setDailyAgendaEnabled(s.dailyAgendaEnabled)
             if (s.dailyAgendaMinutes != current.dailyAgendaMinutes) repo.setDailyAgendaMinutes(s.dailyAgendaMinutes)
+            if (s.notificationSnoozeMinutes != current.notificationSnoozeMinutes) repo.setNotificationSnoozeMinutes(s.notificationSnoozeMinutes)
+            if (s.notificationRepeatMinutes != current.notificationRepeatMinutes) repo.setNotificationRepeatMinutes(s.notificationRepeatMinutes)
+            if (s.quietHoursEnabled != current.quietHoursEnabled) repo.setQuietHoursEnabled(s.quietHoursEnabled)
+            if (s.quietStartMinutes != current.quietStartMinutes) repo.setQuietStartMinutes(s.quietStartMinutes)
+            if (s.quietEndMinutes != current.quietEndMinutes) repo.setQuietEndMinutes(s.quietEndMinutes)
+            if (s.eveningSummaryEnabled != current.eveningSummaryEnabled) repo.setEveningSummaryEnabled(s.eveningSummaryEnabled)
+            if (s.eveningSummaryMinutes != current.eveningSummaryMinutes) repo.setEveningSummaryMinutes(s.eveningSummaryMinutes)
             if (s.weekStartsMonday != current.weekStartsMonday) repo.setWeekStartsMonday(s.weekStartsMonday)
             if (s.showCompletedToday != current.showCompletedToday) repo.setShowCompletedToday(s.showCompletedToday)
             if (s.taskSort != current.taskSort) repo.setTaskSort(s.taskSort)
