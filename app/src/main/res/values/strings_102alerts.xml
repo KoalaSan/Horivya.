@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alerts102_snooze_minutes">Snooze %1$d min</string>
+    <string name="alerts102_unfinished_tomorrow">Unfinished: tomorrow</string>
+    <string name="alerts102_unfinished">Unfinished</string>
+    <string name="alerts102_unfinished_prefix">Unfinished · </string>
+    <plurals name="alerts102_unfinished_count">
+        <item quantity="one">%d unfinished</item>
+        <item quantity="other">%d unfinished</item>
+    </plurals>
+    <string name="alerts102_routine_done">Done today</string>
+    <plurals name="alerts102_group_title">
+        <item quantity="one">%d reminder</item>
+        <item quantity="other">%d reminders</item>
+    </plurals>
+    <string name="alerts102_group_text">Tap to open Horivya</string>
+    <string name="alerts102_test_title">Horivya test alert</string>
+    <string name="alerts102_test_text">If you can see and hear this, notifications work on this phone.</string>
+    <string name="alerts102_evening_title">Evening summary · %1$d overdue · %2$d unfinished · %3$d tomorrow</string>
+    <string name="alerts102_evening_overdue_line">Overdue: %1$s</string>
+    <string name="alerts102_evening_unfinished_line">Unfinished: %1$s</string>
+    <string name="alerts102_evening_tomorrow_line">Tomorrow: %1$s</string>
+    <string name="alerts102_snooze_title">Snooze button</string>
+    <string name="alerts102_snooze_summary">How long “Snooze” waits on task and routine alerts</string>
+    <string name="alerts102_repeat_title">Repeat if unattended</string>
+    <string name="alerts102_repeat_summary">Re-alert up to 3 times while the task notification is still there. Dismissing it stops repeats.</string>
+    <string name="alerts102_repeat_off">Never</string>
+    <string name="alerts102_minutes_short">%1$d min</string>
+    <string name="alerts102_quiet_title">Quiet hours</string>
+    <string name="alerts102_quiet_summary">Alerts still arrive, silently and without popping up. Android Do Not Disturb always wins; Pomodoro keeps its own sound settings.</string>
+    <string name="alerts102_quiet_start">Quiet from</string>
+    <string name="alerts102_quiet_end">Quiet until</string>
+    <string name="alerts102_evening_title_setting">Evening summary</string>
+    <string name="alerts102_evening_summary">One quiet look at overdue, unfinished and tomorrow</string>
+    <string name="alerts102_evening_time">Evening summary time</string>
+    <string name="alerts102_diagnostic_title">Alert check</string>
+    <string name="alerts102_diagnostic_next">Next alarm: %1$s</string>
+    <string name="alerts102_diagnostic_none">No alarm armed right now</string>
+    <string name="alerts102_diagnostic_channels">Channels: %1$s</string>
+    <string name="alerts102_channel_on">on</string>
+    <string name="alerts102_channel_off">off</string>
+    <string name="alerts102_channel_silent">silent</string>
+    <string name="alerts102_test_button">Send test alert</string>
+    <string name="alerts102_test_sent">Test alert sent. Check your notifications.</string>
+    <string name="alerts102_test_blocked">Notifications are off for Horivya, so the test cannot arrive.</string>
+    <string name="alerts102_channel_settings">Sound &amp; vibration per channel</string>
+    <string name="alerts102_channel_settings_summary">Android controls each channel’s sound, vibration and importance</string>
+    <string name="alerts102_battery_brand">On %1$s phones also allow autostart / background running for Horivya and lock it in recent apps if reminders still arrive late.</string>
+    <string name="alerts102_kw">snooze repeat quiet hours evening summary test alert diagnostic channels sound vibration</string>
+</resources>

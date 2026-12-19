@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_drive_section">Google Drive folder</string>
+    <string name="backup_drive_summary">Pick your Google Drive folder once and Horivya saves your automatic and manual backups there too, so they survive losing this phone. The Drive app uploads them; Horivya never signs in to Google. Your Gemini key is never included in a backup.</string>
+    <string name="backup_drive_pick">Choose Drive folder</string>
+    <string name="backup_drive_change">Change folder</string>
+    <string name="backup_drive_remove">Remove folder</string>
+    <string name="backup_drive_folder">Folder: %1$s</string>
+    <string name="backup_drive_last">Last copy in Drive: %1$s (%2$s)</string>
+    <string name="backup_drive_never">No copy saved to Drive yet. Create one now or turn on automatic backups.</string>
+    <string name="backup_drive_permission_lost">Horivya no longer has permission for that folder. Choose it again to keep saving backups there.</string>
+    <string name="backup_drive_error">The last Drive copy failed: %1$s</string>
+    <string name="backup_drive_saved">Also saved to your Drive folder.</string>
+    <string name="backup_drive_failed">Saved on this phone, but the Drive copy failed: %1$s</string>
+    <string name="backup_drive_files">Copies in your Drive folder</string>
+    <string name="backup_drive_restore">Restore</string>
+</resources>

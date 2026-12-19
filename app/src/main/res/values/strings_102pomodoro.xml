@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pom102_tomi_idle">I’m Tomi. Pick a time and we’ll start together.</string>
+    <string name="pom102_tomi_focus">You’re doing great. One thing at a time.</string>
+    <string name="pom102_tomi_focus_half">Halfway there. Keep your rhythm.</string>
+    <string name="pom102_tomi_focus_end">Almost there. Finish this stretch.</string>
+    <string name="pom102_tomi_break">Breathe, stretch and look away for a bit.</string>
+    <string name="pom102_tomi_paused">Paused. I’ll wait for you here.</string>
+    <string name="pom102_tomi_pending">Phase complete. Ready for the next one?</string>
+    <string name="pom102_immersive">Immersive</string>
+    <string name="pom102_exit_immersive">Exit immersive</string>
+    <string name="pom102_preset_short">Short</string>
+    <string name="pom102_preset_classic">Classic</string>
+    <string name="pom102_preset_deep">Deep</string>
+    <string name="pom102_preset_yours">Yours</string>
+    <string name="pom102_choose_length">How long do you want to focus?</string>
+    <string name="pom102_task_label">Your task</string>
+    <string name="pom102_no_task_title">No task linked</string>
+    <string name="pom102_no_task_desc">Link one and Tomi will ask you at the end if you finished it.</string>
+    <string name="pom102_tap_change">Tap to change</string>
+    <string name="pom102_config_summary">%1$d cycles · short break %2$d min · long break %3$d min</string>
+    <string name="pom102_expand">Show settings</string>
+    <string name="pom102_collapse">Hide settings</string>
+    <string name="pom102_stats_title">Your focus</string>
+    <string name="pom102_today">Today</string>
+    <string name="pom102_week">This week</string>
+    <string name="pom102_streak">Streak</string>
+    <plurals name="pom102_minutes_value">
+        <item quantity="one">%1$d min</item>
+        <item quantity="other">%1$d min</item>
+    </plurals>
+    <plurals name="pom102_sessions_value">
+        <item quantity="one">%1$d session</item>
+        <item quantity="other">%1$d sessions</item>
+    </plurals>
+    <plurals name="pom102_streak_value">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="pom102_last7">Last 7 days</string>
+    <string name="pom102_stats_empty">Finish your first session and your progress will show here.</string>
+    <string name="pom102_next_break">Next: %1$d min break</string>
+    <string name="pom102_next_long_break">Next: %1$d min long break</string>
+    <string name="pom102_drag_hint">Drag Tomi to turn him</string>
+</resources>

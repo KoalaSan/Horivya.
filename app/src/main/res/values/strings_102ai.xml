@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai102_example_report_chip">My week report</string>
+    <string name="ai102_example_report_prompt">Give me a report of my week and tell me how to organize myself better.</string>
+    <string name="ai102_example_unfinished_chip">What is unfinished?</string>
+    <string name="ai102_example_unfinished_prompt">What do I have unfinished or overdue? Suggest when to do it without overlaps.</string>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gcal_accounts">Account: %1$s</string>
+    <string name="gcal_status_summary">Reading %1$d of %2$d calendars · Tasks are published to: %3$s</string>
+    <string name="gcal_status_no_target">no writable calendar</string>
+    <string name="gcal_open_calendar">Open Google Calendar</string>
+    <string name="gcal_new_event">New event</string>
+    <string name="gcal_what_syncs_title">What Horivya publishes</string>
+    <string name="gcal_what_syncs_info">Open tasks with a date (with their time, or all day when they have none). Tasks without a date, week/month/year plans and completed tasks are not published. Events Horivya published never show twice and never block planning twice.</string>
+    <string name="gcal_lists_info">Lists to publish. Uncheck a list to keep its tasks out of Google Calendar; events already published from it are removed on the next sync.</string>
+    <string name="gcal_last_sync_failed">The last sync did not finish. Check the permissions above and sync again.</string>
+    <string name="gcal_events_count">%1$d events</string>
+    <string name="gcal_event_recurring">Repeats</string>
+    <string name="gcal_event_multi_day">Several days</string>
+    <string name="gcal_event_open">Open in Google Calendar</string>
+    <string name="gcal_event_edit">Edit in Google Calendar</string>
+    <string name="gcal_event_delete">Delete event</string>
+    <string name="gcal_event_delete_title">Delete this event?</string>
+    <string name="gcal_event_delete_info">“%1$s” will be deleted from Google Calendar. This cannot be undone from Horivya.</string>
+    <string name="gcal_event_close">Close</string>
+</resources>

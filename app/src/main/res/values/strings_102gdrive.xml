@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gdrive_title">Google Drive (your account)</string>
+    <string name="gdrive_summary">Connect your Google account and Horivya keeps backups in its own hidden Drive folder, like WhatsApp. On a new phone, connect the same account and restore. The backup never includes your Gemini key, and no token is stored on the phone.</string>
+    <string name="gdrive_connect">Connect with Google</string>
+    <string name="gdrive_connecting">Connecting with Google…</string>
+    <string name="gdrive_connected_as">Connected as %1$s</string>
+    <string name="gdrive_connected">Connected to Google Drive</string>
+    <string name="gdrive_last">Last Drive backup: %1$s · %2$s</string>
+    <string name="gdrive_never">No Drive backup yet. Create one now or turn on automatic backups.</string>
+    <string name="gdrive_backup_now">Back up to Drive now</string>
+    <string name="gdrive_disconnect">Disconnect</string>
+    <string name="gdrive_disconnect_title">Disconnect Google Drive?</string>
+    <string name="gdrive_disconnect_message">Horivya will revoke its access to your Drive. Backups already in Drive stay there until you delete them here.</string>
+    <string name="gdrive_delete_all">Delete Drive backups</string>
+    <string name="gdrive_delete_title">Delete backups from Drive?</string>
+    <string name="gdrive_delete_message">All Horivya backups in your Drive will be deleted for good. Local backups on this phone stay.</string>
+    <string name="gdrive_files">Backups in your Drive</string>
+    <string name="gdrive_restore">Restore</string>
+    <string name="gdrive_delete_one">Delete</string>
+    <string name="gdrive_deleted">Drive backups deleted.</string>
+    <string name="gdrive_uploaded">Backup saved to your Google Drive.</string>
+    <string name="gdrive_error">Drive: %1$s</string>
+    <string name="gdrive_needs_reconnect">Google needs you to reconnect before Horivya can keep backing up to Drive.</string>
+    <string name="gdrive_reconnect">Reconnect</string>
+    <string name="gdrive_err_no_play_services">Google Play services is not available on this phone, so Drive backup cannot work here. Everything else keeps working.</string>
+    <string name="gdrive_err_denied">Google refused access. If Horivya is still in testing, your account must be added as a test user in Google Cloud.</string>
+    <string name="gdrive_err_cancelled">Connection cancelled. Nothing was uploaded.</string>
+    <string name="gdrive_err_network">No connection to Google. Check your internet and try again; Horivya will retry automatic backups later.</string>
+    <string name="gdrive_err_quota">Your Google Drive is full. Free some space and try again.</string>
+    <string name="gdrive_err_auth">Google rejected the access. Reconnect your account and try again.</string>
+    <string name="gdrive_err_generic">Something went wrong with Google Drive (%1$s). Try again.</string>
+    <string name="gdrive_hidden_note">These copies live in Horivya\'s hidden Drive folder, so you will not see them in the Drive app. Use the folder option below if you want visible files.</string>
+</resources>
