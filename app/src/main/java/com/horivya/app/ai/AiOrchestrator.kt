@@ -107,7 +107,8 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
             }
 
             val routineRequested = AiIntentClassifier.Kind.ROUTINE in intentAnalysis.kinds
-            if ((mixedStudyShopping || requiresShoppingErrand || routineRequested) && !mixedProposalApplied && actions.any { it.request.sensitive }) {
+            val timedReminderRequested = AiIntentClassifier.Kind.REMINDER in intentAnalysis.kinds && explicitTime
+            if ((mixedStudyShopping || requiresShoppingErrand || routineRequested || timedReminderRequested) && !mixedProposalApplied && actions.any { it.request.sensitive }) {
                 val names = actions.map { it.request.name }.toSet()
                 val titles = actions.flatMap { action -> when (action.request.name) {
                     "create_task" -> listOf(action.request.args.optString("title"))
@@ -119,10 +120,13 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
                 } }
                 val missingRoutine = routineRequested && !names.any { it in ROUTINE_TOOLS } &&
                     !titles.any { title -> listOf("rutin", "routin", "habit", "habito").any { title.contains(it, true) } }
+                val missingTimedReminder = timedReminderRequested && !actions.any {
+                    it.request.name == "create_task" && it.request.args.optString("startTime").isNotBlank()
+                }
                 val complete = (!mixedStudyShopping || names.any { it == "create_tasks" || it == "create_task" } &&
                     names.any { it == "add_shopping_items" || it == "add_shopping_item" }) &&
                     (!requiresShoppingErrand || titles.any(AiIntentClassifier::isShoppingActivity)) &&
-                    !missingRoutine
+                    !missingRoutine && !missingTimedReminder
                 if (!complete) {
                     incompleteProposal = true
                     // Report the truth: writes were not executed. Let Gemini repair the proposal,
@@ -133,6 +137,7 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
                             "NOT_EXECUTED_INCOMPLETE_PROPOSAL: Return create_tasks for all activities AND add_shopping_items for all requested products together in the next response. " +
                                 (if (requiresShoppingErrand) "MISSING_SHOPPING_ERRAND: Include ONE shopping errand in tasks, in addition to the study/other activities. Products in a list do not schedule the shopping trip. " else "") +
                                 (if (missingRoutine) "MISSING_ROUTINE: Include the routine or habit the user asked to organize, as a create_routine call or as a task in create_tasks. " else "") +
+                                (if (missingTimedReminder) "MISSING_TIMED_REMINDER: The user asked to be reminded at a stated clock time. Emit that reminder as a separate create_task with its 24-hour startTime (and endTime for a range), not as an item in create_tasks. " else "") +
                                 "No writes from this proposal were applied."
                         } else {
                             onProgress("reading:${action.request.name}")

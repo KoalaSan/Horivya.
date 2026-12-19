@@ -27,18 +27,23 @@ internal object AiIntentClassifier {
         }
 
         fun systemHint(language: String): String {
-            if (kinds.isEmpty()) return ""
+            val timed = if (!RequestedSchedule.hasExplicitTime(currentTurn)) "" else if (language == "en") {
+                " The user stated a clock time: keep that new activity or reminder in a separate create_task with its startTime, not inside create_tasks."
+            } else {
+                " El usuario dio una hora concreta: conserva esa actividad o recordatorio en un create_task independiente con su startTime, no dentro de create_tasks."
+            }
+            if (kinds.isEmpty()) return timed
             val names = kinds.joinToString(", ") { it.name.lowercase(Locale.ROOT) }
             return if (language == "en") {
                 "\nLOCAL INTENT COVERAGE HINT: the current turn contains these independent intent categories: $names. " +
                     "Keep a coverage ledger and resolve every category before presenting the final answer. " +
                     "A shopping/errand cue means: include the errand in the local schedule when the user asks to organize activities, " +
-                    "and propose adding the named product to a local shopping list; never silently drop either part."
+                    "and propose adding the named product to a local shopping list; never silently drop either part." + timed
             } else {
                 "\nPISTA LOCAL DE COBERTURA: el turno actual contiene estas categorías independientes: $names. " +
                     "Mantén una lista de cobertura y resuelve cada categoría antes de responder. " +
                     "Una señal de compra/recado significa: incluye el recado en la planificación local cuando el usuario pide organizar actividades " +
-                    "y propone añadir el producto mencionado a una lista de compra; nunca omitas ninguna de las dos partes."
+                    "y propone añadir el producto mencionado a una lista de compra; nunca omitas ninguna de las dos partes." + timed
             }
         }
     }

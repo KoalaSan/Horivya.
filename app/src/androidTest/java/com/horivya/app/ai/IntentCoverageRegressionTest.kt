@@ -124,4 +124,34 @@ class IntentCoverageRegressionTest {
         assertEquals(1, confirmations)
         assertEquals(1, writes)
     }
+
+    @Test fun timedReminderOmissionIsRepairedBeforeConfirmationAndWrites() = runBlocking {
+        val prompt = "Tomorrow I need to study biology and remind me at six to call Ana."
+        val date = LocalDate.now().plusDays(1).toString()
+        fun batch(vararg titles: String) = GeminiFunctionCall("create_tasks", JSONObject()
+            .put("date", date)
+            .put("tasks", JSONArray(titles.map { JSONObject().put("title", it).put("estimatedMinutes", 45) })))
+        fun timedCall() = GeminiFunctionCall("create_task", JSONObject()
+            .put("title", "Call Ana").put("dueDate", date).put("startTime", "18:00"))
+        var confirmations = 0
+        var writes = 0
+        var feedbackSeen = false
+        val provider = Fixture { wire -> when (wire.size) {
+            0 -> listOf(batch("Study biology", "Call Ana"))
+            2 -> {
+                assertEquals(0, confirmations)
+                assertEquals(0, writes)
+                assertTrue(wire[1].getJSONArray("parts").toString().contains("MISSING_TIMED_REMINDER"))
+                feedbackSeen = true
+                listOf(batch("Study biology"), timedCall())
+            }
+            else -> emptyList()
+        } }
+        val result = AiOrchestrator(provider).run("model", "en", emptyList(), prompt, AiMode.BALANCED,
+            {}, {}, { proposal -> confirmations++; proposal }, { writes++; AiActionResult("actual-local-receipts") })
+        assertTrue(result is GeminiResult.Ok)
+        assertTrue(feedbackSeen)
+        assertEquals(1, confirmations)
+        assertEquals(1, writes)
+    }
 }

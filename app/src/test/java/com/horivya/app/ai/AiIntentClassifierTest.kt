@@ -51,6 +51,15 @@ class AiIntentClassifierTest {
         assertTrue("add_shopping_item" in tools)
     }
 
+    @Test fun `explicit clock time hint keeps timed items out of batches in both languages`() {
+        val english = AiIntentClassifier.analyze("Tomorrow study biology and remind me at six to call Ana")
+        assertTrue(english.systemHint("en").contains("create_task"))
+        val spanish = AiIntentClassifier.analyze("Mañana estudiar biología y recuérdame a las seis llamar a Ana")
+        assertTrue(spanish.systemHint("es").contains("create_task"))
+        val untimed = AiIntentClassifier.analyze("Mañana estudiar inglés")
+        assertFalse(untimed.systemHint("es").contains("startTime"))
+    }
+
     @Test fun `long organized day keeps every activity category`() {
         val text = "Pasado mañana tengo dentista de 10 a 11. Organiza el día con estudiar química (45 min), " +
             "limpiar la cocina (30 min), hacer rutina de estiramientos y salir a comprar piña."
