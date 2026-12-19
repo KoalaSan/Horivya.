@@ -18,6 +18,7 @@ import com.horivya.app.domain.OccurrenceRecord
 import com.horivya.app.domain.Streak
 import com.horivya.app.domain.SubtaskLogic
 import com.horivya.app.domain.TaskStreaks
+import com.horivya.app.domain.UnfinishedTask
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -45,6 +46,9 @@ data class TaskDraft(
 )
 
 /** Everything needed to put a task back exactly as it was before it was completed. */
+/** Everything needed to put a task back exactly as it was before "sin terminar: pasar a mañana". */
+data class PostponeUndo(val before: TaskEntity, val newDue: LocalDate)
+
 data class CompletionUndo(
     val before: TaskEntity,
     val snapshotId: Long?,
@@ -123,7 +127,7 @@ class TaskRepository(
     fun observeFullLog(taskId: Long) = dao.observeFullLog(taskId)
 
     fun observeTags(): Flow<List<String>> = dao.observeTagColumns().map { columns ->
-        columns.flatMap(TaskEntity::tagsFromColumn).distinct().sorted()
+        columns.flatMap(TaskEntity::tagsFromColumn).filterNot { it == UnfinishedTask.TAG }.distinct().sorted()
     }
 
     fun search(query: String): Flow<List<TaskRow>> {
@@ -158,7 +162,7 @@ class TaskRepository(
                     dueTime = if (due == null || scope != DueScope.DAY) null else draft.dueTime,
                     estimatedMinutes = draft.estimatedMinutes?.coerceIn(1, 1440),
                     dueScope = scope,
-                    tags = TaskEntity.tagsToColumn(draft.tags),
+                    tags = UnfinishedTask.withoutMark(draft.tags),
                     pinned = draft.pinned,
                     recurrence = recurrence,
                     seriesAnchor = if (recurrence != null) due else null,
@@ -203,7 +207,7 @@ class TaskRepository(
                     dueTime = if (due == null || scope != DueScope.DAY) null else draft.dueTime,
                     estimatedMinutes = draft.estimatedMinutes?.coerceIn(1, 1440),
                     dueScope = scope,
-                    tags = TaskEntity.tagsToColumn(draft.tags),
+                    tags = if (UnfinishedTask.isUnfinished(old)) UnfinishedTask.withMark(draft.tags) else UnfinishedTask.withoutMark(draft.tags),
                     pinned = draft.pinned,
                     recurrence = rule,
                     seriesAnchor = when {
@@ -262,7 +266,7 @@ class TaskRepository(
     }
 
     suspend fun addTags(ids: Collection<Long>, tags: Collection<String>) =
-        edit(ids) { it.copy(tags = TaskEntity.tagsToColumn(it.tagList + tags)) }
+        edit(ids) { it.copy(tags = TaskEntity.tagsToColumn(it.tagList + tags.filterNot { t -> t == UnfinishedTask.TAG })) }
 
     suspend fun setArchived(ids: Collection<Long>, archived: Boolean) = edit(ids) { it.copy(archived = archived) }
 
@@ -294,7 +298,7 @@ class TaskRepository(
             val rule = task.recurrence
             gamification?.recordTaskCompletion(task, time)
             if (rule == null) {
-                dao.update(task.copy(isCompleted = true, completedAt = time, updatedAt = time, snoozeUntil = null, pinned = false))
+                dao.update(task.copy(isCompleted = true, completedAt = time, updatedAt = time, snoozeUntil = null, pinned = false, tags = UnfinishedTask.withoutMark(task.tagList)))
                 return@withTransaction CompletionUndo(task, null, null, subtasksBefore)
             }
 
@@ -313,7 +317,7 @@ class TaskRepository(
                 dao.update(
                     task.copy(
                         isCompleted = true, completedAt = time, updatedAt = time, snoozeUntil = null,
-                        occurrenceCount = task.occurrenceCount + 1, pinned = false,
+                        occurrenceCount = task.occurrenceCount + 1, pinned = false, tags = UnfinishedTask.withoutMark(task.tagList),
                     ),
                 )
                 CompletionUndo(task, null, logId, subtasksBefore)
@@ -322,7 +326,7 @@ class TaskRepository(
                     task.copy(
                         id = 0, recurrence = null, seriesAnchor = null, occurrenceCount = 0, isCompleted = true,
                         completedAt = time, createdAt = time, updatedAt = time, sourceTaskId = id, snoozeUntil = null,
-                        nextReminderAt = null, pinned = false, dueDate = due,
+                        nextReminderAt = null, pinned = false, dueDate = due, tags = UnfinishedTask.withoutMark(task.tagList),
                     ),
                 )
                 if (subtasksBefore.isNotEmpty()) {
@@ -332,6 +336,7 @@ class TaskRepository(
                 dao.update(
                     task.copy(
                         dueDate = next, occurrenceCount = task.occurrenceCount + 1, snoozeUntil = null, updatedAt = time,
+                        tags = UnfinishedTask.withoutMark(task.tagList),
                     ),
                 )
                 CompletionUndo(task, snapshotId, logId, subtasksBefore)
@@ -392,6 +397,54 @@ class TaskRepository(
 
     suspend fun snooze(id: Long, untilMillis: Long) = edit(listOf(id)) { it.copy(snoozeUntil = untilMillis) }
 
+    /**
+     * "Sin terminar: pasar a mañana". Moves the task to the next day keeping time, duration,
+     * priority, notes and reminders, and marks it unfinished until it is completed.
+     * A repeating task keeps its series anchor, so only this occurrence shifts.
+     * [focusedMinutes] (from a Pomodoro that ended without finishing) is recorded in the notes;
+     * the focus session itself already awarded any points, so nothing is awarded here.
+     */
+    suspend fun postponeUnfinished(id: Long, focusedMinutes: Int = 0): PostponeUndo? {
+        val undo = db.withTransaction {
+            val task = dao.get(id) ?: return@withTransaction null
+            if (task.isCompleted || task.deletedAt != null) return@withTransaction null
+            val newDue = UnfinishedTask.postponeDate(task.dueDate, today())
+            dao.update(
+                task.copy(
+                    dueDate = newDue,
+                    dueScope = DueScope.DAY,
+                    tags = UnfinishedTask.withMark(task.tagList),
+                    notes = UnfinishedTask.appendFocusNote(task.notes, focusedMinutes, today()),
+                    snoozeUntil = null,
+                    updatedAt = now(),
+                ),
+            )
+            PostponeUndo(task, newDue)
+        }
+        if (undo != null) events.tasksChanged(listOf(id))
+        return undo
+    }
+
+    suspend fun undoPostpone(undo: PostponeUndo) {
+        db.withTransaction {
+            val current = dao.get(undo.before.id) ?: return@withTransaction
+            dao.update(undo.before.copy(updatedAt = now(), nextReminderAt = current.nextReminderAt))
+        }
+        events.tasksChanged(listOf(undo.before.id))
+    }
+
+    /** Quick rescue for an overdue task: bring it to today, keeping time and the unfinished mark. */
+    suspend fun moveToToday(id: Long): PostponeUndo? {
+        val undo = db.withTransaction {
+            val task = dao.get(id) ?: return@withTransaction null
+            if (task.isCompleted || task.deletedAt != null) return@withTransaction null
+            dao.update(task.copy(dueDate = today(), dueScope = DueScope.DAY, snoozeUntil = null, updatedAt = now()))
+            PostponeUndo(task, today())
+        }
+        if (undo != null) events.tasksChanged(listOf(id))
+        return undo
+    }
+
     // ---- Deleting ----------------------------------------------------------------------------------------------------
 
     suspend fun moveToTrash(ids: Collection<Long>) = edit(ids) { it.copy(deletedAt = now(), snoozeUntil = null) }
@@ -419,6 +472,7 @@ class TaskRepository(
                     id = 0, title = details.task.title, isCompleted = false, completedAt = null, createdAt = time,
                     updatedAt = time, deletedAt = null, archived = false, sourceTaskId = null, occurrenceCount = 0,
                     snoozeUntil = null, nextReminderAt = null, position = dao.topPosition(),
+                    tags = UnfinishedTask.withoutMark(details.task.tagList),
                 ),
             )
             dao.insertSubtasks(details.subtasks.map { it.copy(id = 0, taskId = copyId, done = false) })
