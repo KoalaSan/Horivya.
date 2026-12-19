@@ -7,6 +7,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 
+private val ROUTINE_TOOLS = setOf("create_routine", "list_routines", "complete_routine")
+
 /** All protocol state belongs to this user turn and is discarded on cancellation. */
 internal class AiOrchestrator(private val gateway: AiProvider) {
     suspend fun run(
@@ -104,18 +106,23 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
                 actions += PendingAction(listOf(call), AiActionRequest(call.name, args))
             }
 
-            if ((mixedStudyShopping || requiresShoppingErrand) && !mixedProposalApplied && actions.any { it.request.sensitive }) {
+            val routineRequested = AiIntentClassifier.Kind.ROUTINE in intentAnalysis.kinds
+            if ((mixedStudyShopping || requiresShoppingErrand || routineRequested) && !mixedProposalApplied && actions.any { it.request.sensitive }) {
                 val names = actions.map { it.request.name }.toSet()
                 val titles = actions.flatMap { action -> when (action.request.name) {
                     "create_task" -> listOf(action.request.args.optString("title"))
                     "create_tasks" -> action.request.args.optJSONArray("tasks")?.let { tasks ->
                         (0 until tasks.length()).map { tasks.getJSONObject(it).optString("title") }
                     }.orEmpty()
+                    "create_routine" -> listOf(action.request.args.optString("title"))
                     else -> emptyList()
                 } }
+                val missingRoutine = routineRequested && !names.any { it in ROUTINE_TOOLS } &&
+                    !titles.any { title -> listOf("rutin", "routin", "habit", "habito").any { title.contains(it, true) } }
                 val complete = (!mixedStudyShopping || names.any { it == "create_tasks" || it == "create_task" } &&
                     names.any { it == "add_shopping_items" || it == "add_shopping_item" }) &&
-                    (!requiresShoppingErrand || titles.any(AiIntentClassifier::isShoppingActivity))
+                    (!requiresShoppingErrand || titles.any(AiIntentClassifier::isShoppingActivity)) &&
+                    !missingRoutine
                 if (!complete) {
                     incompleteProposal = true
                     // Report the truth: writes were not executed. Let Gemini repair the proposal,
@@ -125,6 +132,7 @@ internal class AiOrchestrator(private val gateway: AiProvider) {
                         val result = if (action.request.sensitive) {
                             "NOT_EXECUTED_INCOMPLETE_PROPOSAL: Return create_tasks for all activities AND add_shopping_items for all requested products together in the next response. " +
                                 (if (requiresShoppingErrand) "MISSING_SHOPPING_ERRAND: Include ONE shopping errand in tasks, in addition to the study/other activities. Products in a list do not schedule the shopping trip. " else "") +
+                                (if (missingRoutine) "MISSING_ROUTINE: Include the routine or habit the user asked to organize, as a create_routine call or as a task in create_tasks. " else "") +
                                 "No writes from this proposal were applied."
                         } else {
                             onProgress("reading:${action.request.name}")

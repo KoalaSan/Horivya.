@@ -93,4 +93,35 @@ class IntentCoverageRegressionTest {
             assertTrue(result is GeminiResult.Ok)
         }
     }
+
+    @Test fun routineOmissionIsRepairedBeforeConfirmationAndWrites() = runBlocking {
+        val prompt = "Pasado mañana tengo dentista de 10 a 11. Organiza el día con estudiar química (45 min), " +
+            "limpiar la cocina (30 min), hacer rutina de estiramientos y salir a comprar piña."
+        val date = LocalDate.now().plusDays(2).toString()
+        fun tasksOnDate(vararg titles: String) = GeminiFunctionCall("create_tasks", JSONObject()
+            .put("date", date)
+            .put("tasks", JSONArray(titles.map { JSONObject().put("title", it).put("estimatedMinutes", 30) })))
+        fun pineapple() = GeminiFunctionCall("add_shopping_items", JSONObject().put("items",
+            JSONArray(listOf("piña").map { JSONObject().put("name", it) })))
+        var confirmations = 0
+        var writes = 0
+        var feedbackSeen = false
+        val provider = Fixture { wire -> when (wire.size) {
+            0 -> listOf(tasksOnDate("Estudiar química", "Limpiar la cocina", "Salir a comprar piña"), pineapple())
+            2 -> {
+                assertEquals(0, confirmations)
+                assertEquals(0, writes)
+                assertTrue(wire[1].getJSONArray("parts").toString().contains("MISSING_ROUTINE"))
+                feedbackSeen = true
+                listOf(tasksOnDate("Estudiar química", "Limpiar la cocina", "Rutina de estiramientos", "Salir a comprar piña"), pineapple())
+            }
+            else -> emptyList()
+        } }
+        val result = AiOrchestrator(provider).run("model", "es", emptyList(), prompt, AiMode.BALANCED,
+            {}, {}, { proposal -> confirmations++; proposal }, { writes++; AiActionResult("actual-local-receipts") })
+        assertTrue(result is GeminiResult.Ok)
+        assertTrue(feedbackSeen)
+        assertEquals(1, confirmations)
+        assertEquals(1, writes)
+    }
 }

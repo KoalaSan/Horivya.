@@ -50,4 +50,15 @@ class AiIntentClassifierTest {
         assertTrue("list_shopping_lists" in tools)
         assertTrue("add_shopping_item" in tools)
     }
+
+    @Test fun `long organized day keeps every activity category`() {
+        val text = "Pasado mañana tengo dentista de 10 a 11. Organiza el día con estudiar química (45 min), " +
+            "limpiar la cocina (30 min), hacer rutina de estiramientos y salir a comprar piña."
+        val result = AiIntentClassifier.analyze(text)
+        assertTrue(AiIntentClassifier.Kind.STUDY in result.kinds)
+        assertTrue(AiIntentClassifier.Kind.TASK in result.kinds)
+        assertTrue(AiIntentClassifier.Kind.ROUTINE in result.kinds)
+        assertTrue(AiIntentClassifier.Kind.SHOPPING in result.kinds)
+        assertTrue(result.requiresShoppingErrand)
+    }
 }
