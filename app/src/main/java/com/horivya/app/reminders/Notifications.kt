@@ -24,9 +24,11 @@ object Notifications {
     const val CHANNEL_ROUTINES = "routines"
     const val CHANNEL_AGENDA = "daily_agenda"
     const val CHANNEL_FOCUS = "focus"
+    const val CHANNEL_UPDATES = "updates"
 
     const val AGENDA_NOTIFICATION_ID = 1
     const val FOCUS_NOTIFICATION_ID = 2
+    const val UPDATE_NOTIFICATION_ID = 3
 
     // Ids for task and routine notifications are derived from their database ids in separate ranges.
     fun taskNotificationId(taskId: Long): Int = (1_000_000 + (taskId % 900_000_000)).toInt()
@@ -48,6 +50,9 @@ object Notifications {
                 },
                 NotificationChannel(CHANNEL_FOCUS, context.getString(R.string.channel_focus), NotificationManager.IMPORTANCE_DEFAULT).apply {
                     description = context.getString(R.string.channel_focus_desc)
+                },
+                NotificationChannel(CHANNEL_UPDATES, context.getString(R.string.channel_updates), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = context.getString(R.string.channel_updates_desc)
                 },
             ),
         )
@@ -140,6 +145,26 @@ object Notifications {
             .setAutoCancel(true)
         post(context, FOCUS_NOTIFICATION_ID, builder)
     }
+
+    /** Announces a new Horivya version found by the background check; tapping it opens the app, where the update popup shows the notes. */
+    fun showUpdateAvailable(context: Context, versionName: String, notes: String) {
+        if (!canPost(context)) return
+        val text = notes.lineSequence().firstOrNull { it.isNotBlank() }
+            ?: context.getString(R.string.update_notification_text)
+        val builder = NotificationCompat.Builder(context, CHANNEL_UPDATES)
+            .setSmallIcon(R.drawable.ic_stat_horivya)
+            .setContentTitle(context.getString(R.string.update_available_title, versionName))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(notes.ifBlank { text }))
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setContentIntent(openIntent(context, "horivya://today", UPDATE_NOTIFICATION_ID))
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+        post(context, UPDATE_NOTIFICATION_ID, builder)
+    }
+
+    fun cancelUpdate(context: Context) = NotificationManagerCompat.from(context).cancel(UPDATE_NOTIFICATION_ID)
 
     fun cancelTask(context: Context, taskId: Long) = NotificationManagerCompat.from(context).cancel(taskNotificationId(taskId))
 
