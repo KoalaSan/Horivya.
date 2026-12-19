@@ -1,5 +1,7 @@
 package com.horivya.app.ui.quickadd
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import com.horivya.app.domain.LogicalDay
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
@@ -17,17 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.outlined.Alarm
-import androidx.compose.material.icons.outlined.AlarmOff
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Inbox
-import androidx.compose.material.icons.outlined.Repeat
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.TextButton
@@ -269,7 +260,7 @@ fun QuickAddContent(defaults: QuickAddDefaults, onClose: () -> Unit, modifier: M
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 ) {
-                    Icon(Icons.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                    Icon(HorivyaGlyphs.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(
                         resources.getQuantityString(R.plurals.quick_add_added, addedCount, addedCount),
@@ -292,7 +283,7 @@ fun QuickAddContent(defaults: QuickAddDefaults, onClose: () -> Unit, modifier: M
             )
             Spacer(Modifier.width(8.dp))
             FilledIconButton(onClick = ::submit, enabled = parsed.title.isNotBlank(), modifier = Modifier.size(52.dp)) {
-                Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.action_add_task))
+                Icon(HorivyaGlyphs.AutoMirrored.Filled.Send, stringResource(R.string.action_add_task))
             }
         }
 
@@ -309,7 +300,7 @@ fun QuickAddContent(defaults: QuickAddDefaults, onClose: () -> Unit, modifier: M
                             maxLines = 1,
                         )
                     },
-                    leadingIcon = { Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(18.dp)) },
+                    leadingIcon = { Icon(HorivyaGlyphs.Outlined.AutoAwesome, null, Modifier.size(18.dp)) },
                 )
             }
         }
@@ -342,7 +333,7 @@ fun QuickAddContent(defaults: QuickAddDefaults, onClose: () -> Unit, modifier: M
                 },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) {
-                Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(18.dp))
+                Icon(HorivyaGlyphs.Outlined.AutoAwesome, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.cap104_ai))
             }
@@ -360,7 +351,7 @@ fun QuickAddContent(defaults: QuickAddDefaults, onClose: () -> Unit, modifier: M
                             effDate?.let { Formatters.taskDueLabel(context, effScope, it, null, today) } ?: stringResource(R.string.quick_add_date),
                         )
                     },
-                    leadingIcon = { Icon(Icons.Outlined.Event, null, Modifier.size(18.dp)) },
+                    leadingIcon = { Icon(HorivyaGlyphs.Outlined.Event, null, Modifier.size(18.dp)) },
                 )
                 DropdownMenu(dateMenu, onDismissRequest = { dateMenu = false }) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.today)) }, onClick = { date = today; dateScope = DueScope.DAY; dateCleared = false; dateMenu = false })
@@ -396,7 +387,7 @@ fun QuickAddContent(defaults: QuickAddDefaults, onClose: () -> Unit, modifier: M
                             maxLines = 1,
                         )
                     },
-                    leadingIcon = { Icon(Icons.Outlined.Repeat, null, Modifier.size(18.dp)) },
+                    leadingIcon = { Icon(HorivyaGlyphs.Outlined.Repeat, null, Modifier.size(18.dp)) },
                 )
             }
             // Time
@@ -405,7 +396,7 @@ fun QuickAddContent(defaults: QuickAddDefaults, onClose: () -> Unit, modifier: M
                 enabled = effScope == DueScope.DAY,
                 onClick = { showTimePicker = true },
                 label = { Text(effTime?.let { Formatters.time(context, it) } ?: stringResource(R.string.quick_add_time)) },
-                leadingIcon = { Icon(Icons.Outlined.Schedule, null, Modifier.size(18.dp)) },
+                leadingIcon = { Icon(HorivyaGlyphs.Outlined.Schedule, null, Modifier.size(18.dp)) },
             )
             // Reminder
             FilterChip(
@@ -413,7 +404,7 @@ fun QuickAddContent(defaults: QuickAddDefaults, onClose: () -> Unit, modifier: M
                 enabled = effDate != null,
                 onClick = { reminderOn = !effReminder },
                 label = { Text(stringResource(if (effReminder) R.string.quick_add_remind_on else R.string.quick_add_remind_off)) },
-                leadingIcon = { Icon(if (effReminder) Icons.Outlined.Alarm else Icons.Outlined.AlarmOff, null, Modifier.size(18.dp)) },
+                leadingIcon = { Icon(if (effReminder) HorivyaGlyphs.Outlined.Alarm else HorivyaGlyphs.Outlined.AlarmOff, null, Modifier.size(18.dp)) },
             )
             // Priority
             Column {
@@ -421,13 +412,13 @@ fun QuickAddContent(defaults: QuickAddDefaults, onClose: () -> Unit, modifier: M
                     selected = effPriority != 0,
                     onClick = { priorityMenu = true },
                     label = { Text(if (effPriority == 0) stringResource(R.string.action_priority) else priorityLabel(effPriority)) },
-                    leadingIcon = { Icon(Icons.Outlined.Flag, null, Modifier.size(18.dp), tint = priorityColor(effPriority) ?: MaterialTheme.colorScheme.onSurfaceVariant) },
+                    leadingIcon = { Icon(HorivyaGlyphs.Outlined.Flag, null, Modifier.size(18.dp), tint = priorityColor(effPriority) ?: MaterialTheme.colorScheme.onSurfaceVariant) },
                 )
                 DropdownMenu(priorityMenu, onDismissRequest = { priorityMenu = false }) {
                     listOf(3, 2, 1, 0).forEach { p ->
                         DropdownMenuItem(
                             text = { Text(priorityLabel(p)) },
-                            leadingIcon = { Icon(Icons.Outlined.Flag, null, tint = priorityColor(p) ?: MaterialTheme.colorScheme.onSurfaceVariant) },
+                            leadingIcon = { Icon(HorivyaGlyphs.Outlined.Flag, null, tint = priorityColor(p) ?: MaterialTheme.colorScheme.onSurfaceVariant) },
                             onClick = { priority = p; priorityMenu = false },
                         )
                     }
@@ -439,7 +430,7 @@ fun QuickAddContent(defaults: QuickAddDefaults, onClose: () -> Unit, modifier: M
                 AssistChip(
                     onClick = { listMenu = true },
                     label = { Text(listName, maxLines = 1) },
-                    leadingIcon = { Icon(Icons.Outlined.Inbox, null, Modifier.size(18.dp)) },
+                    leadingIcon = { Icon(HorivyaGlyphs.Outlined.Inbox, null, Modifier.size(18.dp)) },
                 )
                 DropdownMenu(listMenu, onDismissRequest = { listMenu = false }) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.view_inbox)) }, onClick = { listId = null; listMenu = false })

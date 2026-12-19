@@ -1,5 +1,7 @@
 package com.horivya.app.ui.tasks
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import com.horivya.app.domain.LogicalDay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,18 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.Sort
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.DeleteForever
-import androidx.compose.material.icons.outlined.FilterList
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Restore
-import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -226,24 +216,24 @@ fun TaskListScreen(nav: AppNavigator, view: String, listId: Long) {
             } else {
                 TopAppBar(
                     title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    navigationIcon = { IconButton(onClick = nav::back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) } },
+                    navigationIcon = { IconButton(onClick = nav::back) { Icon(HorivyaGlyphs.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) } },
                     scrollBehavior = scrollBehavior,
                     actions = {
                         if (vm.isOpenMode) {
                             IconButton(onClick = { filterSheet = true }) {
                                 Icon(
-                                    Icons.Outlined.FilterList, stringResource(R.string.tasks_filter),
+                                    HorivyaGlyphs.Outlined.FilterList, stringResource(R.string.tasks_filter),
                                     tint = if (state.refinement.isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             if (view != SmartViewKey.RECENT) {
                                 Column {
-                                    IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.tasks_sort)) }
+                                    IconButton(onClick = { sortMenu = true }) { Icon(HorivyaGlyphs.AutoMirrored.Outlined.Sort, stringResource(R.string.tasks_sort)) }
                                     DropdownMenu(sortMenu, onDismissRequest = { sortMenu = false }) {
                                         TaskSort.entries.forEach { s ->
                                             DropdownMenuItem(
                                                 text = { Text(stringResource(sortLabel(s))) },
-                                                trailingIcon = { if (s == state.sort) Icon(Icons.Outlined.Check, null) },
+                                                trailingIcon = { if (s == state.sort) Icon(HorivyaGlyphs.Outlined.Check, null) },
                                                 onClick = { sortMenu = false; vm.setSort(s) },
                                             )
                                         }
@@ -256,7 +246,7 @@ fun TaskListScreen(nav: AppNavigator, view: String, listId: Long) {
                         }
                         if (vm.isOpenMode) {
                             Column {
-                                IconButton(onClick = { moreMenu = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.action_more)) }
+                                IconButton(onClick = { moreMenu = true }) { Icon(HorivyaGlyphs.Outlined.MoreVert, stringResource(R.string.action_more)) }
                                 DropdownMenu(moreMenu, onDismissRequest = { moreMenu = false }) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(if (reorder) R.string.tasks_reorder_done else R.string.tasks_reorder)) },
@@ -286,7 +276,7 @@ fun TaskListScreen(nav: AppNavigator, view: String, listId: Long) {
                     interactionSource = fabInteraction,
                     shape = MaterialTheme.shapes.large,
                     modifier = Modifier.pressScale(fabInteraction, pressedScale = 0.94f),
-                ) { Icon(Icons.Filled.Add, stringResource(R.string.action_add_task)) }
+                ) { Icon(HorivyaGlyphs.Filled.Add, stringResource(R.string.action_add_task)) }
             }
         },
     ) { padding ->
@@ -440,12 +430,12 @@ private fun TrashRow(
             Text(row.task.title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
             IconButton(onClick = onRestore) {
                 Icon(
-                    if (restoreIsUnarchive) Icons.Outlined.Unarchive else Icons.Outlined.Restore,
+                    if (restoreIsUnarchive) HorivyaGlyphs.Outlined.Unarchive else HorivyaGlyphs.Outlined.Restore,
                     stringResource(if (restoreIsUnarchive) R.string.action_unarchive else R.string.action_restore),
                 )
             }
             if (onDelete != null) {
-                IconButton(onClick = onDelete) { Icon(Icons.Outlined.DeleteForever, stringResource(R.string.action_delete_forever)) }
+                IconButton(onClick = onDelete) { Icon(HorivyaGlyphs.Outlined.DeleteForever, stringResource(R.string.action_delete_forever)) }
             }
         }
     }
@@ -456,8 +446,8 @@ private fun ReorderRow(row: TaskRow, onUp: () -> Unit, onDown: () -> Unit, modif
     androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.medium, modifier = modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(row.task.title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            IconButton(onClick = onUp) { Icon(Icons.Outlined.KeyboardArrowUp, stringResource(R.string.tasks_move_up)) }
-            IconButton(onClick = onDown) { Icon(Icons.Outlined.KeyboardArrowDown, stringResource(R.string.tasks_move_down)) }
+            IconButton(onClick = onUp) { Icon(HorivyaGlyphs.Outlined.KeyboardArrowUp, stringResource(R.string.tasks_move_up)) }
+            IconButton(onClick = onDown) { Icon(HorivyaGlyphs.Outlined.KeyboardArrowDown, stringResource(R.string.tasks_move_down)) }
         }
     }
 }

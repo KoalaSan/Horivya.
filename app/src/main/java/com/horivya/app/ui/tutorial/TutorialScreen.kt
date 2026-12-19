@@ -1,5 +1,7 @@
 package com.horivya.app.ui.tutorial
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,9 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -140,7 +139,7 @@ fun TutorialScreen(nav: AppNavigator) {
                 navigationIcon = {
                     IconButton(onClick = { finish() }) {
                         Icon(
-                            Icons.Filled.Close,
+                            HorivyaGlyphs.Filled.Close,
                             contentDescription = stringResource(R.string.action_close),
                             tint = MaterialTheme.colorScheme.onSurface,
                         )
@@ -233,7 +232,7 @@ fun TutorialScreen(nav: AppNavigator) {
                     modifier = Modifier.heightIn(min = 52.dp),
                 ) {
                     Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
+                        HorivyaGlyphs.AutoMirrored.Filled.ArrowBack,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )

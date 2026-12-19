@@ -1,5 +1,7 @@
 package com.horivya.app.ui.routines
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import com.horivya.app.domain.LogicalDay
 import com.horivya.app.domain.WeekdayMask
 import androidx.compose.animation.core.animateFloatAsState
@@ -25,15 +27,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.DoneAll
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.LibraryAdd
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -224,19 +217,19 @@ fun RoutinesScreen(nav: AppNavigator) {
                 scrollBehavior = scrollBehavior,
                 actions = {
                     IconButton(onClick = { showTemplates = true }) {
-                        Icon(Icons.Outlined.LibraryAdd, stringResource(R.string.routines_from_template))
+                        Icon(HorivyaGlyphs.Outlined.LibraryAdd, stringResource(R.string.routines_from_template))
                     }
                     Box {
-                        IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.action_more)) }
+                        IconButton(onClick = { menu = true }) { Icon(HorivyaGlyphs.Outlined.MoreVert, stringResource(R.string.action_more)) }
                         DropdownMenu(menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.shopping_manage_templates)) },
-                                leadingIcon = { Icon(Icons.Outlined.ViewAgenda, null) },
+                                leadingIcon = { Icon(HorivyaGlyphs.Outlined.ViewAgenda, null) },
                                 onClick = { menu = false; nav.openTemplates() },
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.nav_settings)) },
-                                leadingIcon = { Icon(Icons.Outlined.Settings, null) },
+                                leadingIcon = { Icon(HorivyaGlyphs.Outlined.Settings, null) },
                                 onClick = { menu = false; nav.openSettings() },
                             )
                         }
@@ -249,7 +242,7 @@ fun RoutinesScreen(nav: AppNavigator) {
                 val fabInteraction = remember { MutableInteractionSource() }
                 ExtendedFloatingActionButton(
                     text = { Text(stringResource(R.string.routines_new)) },
-                    icon = { Icon(Icons.Outlined.Add, null) },
+                    icon = { Icon(HorivyaGlyphs.Outlined.Add, null) },
                     expanded = fabExpanded,
                     onClick = { nav.editRoutine(0) },
                     interactionSource = fabInteraction,
@@ -270,14 +263,14 @@ fun RoutinesScreen(nav: AppNavigator) {
                     action = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Button(onClick = { nav.editRoutine(0) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                                Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                                Icon(HorivyaGlyphs.Outlined.Add, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.routines_new))
                             }
                             if (templates.isNotEmpty()) {
                                 Spacer(Modifier.height(8.dp))
                                 OutlinedButton(onClick = { showTemplates = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-                                    Icon(Icons.Outlined.LibraryAdd, null, Modifier.size(18.dp))
+                                    Icon(HorivyaGlyphs.Outlined.LibraryAdd, null, Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Text(stringResource(R.string.routines_from_template))
                                 }
@@ -448,7 +441,7 @@ private fun TodayRoutineCard(
                     label = "routineChevron",
                 )
                 Icon(
-                    Icons.Outlined.ExpandMore, null,
+                    HorivyaGlyphs.Outlined.ExpandMore, null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(8.dp).graphicsLayer { rotationZ = chevron },
                 )
@@ -480,7 +473,7 @@ private fun TodayRoutineCard(
                                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(Icons.Outlined.DoneAll, null, tint = color, modifier = Modifier.size(20.dp))
+                                Icon(HorivyaGlyphs.Outlined.DoneAll, null, tint = color, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     stringResource(R.string.b100_routine_done_today_points),
@@ -494,7 +487,7 @@ private fun TodayRoutineCard(
                                 shape = MaterialTheme.shapes.large,
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).heightIn(min = 48.dp),
                             ) {
-                                Icon(Icons.Outlined.DoneAll, null, Modifier.size(18.dp))
+                                Icon(HorivyaGlyphs.Outlined.DoneAll, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.b100_routine_mark_done_points))
                             }
@@ -503,7 +496,7 @@ private fun TodayRoutineCard(
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = onOpen, modifier = Modifier.heightIn(min = 48.dp)) {
                             Text(stringResource(R.string.routines_details))
-                            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp))
+                            Icon(HorivyaGlyphs.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp))
                         }
                     }
                 }

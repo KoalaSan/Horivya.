@@ -2,7 +2,7 @@
 <resources>
     <string name="design107_styles">Estilos de un toque</string>
     <string name="design107_styles_summary">Un aspecto completo de un toque: color, claro u oscuro y los widgets lo siguen. La vista previa de arriba se actualiza en vivo.</string>
-    <string name="design107_style_forest">Bosque</string>
+    <string name="design107_style_forest">Hoja</string>
     <string name="design107_style_tomi">Tomi</string>
     <string name="design107_style_ocean">Océano</string>
     <string name="design107_style_lavender_night">Lavanda noche</string>

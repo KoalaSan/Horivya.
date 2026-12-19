@@ -1,5 +1,7 @@
 package com.horivya.app.ui.settings
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,11 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -198,7 +195,7 @@ fun TemplatesScreen(nav: AppNavigator) {
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { creating = true },
-                icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
+                icon = { Icon(HorivyaGlyphs.Outlined.Add, contentDescription = null) },
                 text = { Text(stringResource(R.string.templates_new)) },
                 // Explicit label: TalkBack does not always see the text of an extended FAB.
                 modifier = Modifier.fabLabel(R.string.templates_new),
@@ -360,17 +357,17 @@ private fun TemplateCard(
                 }
                 Box {
                     IconButton(onClick = { menu = true }) {
-                        Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.action_more))
+                        Icon(HorivyaGlyphs.Outlined.MoreVert, contentDescription = stringResource(R.string.action_more))
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.action_edit)) },
-                            leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                            leadingIcon = { Icon(HorivyaGlyphs.Outlined.Edit, contentDescription = null) },
                             onClick = { menu = false; onEdit() },
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.action_delete)) },
-                            leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
+                            leadingIcon = { Icon(HorivyaGlyphs.Outlined.Delete, contentDescription = null) },
                             onClick = { menu = false; onDelete() },
                         )
                     }

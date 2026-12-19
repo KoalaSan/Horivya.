@@ -1,5 +1,7 @@
 package com.horivya.app.ui.tasks
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import com.horivya.app.domain.LogicalDay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,32 +28,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items as lazyItems
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.Archive
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.CalendarViewMonth
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.EventBusy
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Inbox
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.NewReleases
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.material.icons.outlined.Today
-import androidx.compose.material.icons.outlined.Upcoming
-import androidx.compose.material.icons.outlined.ViewAgenda
-import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material.icons.outlined.WbTwilight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
@@ -125,17 +101,17 @@ import java.text.Normalizer
 data class SmartViewInfo(val key: String, val label: Int, val icon: ImageVector)
 
 val smartViews = listOf(
-    SmartViewInfo(SmartViewKey.INBOX, R.string.view_inbox, Icons.Outlined.Inbox),
-    SmartViewInfo(SmartViewKey.TODAY, R.string.view_today, Icons.Outlined.Today),
-    SmartViewInfo(SmartViewKey.TOMORROW, R.string.view_tomorrow, Icons.Outlined.WbTwilight),
-    SmartViewInfo(SmartViewKey.THIS_WEEK, R.string.view_this_week, Icons.Outlined.DateRange),
-    SmartViewInfo(SmartViewKey.UPCOMING, R.string.view_upcoming, Icons.Outlined.Upcoming),
-    SmartViewInfo(SmartViewKey.PLANS, R.string.view_plans, Icons.Outlined.CalendarViewMonth),
-    SmartViewInfo(SmartViewKey.OVERDUE, R.string.view_overdue, Icons.Outlined.WarningAmber),
-    SmartViewInfo(SmartViewKey.IMPORTANT, R.string.view_important, Icons.Outlined.Flag),
-    SmartViewInfo(SmartViewKey.NO_DATE, R.string.view_no_date, Icons.Outlined.EventBusy),
-    SmartViewInfo(SmartViewKey.RECENT, R.string.view_recent, Icons.Outlined.NewReleases),
-    SmartViewInfo(SmartViewKey.ALL, R.string.view_all, Icons.Outlined.ViewAgenda),
+    SmartViewInfo(SmartViewKey.INBOX, R.string.view_inbox, HorivyaGlyphs.Outlined.Inbox),
+    SmartViewInfo(SmartViewKey.TODAY, R.string.view_today, HorivyaGlyphs.Outlined.Today),
+    SmartViewInfo(SmartViewKey.TOMORROW, R.string.view_tomorrow, HorivyaGlyphs.Outlined.WbTwilight),
+    SmartViewInfo(SmartViewKey.THIS_WEEK, R.string.view_this_week, HorivyaGlyphs.Outlined.DateRange),
+    SmartViewInfo(SmartViewKey.UPCOMING, R.string.view_upcoming, HorivyaGlyphs.Outlined.Upcoming),
+    SmartViewInfo(SmartViewKey.PLANS, R.string.view_plans, HorivyaGlyphs.Outlined.CalendarViewMonth),
+    SmartViewInfo(SmartViewKey.OVERDUE, R.string.view_overdue, HorivyaGlyphs.Outlined.WarningAmber),
+    SmartViewInfo(SmartViewKey.IMPORTANT, R.string.view_important, HorivyaGlyphs.Outlined.Flag),
+    SmartViewInfo(SmartViewKey.NO_DATE, R.string.view_no_date, HorivyaGlyphs.Outlined.EventBusy),
+    SmartViewInfo(SmartViewKey.RECENT, R.string.view_recent, HorivyaGlyphs.Outlined.NewReleases),
+    SmartViewInfo(SmartViewKey.ALL, R.string.view_all, HorivyaGlyphs.Outlined.ViewAgenda),
 )
 
 fun smartViewLabel(key: String): Int? = when (key) {
@@ -195,8 +171,8 @@ fun TasksHomeScreen(nav: AppNavigator) {
             LargeTopAppBar(
                 title = { Text(stringResource(R.string.nav_tasks)) },
                 actions = {
-                    IconButton(onClick = nav::openSearch) { Icon(Icons.Outlined.Search, stringResource(R.string.nav_search)) }
-                    IconButton(onClick = nav::openSettings) { Icon(Icons.Outlined.Settings, stringResource(R.string.nav_settings)) }
+                    IconButton(onClick = nav::openSearch) { Icon(HorivyaGlyphs.Outlined.Search, stringResource(R.string.nav_search)) }
+                    IconButton(onClick = nav::openSettings) { Icon(HorivyaGlyphs.Outlined.Settings, stringResource(R.string.nav_settings)) }
                 },
                 scrollBehavior = scrollBehavior,
             )
@@ -208,7 +184,7 @@ fun TasksHomeScreen(nav: AppNavigator) {
                 interactionSource = fabInteraction,
                 shape = MaterialTheme.shapes.large,
                 modifier = Modifier.pressScale(fabInteraction, pressedScale = 0.94f),
-            ) { Icon(Icons.Filled.Add, stringResource(R.string.action_add_task)) }
+            ) { Icon(HorivyaGlyphs.Filled.Add, stringResource(R.string.action_add_task)) }
         },
     ) { padding ->
         LazyVerticalGrid(
@@ -332,7 +308,7 @@ fun TasksHomeScreen(nav: AppNavigator) {
                 Row(Modifier.animateItem().padding(top = 14.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.tasks_my_lists), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     TextButton(onClick = { creating = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Icon(Icons.Filled.Add, null, Modifier.size(18.dp))
+                        Icon(HorivyaGlyphs.Filled.Add, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(stringResource(R.string.tasks_new_list))
                     }
@@ -375,11 +351,11 @@ fun TasksHomeScreen(nav: AppNavigator) {
 
             item(span = { GridItemSpan(maxLineSpan) }, key = "more") {
                 Column(Modifier.animateItem().padding(top = 12.dp)) {
-                    MoreRow(Icons.Outlined.CheckCircle, stringResource(R.string.view_completed)) { nav.openTaskList(SmartViewKey.COMPLETED) }
-                    MoreRow(Icons.Outlined.History, stringResource(R.string.view_trash)) { nav.openTaskList(SmartViewKey.TRASH) }
-                    MoreRow(Icons.Outlined.Archive, stringResource(R.string.view_archived)) { nav.openTaskList(SmartViewKey.ARCHIVED) }
-                    MoreRow(Icons.AutoMirrored.Outlined.FormatListBulleted, stringResource(R.string.tasks_templates)) { nav.openTemplates() }
-                    MoreRow(Icons.Outlined.CalendarToday, stringResource(R.string.nav_calendar)) { nav.openCalendar() }
+                    MoreRow(HorivyaGlyphs.Outlined.CheckCircle, stringResource(R.string.view_completed)) { nav.openTaskList(SmartViewKey.COMPLETED) }
+                    MoreRow(HorivyaGlyphs.Outlined.History, stringResource(R.string.view_trash)) { nav.openTaskList(SmartViewKey.TRASH) }
+                    MoreRow(HorivyaGlyphs.Outlined.Archive, stringResource(R.string.view_archived)) { nav.openTaskList(SmartViewKey.ARCHIVED) }
+                    MoreRow(HorivyaGlyphs.AutoMirrored.Outlined.FormatListBulleted, stringResource(R.string.tasks_templates)) { nav.openTemplates() }
+                    MoreRow(HorivyaGlyphs.Outlined.CalendarToday, stringResource(R.string.nav_calendar)) { nav.openCalendar() }
                 }
             }
         }
@@ -410,11 +386,11 @@ private fun SearchPill(query: String, onQuery: (String) -> Unit, modifier: Modif
         singleLine = true,
         shape = CircleShape,
         placeholder = { Text(stringResource(R.string.tasks100_search_hint)) },
-        leadingIcon = { Icon(Icons.Outlined.Search, null) },
+        leadingIcon = { Icon(HorivyaGlyphs.Outlined.Search, null) },
         trailingIcon = if (query.isNotEmpty()) {
             {
                 IconButton(onClick = { onQuery("") }) {
-                    Icon(Icons.Outlined.Close, stringResource(R.string.tasks100_search_clear))
+                    Icon(HorivyaGlyphs.Outlined.Close, stringResource(R.string.tasks100_search_clear))
                 }
             }
         } else null,
@@ -541,23 +517,23 @@ private fun ListRow(l: TaskListWithCount, onClick: () -> Unit, onEdit: () -> Uni
             Box(Modifier.size(14.dp).clip(CircleShape).background(listColor(l.list.color)))
             Spacer(Modifier.width(14.dp))
             Text(l.list.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (l.list.favorite) Icon(Icons.Filled.Star, stringResource(R.string.tasks_favorite), tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(18.dp))
+            if (l.list.favorite) Icon(HorivyaGlyphs.Filled.Star, stringResource(R.string.tasks_favorite), tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(18.dp))
             if (l.openCount > 0) {
                 Spacer(Modifier.width(8.dp))
                 Text(l.openCount.toString(), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.action_more)) }
+                IconButton(onClick = { menu = true }) { Icon(HorivyaGlyphs.Outlined.MoreVert, stringResource(R.string.action_more)) }
                 DropdownMenu(menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.action_edit)) }, onClick = { menu = false; onEdit() })
                     DropdownMenuItem(
                         text = { Text(stringResource(if (l.list.favorite) R.string.tasks_unfavorite else R.string.tasks_favorite)) },
-                        leadingIcon = { Icon(if (l.list.favorite) Icons.Outlined.StarOutline else Icons.Filled.Star, null) },
+                        leadingIcon = { Icon(if (l.list.favorite) HorivyaGlyphs.Outlined.StarOutline else HorivyaGlyphs.Filled.Star, null) },
                         onClick = { menu = false; onToggleFavorite() },
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.action_delete)) },
-                        leadingIcon = { Icon(Icons.Outlined.Delete, null) },
+                        leadingIcon = { Icon(HorivyaGlyphs.Outlined.Delete, null) },
                         onClick = { menu = false; onDelete() },
                     )
                 }
@@ -578,7 +554,7 @@ private fun MoreRow(icon: ImageVector, label: String, onClick: () -> Unit) {
         Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(16.dp))
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(HorivyaGlyphs.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

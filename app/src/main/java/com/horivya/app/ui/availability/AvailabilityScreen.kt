@@ -1,5 +1,7 @@
 package com.horivya.app.ui.availability
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,12 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -106,8 +102,8 @@ fun AvailabilityScreen(nav: AppNavigator) {
     Scaffold(topBar = {
         TopAppBar(
             title = { Text(stringResource(R.string.availability_title)) },
-            navigationIcon = { IconButton(onClick = nav::back) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } },
-            actions = { TextButton(onClick = { showPreferences = true }) { Text(stringResource(R.string.availability_preferences)) }; IconButton(onClick = { showAdd = true }) { Icon(Icons.Outlined.Add, stringResource(R.string.availability_add)) } },
+            navigationIcon = { IconButton(onClick = nav::back) { Icon(HorivyaGlyphs.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } },
+            actions = { TextButton(onClick = { showPreferences = true }) { Text(stringResource(R.string.availability_preferences)) }; IconButton(onClick = { showAdd = true }) { Icon(HorivyaGlyphs.Outlined.Add, stringResource(R.string.availability_add)) } },
         )
     }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -122,7 +118,7 @@ fun AvailabilityScreen(nav: AppNavigator) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("${Formatters.shortDate(checkNotNull(block.date))} · ${scheduleBlockLabel(block)}", Modifier.weight(1f))
                     IconButton(onClick = { vm.delete(block.id) }) {
-                        Icon(Icons.Outlined.DeleteOutline, stringResource(R.string.availability_delete))
+                        Icon(HorivyaGlyphs.Outlined.DeleteOutline, stringResource(R.string.availability_delete))
                     }
                 }
             }
@@ -150,7 +146,7 @@ fun AvailabilityScreen(nav: AppNavigator) {
                 Text(stringResource(R.string.availability_real, real), style = MaterialTheme.typography.bodyMedium)
                 Text(stringResource(R.string.availability_offline), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            item { FilledTonalButton(onClick = { showAdd = true }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.availability_add_block)) } }
+            item { FilledTonalButton(onClick = { showAdd = true }, modifier = Modifier.fillMaxWidth()) { Icon(HorivyaGlyphs.Outlined.Add, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.availability_add_block)) } }
             item { GoogleCalendarSettings(vm.googleCalendar, vm::syncCalendar, taskLists.map { it.id to it.name }) }
         }
     }
@@ -182,8 +178,8 @@ fun AvailabilityScreen(nav: AppNavigator) {
     }) { Column(Modifier.background(color).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(scheduleBlockLabel(block), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            IconButton(onClick = onDuplicate) { Icon(Icons.Outlined.ContentCopy, stringResource(R.string.availability_duplicate)) }
-            IconButton(onClick = onDelete) { Icon(Icons.Outlined.DeleteOutline, stringResource(R.string.availability_delete)) }
+            IconButton(onClick = onDuplicate) { Icon(HorivyaGlyphs.Outlined.ContentCopy, stringResource(R.string.availability_duplicate)) }
+            IconButton(onClick = onDelete) { Icon(HorivyaGlyphs.Outlined.DeleteOutline, stringResource(R.string.availability_delete)) }
         }
         Text(stringResource(R.string.availability_duration), style = MaterialTheme.typography.labelMedium)
         if (block.category != "day_off") {

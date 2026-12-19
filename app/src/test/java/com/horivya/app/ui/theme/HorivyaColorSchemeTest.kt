@@ -8,7 +8,7 @@ import kotlin.math.abs
 class HorivyaColorSchemeTest {
 
     private val styleSeeds = listOf(
-        "Bosque" to Color(0xFF2F6B4F),
+        "Hoja" to Color(0xFF245C43),
         "Tomi" to Color(0xFFC94F63),
         "Oceano" to Color(0xFF256A7C),
         "Lavanda" to Color(0xFF7A6BC2),
@@ -83,9 +83,9 @@ class HorivyaColorSchemeTest {
         assertTrue("tertiary must differ per seed", rose.tertiary != ocean.tertiary)
         val seedHue = Color(0xFFC94F63).toHsl().hue
         val tertiaryHue = rose.tertiary.toHsl().hue
-        val rotated = (seedHue + 55f) % 360f
+        val rotated = (seedHue + 32f) % 360f
         val diff = abs(((tertiaryHue - rotated + 540f) % 360f) - 180f)
-        assertTrue("tertiary hue $tertiaryHue should be seed+55 ($rotated)", diff < 12f)
+        assertTrue("tertiary hue $tertiaryHue should be seed+32 ($rotated)", diff < 12f)
     }
 
     @Test
@@ -96,6 +96,34 @@ class HorivyaColorSchemeTest {
             assertTrue("$name primary hue drifted $diff", diff < 2f)
             assertTrue("$name primary too dark to be vivid", primary.toHsl().lightness >= 0.30f)
         }
+    }
+
+    @Test
+    fun amoledAndPrimaryOnSurfaceClearContrast() {
+        for ((name, seed) in styleSeeds) {
+            val light = horivyaLightScheme(seed)
+            assertPair("$name light primary/surface", light.primary, light.surface, min = 4.4)
+            assertPair("$name light outline/surface", light.outline, light.surface, min = 3.0)
+            val amoled = horivyaDarkScheme(seed).amoled()
+            assertPair("$name amoled onSurface/surface", amoled.onSurface, amoled.surface)
+            assertPair("$name amoled onSurface/container", amoled.onSurface, amoled.surfaceContainer)
+            assertPair("$name amoled onPrimaryContainer", amoled.onPrimaryContainer, amoled.primaryContainer)
+            assertPair("$name amoled primary/surface", amoled.primary, amoled.surface, min = 3.0)
+        }
+    }
+
+    @Test
+    fun leafGreenIsTheDefaultAppearance() {
+        val defaults = com.horivya.app.data.prefs.Settings()
+        assertTrue("dynamic colour must be off by default", !defaults.dynamicColor)
+        assertTrue(
+            "default accent must be the leaf green",
+            defaults.accent == com.horivya.app.data.prefs.Accent.FERN,
+        )
+        assertTrue(
+            "fern seed must be the logo forest green",
+            com.horivya.app.data.prefs.Accent.FERN.seed() == Color(0xFF245C43),
+        )
     }
 
     @Test

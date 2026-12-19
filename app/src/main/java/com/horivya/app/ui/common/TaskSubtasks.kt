@@ -10,10 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -69,10 +65,10 @@ internal fun SubtaskChip(done: Int, total: Int, expanded: Boolean, onClick: () -
             Modifier.padding(start = 8.dp, end = 4.dp, top = 2.dp, bottom = 2.dp).clearAndSetSemantics {},
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Outlined.Checklist, null, tint = tint, modifier = Modifier.size(14.dp))
+            Icon(HorivyaGlyphs.Outlined.Checklist, null, tint = tint, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(3.dp))
             Text("$done/$total", style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1)
-            Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = tint, modifier = Modifier.size(18.dp))
+            Icon(if (expanded) HorivyaGlyphs.Outlined.ExpandLess else HorivyaGlyphs.Outlined.ExpandMore, null, tint = tint, modifier = Modifier.size(18.dp))
         }
     }
 }

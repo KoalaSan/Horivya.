@@ -1,5 +1,9 @@
 package com.horivya.app.ui.settings
 
+import com.horivya.app.ui.common.HorivyaLeafShape
+
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -35,77 +39,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Update
-import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.SettingsBackupRestore
-import androidx.compose.material.icons.filled.Widgets
-import androidx.compose.material.icons.filled.ShoppingBag
-import androidx.compose.material.icons.filled.TaskAlt
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.AccessAlarm
-import androidx.compose.material.icons.outlined.Favorite
-import androidx.compose.material.icons.outlined.AddToHomeScreen
-import androidx.compose.material.icons.outlined.Alarm
-import androidx.compose.material.icons.outlined.AlarmAdd
-import androidx.compose.material.icons.outlined.Archive
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.BatterySaver
-import androidx.compose.material.icons.outlined.BugReport
-import androidx.compose.material.icons.outlined.Bedtime
-import androidx.compose.material.icons.outlined.CalendarViewWeek
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Contrast
-import androidx.compose.material.icons.outlined.CurrencyExchange
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.EventAvailable
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.FormatListBulleted
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Insights
-import androidx.compose.material.icons.outlined.Key
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.NewReleases
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Replay
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.SearchOff
-import androidx.compose.material.icons.outlined.SelfImprovement
-import androidx.compose.material.icons.outlined.SettingsBackupRestore
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.ShoppingBag
-import androidx.compose.material.icons.outlined.Storage
-import androidx.compose.material.icons.outlined.SystemUpdate
-import androidx.compose.material.icons.outlined.TaskAlt
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.Today
-import androidx.compose.material.icons.outlined.Update
-import androidx.compose.material.icons.outlined.ViewAgenda
-import androidx.compose.material.icons.outlined.Wallpaper
-import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -550,11 +483,11 @@ fun SettingsScreen(nav: AppNavigator) {
                     value = query,
                     onValueChange = { query = it },
                     placeholder = { Text(stringResource(R.string.settings101_search_hint)) },
-                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                    leadingIcon = { Icon(HorivyaGlyphs.Outlined.Search, contentDescription = null) },
                     trailingIcon = if (query.isNotEmpty()) {
                         {
                             IconButton(onClick = { query = "" }) {
-                                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.settings101_search_clear))
+                                Icon(HorivyaGlyphs.Outlined.Close, contentDescription = stringResource(R.string.settings101_search_clear))
                             }
                         }
                     } else {
@@ -586,7 +519,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Icon(
-                            Icons.Outlined.SearchOff,
+                            HorivyaGlyphs.Outlined.SearchOff,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(40.dp),
@@ -612,7 +545,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- Profile & goals -------------------------------------------------------------------------------------
             if (sectionShow("name", "goals", "reopen")) item {
                 SettingsGroup(
-                    stringResource(R.string.settings101_section_profile), icon = Icons.Filled.Person, toneIndex = 0,
+                    stringResource(R.string.settings101_section_profile), icon = HorivyaGlyphs.Filled.Person, toneIndex = 0,
                     subtitle = stringResource(R.string.set104_sub_profile), collapsible = true,
                     initiallyExpanded = true, forceExpanded = tokens.isNotEmpty(),
                 ) {
@@ -626,7 +559,7 @@ fun SettingsScreen(nav: AppNavigator) {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box(
-                                Modifier.size(52.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                                Modifier.size(52.dp).clip(HorivyaLeafShape).background(MaterialTheme.colorScheme.primaryContainer),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 val initial = s.userName.trim().firstOrNull()?.uppercase()
@@ -638,7 +571,7 @@ fun SettingsScreen(nav: AppNavigator) {
                                     )
                                 } else {
                                     Icon(
-                                        Icons.Outlined.Person,
+                                        HorivyaGlyphs.Outlined.Person,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier.size(26.dp),
@@ -662,7 +595,7 @@ fun SettingsScreen(nav: AppNavigator) {
                                 )
                             }
                             Icon(
-                                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                                HorivyaGlyphs.AutoMirrored.Outlined.KeyboardArrowRight,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -677,7 +610,7 @@ fun SettingsScreen(nav: AppNavigator) {
                                 goalLines.size == 1 -> goalLines.first()
                                 else -> goalLines.first() + " …"
                             },
-                            icon = Icons.Outlined.Flag,
+                            icon = HorivyaGlyphs.Outlined.Flag,
                             onClick = { dialog = SettingsDialog.GOALS },
                             trailing = { Chevron() },
                         )
@@ -686,7 +619,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsItem(
                             title = stringResource(R.string.onboarding_edit),
                             summary = stringResource(R.string.onboarding_edit_summary),
-                            icon = Icons.Outlined.Replay,
+                            icon = HorivyaGlyphs.Outlined.Replay,
                             onClick = vm::restartOnboarding,
                         )
                     }
@@ -696,7 +629,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- Appearance ------------------------------------------------------------------------------------------
             if (sectionShow("preview", "styles", "theme", "amoled", "dynamic", "accent", "custom_color", "contrast", "text_size", "density", "language", "animations")) item {
                 SettingsGroup(
-                    stringResource(R.string.settings_section_appearance), icon = Icons.Filled.Palette, toneIndex = 1,
+                    stringResource(R.string.settings_section_appearance), icon = HorivyaGlyphs.Filled.PaletteLeaf, toneIndex = 1,
                     subtitle = stringResource(R.string.set104_sub_appearance), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
@@ -704,15 +637,15 @@ fun SettingsScreen(nav: AppNavigator) {
                     if (show("styles")) {
                         SettingsItem(
                             title = stringResource(R.string.design107_styles),
-                            summary = stringResource(R.string.design107_styles_summary),
-                            icon = Icons.Outlined.Palette,
+                            summary = stringResource(R.string.leaf110_style_summary),
+                            icon = HorivyaGlyphs.Outlined.Leaf,
                         )
                         StylePicker(settings = s, onApply = vm::applyStyle)
                     }
                     if (show("theme")) {
                         LabeledSegments(
                             label = stringResource(R.string.settings_theme),
-                            icon = Icons.Outlined.Contrast,
+                            icon = HorivyaGlyphs.Outlined.Contrast,
                             options = listOf(
                                 ThemeMode.SYSTEM to stringResource(R.string.settings_theme_system),
                                 ThemeMode.LIGHT to stringResource(R.string.settings_theme_light),
@@ -728,7 +661,7 @@ fun SettingsScreen(nav: AppNavigator) {
                             summary = stringResource(
                                 if (s.themeMode == ThemeMode.LIGHT) R.string.settings_amoled_light_hint else R.string.settings_amoled_summary,
                             ),
-                            icon = Icons.Outlined.DarkMode,
+                            icon = HorivyaGlyphs.Outlined.DarkMode,
                             checked = s.amoledBlack,
                             enabled = s.themeMode != ThemeMode.LIGHT,
                             onCheckedChange = vm::setAmoledBlack,
@@ -739,7 +672,7 @@ fun SettingsScreen(nav: AppNavigator) {
                             SettingsSwitch(
                                 title = stringResource(R.string.settings_dynamic_color),
                                 summary = stringResource(R.string.settings_dynamic_color_summary),
-                                icon = Icons.Outlined.Wallpaper,
+                                icon = HorivyaGlyphs.Outlined.Wallpaper,
                                 checked = s.dynamicColor,
                                 onCheckedChange = vm::setDynamicColor,
                             )
@@ -747,7 +680,7 @@ fun SettingsScreen(nav: AppNavigator) {
                             SettingsItem(
                                 title = stringResource(R.string.settings_dynamic_color),
                                 summary = stringResource(R.string.settings_dynamic_color_unavailable),
-                                icon = Icons.Outlined.Wallpaper,
+                                icon = HorivyaGlyphs.Outlined.Wallpaper,
                                 enabled = false,
                             )
                         }
@@ -756,7 +689,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsItem(
                             title = stringResource(R.string.settings_accent),
                             summary = stringResource(if (dynamicOn) R.string.settings_accent_dynamic_hint else R.string.settings_accent_summary),
-                            icon = Icons.Outlined.Palette,
+                            icon = HorivyaGlyphs.Outlined.Palette,
                             enabled = !dynamicOn,
                         )
                         AccentPicker(
@@ -774,7 +707,7 @@ fun SettingsScreen(nav: AppNavigator) {
                     if (show("contrast")) {
                         LabeledSegments(
                             label = stringResource(R.string.theme102_contrast),
-                            icon = Icons.Outlined.Contrast,
+                            icon = HorivyaGlyphs.Outlined.Contrast,
                             options = listOf(
                                 ContrastLevel.NORMAL to stringResource(R.string.theme102_contrast_normal),
                                 ContrastLevel.HIGH to stringResource(R.string.theme102_contrast_high),
@@ -786,7 +719,7 @@ fun SettingsScreen(nav: AppNavigator) {
                     if (show("text_size")) {
                         LabeledSegments(
                             label = stringResource(R.string.theme102_text_size),
-                            icon = Icons.Outlined.Language,
+                            icon = HorivyaGlyphs.Outlined.Language,
                             options = listOf(
                                 TextSize.SMALL to stringResource(R.string.theme102_text_small),
                                 TextSize.NORMAL to stringResource(R.string.theme102_text_normal),
@@ -800,7 +733,7 @@ fun SettingsScreen(nav: AppNavigator) {
                     if (show("density")) {
                         LabeledSegments(
                             label = stringResource(R.string.theme102_density),
-                            icon = Icons.Outlined.Palette,
+                            icon = HorivyaGlyphs.Outlined.Palette,
                             options = listOf(
                                 DensityMode.COMPACT to stringResource(R.string.theme102_density_compact),
                                 DensityMode.NORMAL to stringResource(R.string.theme102_density_normal),
@@ -814,7 +747,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsSwitch(
                             title = stringResource(R.string.settings_animations),
                             summary = stringResource(R.string.settings_animations_summary),
-                            icon = Icons.Outlined.AutoAwesome,
+                            icon = HorivyaGlyphs.Outlined.AutoAwesome,
                             checked = s.animationsEnabled,
                             onCheckedChange = vm::setAnimationsEnabled,
                         )
@@ -823,7 +756,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         LabeledSegments(
                             label = stringResource(R.string.settings_language),
                             supporting = stringResource(R.string.settings_language_summary),
-                            icon = Icons.Outlined.Language,
+                            icon = HorivyaGlyphs.Outlined.Language,
                             options = listOf(
                                 "" to stringResource(R.string.language_system),
                                 "es" to stringResource(R.string.language_spanish),
@@ -843,7 +776,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- AI & Gemini -----------------------------------------------------------------------------------------
             if (sectionShow("ai_key", "ai_free_key", "ai_manage", "ai_skills", *com.horivya.app.domain.AiSkills.all.map { "ai_skill_" + it.id }.toTypedArray())) item {
                 SettingsGroup(
-                    stringResource(R.string.settings101_section_ai), icon = Icons.Filled.AutoAwesome, toneIndex = 2,
+                    stringResource(R.string.settings101_section_ai), icon = HorivyaGlyphs.Filled.AutoAwesome, toneIndex = 2,
                     subtitle = stringResource(R.string.set104_sub_ai), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
@@ -859,10 +792,10 @@ fun SettingsScreen(nav: AppNavigator) {
                             } else {
                                 stringResource(R.string.settings101_ai_key_off_summary)
                             },
-                            icon = Icons.Outlined.Key,
+                            icon = HorivyaGlyphs.Outlined.Key,
                             trailing = {
                                 Icon(
-                                    if (connections.hasGeminiKey) Icons.Outlined.CheckCircle else Icons.Outlined.WarningAmber,
+                                    if (connections.hasGeminiKey) HorivyaGlyphs.Outlined.CheckCircle else HorivyaGlyphs.Outlined.WarningAmber,
                                     contentDescription = null,
                                     tint = if (connections.hasGeminiKey) {
                                         MaterialTheme.colorScheme.primary
@@ -877,7 +810,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsItem(
                             title = stringResource(R.string.gemini_key_get_free),
                             summary = stringResource(R.string.settings101_ai_free_key_summary),
-                            icon = Icons.AutoMirrored.Outlined.OpenInNew,
+                            icon = HorivyaGlyphs.AutoMirrored.Outlined.OpenInNew,
                             onClick = {
                                 if (!context.openWebPage(GEMINI_KEY_URL)) {
                                     scope.showMessage(snackbar, resources.getString(R.string.gemini_key_open_failed))
@@ -887,7 +820,7 @@ fun SettingsScreen(nav: AppNavigator) {
                     }
                     if (show("ai_manage")) {
                         NavRow(
-                            Icons.Outlined.AutoAwesome,
+                            HorivyaGlyphs.Outlined.AutoAwesome,
                             stringResource(R.string.ai_settings),
                             stringResource(R.string.settings101_ai_manage_summary),
                         ) { nav.openAiSettings() }
@@ -896,7 +829,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsItem(
                             title = stringResource(R.string.skill106_settings_title),
                             summary = stringResource(R.string.skill106_settings_summary),
-                            icon = Icons.Outlined.AutoAwesome,
+                            icon = HorivyaGlyphs.Outlined.AutoAwesome,
                         )
                     }
                     com.horivya.app.domain.AiSkills.all.forEach { skill ->
@@ -916,7 +849,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- Google Calendar -------------------------------------------------------------------------------------
             if (show("calendar")) item {
                 SettingsGroup(
-                    stringResource(R.string.google_calendar_title), icon = Icons.Filled.Event, toneIndex = 3,
+                    stringResource(R.string.google_calendar_title), icon = HorivyaGlyphs.Filled.Event, toneIndex = 3,
                     subtitle = stringResource(R.string.set104_sub_calendar), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
@@ -936,7 +869,7 @@ fun SettingsScreen(nav: AppNavigator) {
                             })
                     }
                     NavRow(
-                        Icons.Outlined.Event,
+                        HorivyaGlyphs.Outlined.Event,
                         stringResource(R.string.google_calendar_title),
                         status + " · " + detail,
                     ) { nav.openAvailability() }
@@ -946,13 +879,13 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- Reminders & notifications ---------------------------------------------------------------------------
             if (sectionShow("notifications", "exact_alarms", "battery", "default_reminder", "auto_reminder", "agenda", "agenda_time", "alert_snooze", "alert_repeat", "alert_quiet", "alert_quiet_start", "alert_quiet_end", "alert_evening", "alert_evening_time", "alert_diagnostic", "alert_channels", "private_mode")) item {
                 SettingsGroup(
-                    stringResource(R.string.settings_section_reminders), icon = Icons.Filled.NotificationsActive, toneIndex = 4,
+                    stringResource(R.string.settings_section_reminders), icon = HorivyaGlyphs.Filled.NotificationsActive, toneIndex = 4,
                     subtitle = stringResource(R.string.set104_sub_reminders), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
                     if (show("notifications")) {
                         PermissionRow(
-                            icon = Icons.Outlined.NotificationsActive,
+                            icon = HorivyaGlyphs.Outlined.NotificationsActive,
                             title = stringResource(R.string.settings_notifications),
                             ok = access.notificationsAllowed,
                             okText = stringResource(R.string.settings_status_allowed),
@@ -977,7 +910,7 @@ fun SettingsScreen(nav: AppNavigator) {
                     }
                     if (show("exact_alarms") && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         PermissionRow(
-                            icon = Icons.Outlined.AccessAlarm,
+                            icon = HorivyaGlyphs.Outlined.AccessAlarm,
                             title = stringResource(R.string.settings_exact_alarms),
                             ok = access.exactAlarms,
                             okText = stringResource(R.string.settings_status_allowed),
@@ -994,7 +927,7 @@ fun SettingsScreen(nav: AppNavigator) {
                     }
                     if (show("battery")) {
                         PermissionRow(
-                            icon = Icons.Outlined.BatterySaver,
+                            icon = HorivyaGlyphs.Outlined.BatterySaver,
                             title = stringResource(R.string.settings_battery),
                             ok = access.batteryUnrestricted,
                             okText = stringResource(R.string.settings_status_unrestricted),
@@ -1014,7 +947,7 @@ fun SettingsScreen(nav: AppNavigator) {
                                 R.string.settings_default_reminder_summary,
                                 Formatters.minutesOfDay(context, s.defaultReminderMinutes),
                             ),
-                            icon = Icons.Outlined.Alarm,
+                            icon = HorivyaGlyphs.Outlined.Alarm,
                             onClick = { dialog = SettingsDialog.REMINDER_TIME },
                             trailing = { Chevron() },
                         )
@@ -1023,7 +956,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsSwitch(
                             title = stringResource(R.string.settings_auto_reminder),
                             summary = stringResource(R.string.settings_auto_reminder_summary),
-                            icon = Icons.Outlined.AlarmAdd,
+                            icon = HorivyaGlyphs.Outlined.AlarmAdd,
                             checked = s.autoReminder,
                             onCheckedChange = vm::setAutoReminder,
                         )
@@ -1032,7 +965,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsSwitch(
                             title = stringResource(R.string.settings_agenda),
                             summary = stringResource(R.string.settings_agenda_summary),
-                            icon = Icons.Outlined.ViewAgenda,
+                            icon = HorivyaGlyphs.Outlined.ViewAgenda,
                             checked = s.dailyAgendaEnabled,
                             onCheckedChange = vm::setDailyAgendaEnabled,
                         )
@@ -1041,7 +974,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsItem(
                             title = stringResource(R.string.settings_agenda_time),
                             summary = Formatters.minutesOfDay(context, s.dailyAgendaMinutes),
-                            icon = Icons.Outlined.Today,
+                            icon = HorivyaGlyphs.Outlined.Today,
                             enabled = s.dailyAgendaEnabled,
                             onClick = { dialog = SettingsDialog.AGENDA_TIME },
                             trailing = { Chevron() },
@@ -1052,7 +985,7 @@ fun SettingsScreen(nav: AppNavigator) {
                             title = stringResource(R.string.alerts102_snooze_title),
                             summary = stringResource(R.string.alerts102_snooze_summary) + " · " +
                                 stringResource(R.string.alerts102_minutes_short, s.notificationSnoozeMinutes),
-                            icon = Icons.Outlined.Timer,
+                            icon = HorivyaGlyphs.Outlined.Timer,
                             onClick = { dialog = SettingsDialog.SNOOZE },
                             trailing = { Chevron() },
                         )
@@ -1063,7 +996,7 @@ fun SettingsScreen(nav: AppNavigator) {
                             summary = stringResource(R.string.alerts102_repeat_summary) + " · " +
                                 if (s.notificationRepeatMinutes == 0) stringResource(R.string.alerts102_repeat_off)
                                 else stringResource(R.string.alerts102_minutes_short, s.notificationRepeatMinutes),
-                            icon = Icons.Outlined.Replay,
+                            icon = HorivyaGlyphs.Outlined.Replay,
                             onClick = { dialog = SettingsDialog.REPEAT },
                             trailing = { Chevron() },
                         )
@@ -1072,7 +1005,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsSwitch(
                             title = stringResource(R.string.alerts102_quiet_title),
                             summary = stringResource(R.string.alerts102_quiet_summary),
-                            icon = Icons.Outlined.Bedtime,
+                            icon = HorivyaGlyphs.Outlined.Bedtime,
                             checked = s.quietHoursEnabled,
                             onCheckedChange = vm::setQuietHoursEnabled,
                         )
@@ -1081,7 +1014,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsItem(
                             title = stringResource(R.string.alerts102_quiet_start),
                             summary = Formatters.minutesOfDay(context, s.quietStartMinutes),
-                            icon = Icons.Outlined.Bedtime,
+                            icon = HorivyaGlyphs.Outlined.Bedtime,
                             enabled = s.quietHoursEnabled,
                             onClick = { dialog = SettingsDialog.QUIET_START },
                             trailing = { Chevron() },
@@ -1091,7 +1024,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsItem(
                             title = stringResource(R.string.alerts102_quiet_end),
                             summary = Formatters.minutesOfDay(context, s.quietEndMinutes),
-                            icon = Icons.Outlined.Bedtime,
+                            icon = HorivyaGlyphs.Outlined.Bedtime,
                             enabled = s.quietHoursEnabled,
                             onClick = { dialog = SettingsDialog.QUIET_END },
                             trailing = { Chevron() },
@@ -1101,7 +1034,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsSwitch(
                             title = stringResource(R.string.c105_private_title),
                             summary = stringResource(R.string.c105_private_desc),
-                            icon = Icons.Outlined.VisibilityOff,
+                            icon = HorivyaGlyphs.Outlined.VisibilityOff,
                             checked = s.privateMode,
                             onCheckedChange = vm::setPrivateMode,
                         )
@@ -1110,7 +1043,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsSwitch(
                             title = stringResource(R.string.alerts102_evening_title_setting),
                             summary = stringResource(R.string.alerts102_evening_summary),
-                            icon = Icons.Outlined.ViewAgenda,
+                            icon = HorivyaGlyphs.Outlined.ViewAgenda,
                             checked = s.eveningSummaryEnabled,
                             onCheckedChange = vm::setEveningSummaryEnabled,
                         )
@@ -1119,7 +1052,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsItem(
                             title = stringResource(R.string.alerts102_evening_time),
                             summary = Formatters.minutesOfDay(context, s.eveningSummaryMinutes),
-                            icon = Icons.Outlined.Today,
+                            icon = HorivyaGlyphs.Outlined.Today,
                             enabled = s.eveningSummaryEnabled,
                             onClick = { dialog = SettingsDialog.EVENING_TIME },
                             trailing = { Chevron() },
@@ -1155,7 +1088,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsItem(
                             title = stringResource(R.string.alerts102_diagnostic_title),
                             summary = nextText + "\n" + stringResource(R.string.alerts102_diagnostic_channels, channelText),
-                            icon = Icons.Outlined.NotificationsActive,
+                            icon = HorivyaGlyphs.Outlined.NotificationsActive,
                             onClick = {
                                 val sent = Notifications.showTest(context)
                                 scope.showMessage(
@@ -1170,7 +1103,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsItem(
                             title = stringResource(R.string.alerts102_channel_settings),
                             summary = stringResource(R.string.alerts102_channel_settings_summary),
-                            icon = Icons.Outlined.NotificationsActive,
+                            icon = HorivyaGlyphs.Outlined.NotificationsActive,
                             onClick = { context.openNotificationSettings() },
                             trailing = { Chevron() },
                         )
@@ -1184,7 +1117,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // (Notifications and exact alarms also appear under Reminders, where they belong contextually.)
             if (sectionShow("perm_notifications", "perm_exact", "perm_calendar", "perm_mic", "perm_install")) item {
                 SettingsGroup(
-                    stringResource(R.string.perm101_section), icon = Icons.Filled.Shield, toneIndex = 5,
+                    stringResource(R.string.perm101_section), icon = HorivyaGlyphs.Filled.Shield, toneIndex = 5,
                     subtitle = stringResource(R.string.set104_sub_permissions), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
@@ -1196,7 +1129,7 @@ fun SettingsScreen(nav: AppNavigator) {
                     )
                     if (show("perm_notifications")) {
                         PermissionRow(
-                            icon = Icons.Outlined.NotificationsActive,
+                            icon = HorivyaGlyphs.Outlined.NotificationsActive,
                             title = stringResource(R.string.perm101_notifications_title),
                             ok = access.notificationsAllowed,
                             okText = stringResource(R.string.perm101_granted),
@@ -1219,7 +1152,7 @@ fun SettingsScreen(nav: AppNavigator) {
                     }
                     if (show("perm_exact") && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         PermissionRow(
-                            icon = Icons.Outlined.AccessAlarm,
+                            icon = HorivyaGlyphs.Outlined.AccessAlarm,
                             title = stringResource(R.string.perm101_exact_title),
                             ok = access.exactAlarms,
                             okText = stringResource(R.string.perm101_granted),
@@ -1235,7 +1168,7 @@ fun SettingsScreen(nav: AppNavigator) {
                     if (show("perm_calendar")) {
                         val calendarOk = access.calendarRead && access.calendarWrite
                         PermissionRow(
-                            icon = Icons.Outlined.Event,
+                            icon = HorivyaGlyphs.Outlined.Event,
                             title = stringResource(R.string.perm101_calendar_title),
                             ok = calendarOk,
                             okText = stringResource(R.string.perm101_granted),
@@ -1259,7 +1192,7 @@ fun SettingsScreen(nav: AppNavigator) {
                     }
                     if (show("perm_mic")) {
                         PermissionRow(
-                            icon = Icons.Outlined.Mic,
+                            icon = HorivyaGlyphs.Outlined.Mic,
                             title = stringResource(R.string.perm101_mic_title),
                             ok = access.microphone,
                             okText = stringResource(R.string.perm101_granted),
@@ -1277,7 +1210,7 @@ fun SettingsScreen(nav: AppNavigator) {
                     }
                     if (show("perm_install")) {
                         PermissionRow(
-                            icon = Icons.Outlined.SystemUpdate,
+                            icon = HorivyaGlyphs.Outlined.SystemUpdate,
                             title = stringResource(R.string.perm101_install_title),
                             ok = access.installUpdates,
                             okText = stringResource(R.string.perm101_granted),
@@ -1295,14 +1228,14 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- Tasks -----------------------------------------------------------------------------------------------
             if (sectionShow("week_start", "day_start", "show_completed", "trash_retention")) item {
                 SettingsGroup(
-                    stringResource(R.string.settings_section_tasks), icon = Icons.Filled.TaskAlt, toneIndex = 6,
+                    stringResource(R.string.settings_section_tasks), icon = HorivyaGlyphs.Filled.TaskAlt, toneIndex = 6,
                     subtitle = stringResource(R.string.set104_sub_tasks), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
                     if (show("week_start")) {
                         LabeledSegments(
                             label = stringResource(R.string.settings_week_start),
-                            icon = Icons.Outlined.CalendarViewWeek,
+                            icon = HorivyaGlyphs.Outlined.CalendarViewWeek,
                             options = listOf(true to stringResource(R.string.settings_monday), false to stringResource(R.string.settings_sunday)),
                             selected = s.weekStartsMonday,
                             onSelect = vm::setWeekStartsMonday,
@@ -1313,7 +1246,7 @@ fun SettingsScreen(nav: AppNavigator) {
                             title = stringResource(R.string.settings_day_start),
                             summary = if (s.dayStartMinutes == 0) stringResource(R.string.settings_day_start_midnight)
                             else stringResource(R.string.settings_day_start_summary, Formatters.minutesOfDay(context, s.dayStartMinutes)),
-                            icon = Icons.Outlined.Bedtime,
+                            icon = HorivyaGlyphs.Outlined.Bedtime,
                             onClick = { dialog = SettingsDialog.DAY_START },
                             trailing = { Chevron() },
                         )
@@ -1322,7 +1255,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsSwitch(
                             title = stringResource(R.string.settings_show_completed_today),
                             summary = stringResource(R.string.settings_show_completed_today_summary),
-                            icon = Icons.Outlined.CheckCircle,
+                            icon = HorivyaGlyphs.Outlined.CheckCircle,
                             checked = s.showCompletedToday,
                             onCheckedChange = vm::setShowCompletedToday,
                         )
@@ -1331,7 +1264,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         LabeledSegments(
                             label = stringResource(R.string.settings_trash_retention),
                             supporting = stringResource(R.string.settings_trash_retention_summary),
-                            icon = Icons.Outlined.DeleteSweep,
+                            icon = HorivyaGlyphs.Outlined.DeleteSweep,
                             options = listOf(7, 30, 90).map { it to resources.getQuantityString(R.plurals.settings_days, it, it) },
                             selected = s.trashRetentionDays,
                             onSelect = vm::setTrashRetentionDays,
@@ -1343,7 +1276,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- Shopping & focus ------------------------------------------------------------------------------------
             if (sectionShow("prices", "currency", "focus_length", "focus_character", "focus_open")) item {
                 SettingsGroup(
-                    stringResource(R.string.settings101_section_shopping_focus), icon = Icons.Filled.ShoppingBag, toneIndex = 7,
+                    stringResource(R.string.settings101_section_shopping_focus), icon = HorivyaGlyphs.Filled.ShoppingBag, toneIndex = 7,
                     subtitle = stringResource(R.string.set104_sub_shopping_focus), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
@@ -1351,7 +1284,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsSwitch(
                             title = stringResource(R.string.settings_prices),
                             summary = stringResource(R.string.settings_prices_summary),
-                            icon = Icons.Outlined.Payments,
+                            icon = HorivyaGlyphs.Outlined.Payments,
                             checked = s.showShoppingPrices,
                             onCheckedChange = vm::setShowShoppingPrices,
                         )
@@ -1360,7 +1293,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsItem(
                             title = stringResource(R.string.settings_currency),
                             summary = s.currencySymbol.ifEmpty { stringResource(R.string.settings_currency_none) },
-                            icon = Icons.Outlined.CurrencyExchange,
+                            icon = HorivyaGlyphs.Outlined.CurrencyExchange,
                             enabled = s.showShoppingPrices,
                             onClick = { dialog = SettingsDialog.CURRENCY },
                             trailing = { Chevron() },
@@ -1370,7 +1303,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsItem(
                             title = stringResource(R.string.settings_focus_length),
                             summary = resources.getQuantityString(R.plurals.settings_minutes, s.focusMinutes, s.focusMinutes),
-                            icon = Icons.Outlined.Timer,
+                            icon = HorivyaGlyphs.Outlined.Timer,
                             onClick = { dialog = SettingsDialog.FOCUS },
                             trailing = { Chevron() },
                         )
@@ -1379,14 +1312,14 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsItem(
                             title = stringResource(R.string.settings103_character_title),
                             summary = stringResource(s.focusCharacter.nameRes) + " · " + stringResource(s.focusCharacter.traitRes),
-                            icon = Icons.Outlined.SelfImprovement,
+                            icon = HorivyaGlyphs.Outlined.SelfImprovement,
                             onClick = { dialog = SettingsDialog.CHARACTER },
                             trailing = { Chevron() },
                         )
                     }
                     if (show("focus_open")) {
                         NavRow(
-                            Icons.Outlined.SelfImprovement,
+                            HorivyaGlyphs.Outlined.SelfImprovement,
                             stringResource(R.string.focus_title),
                             stringResource(R.string.settings_focus_summary),
                         ) { nav.openFocus(0) }
@@ -1397,7 +1330,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- Home-screen widgets ---------------------------------------------------------------------------------
             if (sectionShow("widgets_intro") || WidgetPinning.entries.indices.any { show("widget_$it") }) item {
                 SettingsGroup(
-                    stringResource(R.string.settings_section_widgets), icon = Icons.Filled.Widgets, toneIndex = 8,
+                    stringResource(R.string.settings_section_widgets), icon = HorivyaGlyphs.Filled.Widgets, toneIndex = 8,
                     subtitle = stringResource(R.string.set104_sub_widgets), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
@@ -1415,11 +1348,11 @@ fun SettingsScreen(nav: AppNavigator) {
                             SettingsItem(
                                 title = stringResource(w.label),
                                 summary = stringResource(w.description),
-                                icon = Icons.Outlined.Widgets,
+                                icon = HorivyaGlyphs.Outlined.Widgets,
                                 enabled = pinSupported,
                                 onClick = { WidgetPinning.requestPin(context, w.receiver) },
                                 trailing = if (pinSupported) {
-                                    { Icon(Icons.Outlined.AddToHomeScreen, stringResource(R.string.settings_widgets_add)) }
+                                    { Icon(HorivyaGlyphs.Outlined.AddToHomeScreen, stringResource(R.string.settings_widgets_add)) }
                                 } else {
                                     null
                                 },
@@ -1432,7 +1365,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- Backups ---------------------------------------------------------------------------------------------
             if (show("backup")) item {
                 SettingsGroup(
-                    stringResource(R.string.backup_title), icon = Icons.Filled.SettingsBackupRestore, toneIndex = 9,
+                    stringResource(R.string.backup_title), icon = HorivyaGlyphs.Filled.SettingsBackupRestore, toneIndex = 9,
                     subtitle = stringResource(R.string.set104_sub_backup), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
@@ -1444,7 +1377,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         },
                     )
                     NavRow(
-                        Icons.Outlined.SettingsBackupRestore,
+                        HorivyaGlyphs.Outlined.SettingsBackupRestore,
                         stringResource(R.string.backup_title),
                         if (s.lastBackupAt > 0L) {
                             stringResource(R.string.settings101_backup_last_summary, relativeTime(s.lastBackupAt), autoLabel)
@@ -1458,48 +1391,48 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- Data ------------------------------------------------------------------------------------------------
             if (sectionShow("availability", "planning", "templates", "insights", "trash", "archived")) item {
                 SettingsGroup(
-                    stringResource(R.string.settings_section_data), icon = Icons.Filled.Storage, toneIndex = 10,
+                    stringResource(R.string.settings_section_data), icon = HorivyaGlyphs.Filled.Storage, toneIndex = 10,
                     subtitle = stringResource(R.string.set104_sub_data), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
                     if (show("availability")) {
                         NavRow(
-                            Icons.Outlined.EventAvailable,
+                            HorivyaGlyphs.Outlined.EventAvailable,
                             stringResource(R.string.availability_title),
                             stringResource(R.string.availability_settings_summary),
                         ) { nav.openAvailability() }
                     }
                     if (show("planning")) {
                         NavRow(
-                            Icons.Outlined.DateRange,
+                            HorivyaGlyphs.Outlined.DateRange,
                             stringResource(R.string.planning_title),
                             stringResource(R.string.settings_planning_summary),
                         ) { nav.openPlanning() }
                     }
                     if (show("templates")) {
                         NavRow(
-                            Icons.Outlined.FormatListBulleted,
+                            HorivyaGlyphs.Outlined.FormatListBulleted,
                             stringResource(R.string.templates_title),
                             stringResource(R.string.settings_templates_summary),
                         ) { nav.openTemplates() }
                     }
                     if (show("insights")) {
                         NavRow(
-                            Icons.Outlined.Insights,
+                            HorivyaGlyphs.Outlined.Insights,
                             stringResource(R.string.insights_title),
                             stringResource(R.string.settings_insights_summary),
                         ) { nav.openInsights() }
                     }
                     if (show("trash")) {
                         NavRow(
-                            Icons.Outlined.DeleteOutline,
+                            HorivyaGlyphs.Outlined.DeleteOutline,
                             stringResource(R.string.view_trash),
                             pluralStringResource(R.plurals.settings_trash_summary, s.trashRetentionDays, s.trashRetentionDays),
                         ) { nav.openTaskList(SmartViewKey.TRASH) }
                     }
                     if (show("archived")) {
                         NavRow(
-                            Icons.Outlined.Archive,
+                            HorivyaGlyphs.Outlined.Archive,
                             stringResource(R.string.view_archived),
                             stringResource(R.string.settings_archived_summary),
                         ) { nav.openTaskList(SmartViewKey.ARCHIVED) }
@@ -1510,7 +1443,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- Updates ---------------------------------------------------------------------------------------------
             if (sectionShow("update_auto", "update_check", "update_installed", "update_releases")) item {
                 SettingsGroup(
-                    stringResource(R.string.settings_section_updates), icon = Icons.Filled.Update, toneIndex = 11,
+                    stringResource(R.string.settings_section_updates), icon = HorivyaGlyphs.Filled.Update, toneIndex = 11,
                     subtitle = stringResource(R.string.set104_sub_updates), collapsible = true,
                     initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
                 ) {
@@ -1518,7 +1451,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsSwitch(
                             title = stringResource(R.string.settings_update_auto),
                             summary = stringResource(R.string.settings_update_auto_summary),
-                            icon = Icons.Outlined.Update,
+                            icon = HorivyaGlyphs.Outlined.Update,
                             checked = s.updateCheck == true,
                             onCheckedChange = { enabled ->
                                 if (enabled) checkForUpdate(enableFirst = true) else vm.setUpdateCheck(false)
@@ -1537,7 +1470,7 @@ fun SettingsScreen(nav: AppNavigator) {
                                     relativeTime(s.lastUpdateCheckAt),
                                 )
                             },
-                            icon = Icons.Outlined.Refresh,
+                            icon = HorivyaGlyphs.Outlined.Refresh,
                             enabled = !checkingForUpdate,
                             onClick = { checkForUpdate(enableFirst = s.updateCheck != true) },
                             trailing = { Chevron() },
@@ -1547,14 +1480,14 @@ fun SettingsScreen(nav: AppNavigator) {
                         SettingsItem(
                             title = stringResource(R.string.settings_update_installed),
                             summary = stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
-                            icon = Icons.Outlined.NewReleases,
+                            icon = HorivyaGlyphs.Outlined.NewReleases,
                         )
                     }
                     if (show("update_releases")) {
                         SettingsItem(
                             title = stringResource(R.string.update_open_releases),
                             summary = stringResource(R.string.update_open_releases_description),
-                            icon = Icons.Outlined.Public,
+                            icon = HorivyaGlyphs.Outlined.Public,
                             onClick = {
                                 if (!context.openWebPage("https://github.com/${BuildConfig.UPDATE_REPO}/releases")) {
                                     scope.showMessage(snackbar, resources.getString(R.string.about_no_browser))
@@ -1562,7 +1495,7 @@ fun SettingsScreen(nav: AppNavigator) {
                             },
                             trailing = {
                                 Icon(
-                                    Icons.AutoMirrored.Outlined.OpenInNew,
+                                    HorivyaGlyphs.AutoMirrored.Outlined.OpenInNew,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -1575,27 +1508,27 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- About -----------------------------------------------------------------------------------------------
             if (sectionShow("about", "report", "support", "tutorial")) item {
                 SettingsGroup(
-                    stringResource(R.string.about_title), icon = Icons.Filled.Info, toneIndex = 12,
+                    stringResource(R.string.about_title), icon = HorivyaGlyphs.Filled.Info, toneIndex = 12,
                     subtitle = stringResource(R.string.set104_sub_about), collapsible = true,
                     initiallyExpanded = crashPending, forceExpanded = tokens.isNotEmpty(),
                 ) {
                     if (show("about")) NavRow(
-                        Icons.Outlined.Info,
+                        HorivyaGlyphs.Outlined.Info,
                         stringResource(R.string.about_name),
                         stringResource(R.string.settings101_about_summary, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
                     ) { nav.openAbout() }
                     if (show("tutorial")) NavRow(
-                        Icons.Filled.School,
+                        HorivyaGlyphs.Filled.School,
                         stringResource(R.string.tut109_title),
                         stringResource(R.string.tut109_subtitle),
                     ) { nav.openTutorial() }
                     if (show("report")) NavRow(
-                        Icons.Outlined.BugReport,
+                        HorivyaGlyphs.Outlined.BugReport,
                         stringResource(R.string.rep104_title),
                         stringResource(if (crashPending) R.string.rep104_summary_crash else R.string.rep104_summary),
                     ) { showReport = true }
                     if (show("support")) NavRow(
-                        Icons.Outlined.Favorite,
+                        HorivyaGlyphs.Outlined.Favorite,
                         stringResource(R.string.sup105_title),
                         stringResource(R.string.sup105_summary),
                     ) {
@@ -1727,7 +1660,7 @@ private val FOCUS_CHOICES = listOf(15, 20, 25, 30, 45, 50, 60, 90)
 @Composable
 private fun Chevron() {
     Icon(
-        Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+        HorivyaGlyphs.AutoMirrored.Outlined.KeyboardArrowRight,
         contentDescription = null,
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -1808,7 +1741,7 @@ private fun PermissionRow(
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
                 Icon(
-                    if (ok) Icons.Outlined.Check else Icons.Outlined.WarningAmber,
+                    if (ok) HorivyaGlyphs.Outlined.Check else HorivyaGlyphs.Outlined.WarningAmber,
                     contentDescription = null,
                     tint = statusColor,
                     modifier = Modifier.size(16.dp),
@@ -1873,14 +1806,14 @@ private fun StylePicker(
             ) {
                 Box(
                     Modifier.size(52.dp)
-                        .border(3.dp, if (isSelected) MaterialTheme.colorScheme.onSurface else Color.Transparent, CircleShape)
+                        .border(3.dp, if (isSelected) MaterialTheme.colorScheme.onSurface else Color.Transparent, HorivyaLeafShape)
                         .padding(4.dp)
-                        .background(scheme.primaryContainer, CircleShape),
+                        .background(scheme.primaryContainer, HorivyaLeafShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(Modifier.size(26.dp).background(scheme.primary, CircleShape), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(26.dp).background(scheme.primary, HorivyaLeafShape), contentAlignment = Alignment.Center) {
                         if (isSelected) {
-                            Icon(Icons.Outlined.Check, contentDescription = null, tint = scheme.onPrimary, modifier = Modifier.size(16.dp))
+                            Icon(HorivyaGlyphs.Outlined.Check, contentDescription = null, tint = scheme.onPrimary, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -1950,7 +1883,7 @@ private fun AccentPicker(
                     contentAlignment = Alignment.Center,
                 ) {
                     if (isSelected) {
-                        Icon(Icons.Outlined.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                        Icon(HorivyaGlyphs.Outlined.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
                     }
                 }
                 Text(
@@ -2071,8 +2004,8 @@ private fun ThemePreview() {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     listOf(
-                        Icons.Outlined.Today, Icons.Outlined.TaskAlt,
-                        Icons.Outlined.AutoAwesome, Icons.Outlined.Palette,
+                        HorivyaGlyphs.Outlined.Today, HorivyaGlyphs.Outlined.TaskAlt,
+                        HorivyaGlyphs.Outlined.AutoAwesome, HorivyaGlyphs.Outlined.Palette,
                     ).forEachIndexed { index, icon ->
                         Box(
                             Modifier.size(width = 56.dp, height = 36.dp)

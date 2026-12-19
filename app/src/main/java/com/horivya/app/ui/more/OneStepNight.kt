@@ -1,5 +1,7 @@
 package com.horivya.app.ui.more
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -69,7 +69,7 @@ fun OneStepScreen(nav: AppNavigator) {
             title = { Text(stringResource(R.string.one104_title)) },
             navigationIcon = {
                 IconButton(onClick = nav::back) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                    Icon(HorivyaGlyphs.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.action_back))
                 }
             },
         )
@@ -184,7 +184,7 @@ fun NightReviewScreen(nav: AppNavigator) {
             title = { Text(stringResource(R.string.night104_title)) },
             navigationIcon = {
                 IconButton(onClick = nav::back) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                    Icon(HorivyaGlyphs.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.action_back))
                 }
             },
         )

@@ -1,5 +1,7 @@
 package com.horivya.app.ui.ai
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -17,8 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -145,7 +145,7 @@ fun VoiceInputOverlay(
         ) {
             Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 IconMedallion(
-                    Icons.Filled.Mic,
+                    HorivyaGlyphs.Filled.Mic,
                     toneIndex = if (state == VoiceState.LISTENING) 0 else 1,
                     size = 64.dp,
                     iconSize = 32.dp,

@@ -1,5 +1,7 @@
 package com.horivya.app.ui.settings
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -19,10 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -251,7 +249,7 @@ fun ReportsScreen(nav: AppNavigator) {
                         interactionSource = aiInteraction,
                         modifier = Modifier.fillMaxWidth().height(52.dp).pressScale(aiInteraction, pressedScale = 0.98f),
                     ) {
-                        Icon(Icons.Outlined.AutoAwesome, contentDescription = null, Modifier.size(20.dp))
+                        Icon(HorivyaGlyphs.Outlined.AutoAwesome, contentDescription = null, Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.rep102_ask_ai))
                     }
@@ -267,7 +265,7 @@ fun ReportsScreen(nav: AppNavigator) {
                         },
                         modifier = Modifier.fillMaxWidth().height(52.dp).pressScale(shareInteraction, pressedScale = 0.98f),
                     ) {
-                        Icon(Icons.Outlined.Share, contentDescription = null, Modifier.size(20.dp))
+                        Icon(HorivyaGlyphs.Outlined.Share, contentDescription = null, Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.rep102_share))
                     }
@@ -287,7 +285,7 @@ private fun HeroCard(r: LifeReport) {
         Column(Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    Icons.AutoMirrored.Outlined.TrendingUp, contentDescription = null,
+                    HorivyaGlyphs.AutoMirrored.Outlined.TrendingUp, contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(24.dp),
                 )
                 Spacer(Modifier.width(10.dp))

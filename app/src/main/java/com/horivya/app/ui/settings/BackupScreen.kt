@@ -1,5 +1,7 @@
 package com.horivya.app.ui.settings
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import android.content.Intent
 import android.content.res.Resources
 import android.net.Uri
@@ -18,17 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.CloudUpload
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.FileUpload
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.SettingsBackupRestore
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -453,7 +444,7 @@ fun BackupScreen(nav: AppNavigator) {
                 .padding(bottom = 24.dp),
         ) {
             Row(Modifier.padding(horizontal = 24.dp, vertical = 4.dp), verticalAlignment = Alignment.Top) {
-                Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 2.dp))
+                Icon(HorivyaGlyphs.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 2.dp))
                 Text(
                     stringResource(R.string.backup_intro),
                     style = MaterialTheme.typography.bodyMedium,
@@ -515,7 +506,7 @@ fun BackupScreen(nav: AppNavigator) {
 
             SettingsGroup(stringResource(R.string.gdrive_title)) {
                 ActionBlock(
-                    icon = Icons.Outlined.CloudUpload,
+                    icon = HorivyaGlyphs.Outlined.CloudUpload,
                     title = stringResource(R.string.gdrive_title),
                     text = stringResource(R.string.gdrive_summary),
                 ) {
@@ -677,7 +668,7 @@ fun BackupScreen(nav: AppNavigator) {
 
             SettingsGroup(stringResource(R.string.backup_drive_section)) {
                 ActionBlock(
-                    icon = Icons.Outlined.CloudUpload,
+                    icon = HorivyaGlyphs.Outlined.CloudUpload,
                     title = stringResource(R.string.backup_drive_section),
                     text = stringResource(R.string.backup_drive_summary),
                 ) {
@@ -781,7 +772,7 @@ fun BackupScreen(nav: AppNavigator) {
 
             SettingsGroup(stringResource(R.string.backup_section_export)) {
                 ActionBlock(
-                    icon = Icons.Outlined.FileDownload,
+                    icon = HorivyaGlyphs.Outlined.FileDownload,
                     title = stringResource(R.string.backup_export),
                     text = stringResource(R.string.backup_export_summary),
                 ) {
@@ -797,7 +788,7 @@ fun BackupScreen(nav: AppNavigator) {
                 )
                 SettingsDivider()
                 ActionBlock(
-                    icon = Icons.Outlined.CalendarMonth,
+                    icon = HorivyaGlyphs.Outlined.CalendarMonth,
                     title = stringResource(R.string.backup_calendar),
                     text = stringResource(R.string.backup_calendar_summary),
                 ) {
@@ -809,7 +800,7 @@ fun BackupScreen(nav: AppNavigator) {
 
             SettingsGroup(stringResource(R.string.backup_section_restore)) {
                 ActionBlock(
-                    icon = Icons.Outlined.FileUpload,
+                    icon = HorivyaGlyphs.Outlined.FileUpload,
                     title = stringResource(R.string.backup_import),
                     text = stringResource(R.string.backup_import_summary),
                 ) {
@@ -828,7 +819,7 @@ fun BackupScreen(nav: AppNavigator) {
         AlertDialog(
             onDismissRequest = { confirmReplace = false },
             shape = MaterialTheme.shapes.extraLarge,
-            icon = { Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            icon = { Icon(HorivyaGlyphs.Outlined.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             title = { Text(stringResource(R.string.backup_replace_title)) },
             text = {
                 Column {
@@ -867,7 +858,7 @@ fun BackupScreen(nav: AppNavigator) {
         AlertDialog(
             onDismissRequest = { confirmGoogleDeleteAll = false },
             shape = MaterialTheme.shapes.extraLarge,
-            icon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            icon = { Icon(HorivyaGlyphs.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             title = { Text(stringResource(R.string.gdrive_delete_title)) },
             text = { Text(stringResource(R.string.gdrive_delete_message)) },
             confirmButton = {
@@ -890,7 +881,7 @@ fun BackupScreen(nav: AppNavigator) {
         AlertDialog(
             onDismissRequest = { confirmDeleteLocal = null },
             shape = MaterialTheme.shapes.extraLarge,
-            icon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            icon = { Icon(HorivyaGlyphs.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             title = { Text(stringResource(R.string.backup_delete_local_title)) },
             text = {
                 Text(
@@ -924,7 +915,7 @@ private fun LastBackupCard(info: BackupViewModel.Info, busy: Boolean, onCreateNo
     ) {
         Column(Modifier.padding(20.dp)) {
             Header(
-                Icons.Outlined.SettingsBackupRestore,
+                HorivyaGlyphs.Outlined.SettingsBackupRestore,
                 stringResource(R.string.backup_last_title),
                 MaterialTheme.colorScheme.onPrimaryContainer,
             )
@@ -1003,7 +994,7 @@ private fun LocalBackupRow(
                 Text(stringResource(R.string.backup_restore_local))
             }
             OutlinedButton(onClick = onShare, enabled = !busy) {
-                Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(HorivyaGlyphs.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.size(6.dp))
                 Text(stringResource(R.string.backup_share))
             }
@@ -1077,7 +1068,7 @@ private fun StatusCard(
 
                 is BackupUiState.Preview -> {
                     val file = state.file
-                    Header(Icons.Outlined.FileUpload, stringResource(R.string.backup_preview_title), onColor)
+                    Header(HorivyaGlyphs.Outlined.FileUpload, stringResource(R.string.backup_preview_title), onColor)
                     Text(
                         stringResource(R.string.backup_preview_from, formatInstant(file.exportedAt), file.appVersion.ifEmpty { "?" }),
                         style = MaterialTheme.typography.bodyMedium,
@@ -1152,7 +1143,7 @@ private fun StatusCard(
                         is BackupError.Invalid -> stringResource(R.string.backup_error_invalid_title) to stringResource(R.string.backup_error_invalid)
                         is BackupError.Unreadable -> stringResource(R.string.backup_error_unreadable_title) to stringResource(R.string.backup_error_unreadable)
                     }
-                    Header(Icons.Outlined.ErrorOutline, title, onColor)
+                    Header(HorivyaGlyphs.Outlined.ErrorOutline, title, onColor)
                     Text(message, style = MaterialTheme.typography.bodyMedium, color = onColor, modifier = Modifier.padding(top = 6.dp))
                     val details = when (val e = state.error) {
                         is BackupError.Invalid -> e.problems
@@ -1164,21 +1155,21 @@ private fun StatusCard(
                 }
 
                 is BackupUiState.WriteFailed -> {
-                    Header(Icons.Outlined.ErrorOutline, stringResource(R.string.backup_error_write_title), onColor)
+                    Header(HorivyaGlyphs.Outlined.ErrorOutline, stringResource(R.string.backup_error_write_title), onColor)
                     Text(stringResource(R.string.backup_error_write), style = MaterialTheme.typography.bodyMedium, color = onColor, modifier = Modifier.padding(top = 6.dp))
                     Details(listOf(state.detail), onColor)
                     DismissRow(onDismiss, onColor)
                 }
 
                 is BackupUiState.ImportFailed -> {
-                    Header(Icons.Outlined.ErrorOutline, stringResource(R.string.backup_error_import_title), onColor)
+                    Header(HorivyaGlyphs.Outlined.ErrorOutline, stringResource(R.string.backup_error_import_title), onColor)
                     Text(stringResource(R.string.backup_error_import), style = MaterialTheme.typography.bodyMedium, color = onColor, modifier = Modifier.padding(top = 6.dp))
                     Details(listOf(state.detail), onColor)
                     DismissRow(onDismiss, onColor)
                 }
 
                 is BackupUiState.Exported -> {
-                    Header(Icons.Outlined.CheckCircle, stringResource(R.string.backup_exported_title), onColor)
+                    Header(HorivyaGlyphs.Outlined.CheckCircle, stringResource(R.string.backup_exported_title), onColor)
                     Text(
                         if (state.counts.isEmpty) stringResource(R.string.backup_exported_empty)
                         else stringResource(R.string.backup_exported, countsSummary(resources, state.counts, 4)),
@@ -1188,7 +1179,7 @@ private fun StatusCard(
                 }
 
                 is BackupUiState.Created -> {
-                    Header(Icons.Outlined.CheckCircle, stringResource(R.string.backup_created), onColor)
+                    Header(HorivyaGlyphs.Outlined.CheckCircle, stringResource(R.string.backup_created), onColor)
                     if (state.driveWritten) {
                         Text(
                             stringResource(R.string.backup_drive_saved),
@@ -1209,7 +1200,7 @@ private fun StatusCard(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         OutlinedButton(onClick = { onShare(state.name) }) {
-                            Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(HorivyaGlyphs.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.size(6.dp))
                             Text(stringResource(R.string.backup_share))
                         }
@@ -1219,7 +1210,7 @@ private fun StatusCard(
                 }
 
                 is BackupUiState.Undone -> {
-                    Header(Icons.Outlined.CheckCircle, stringResource(R.string.backup_undone_title), onColor)
+                    Header(HorivyaGlyphs.Outlined.CheckCircle, stringResource(R.string.backup_undone_title), onColor)
                     Text(
                         stringResource(R.string.backup_undone),
                         style = MaterialTheme.typography.bodyMedium, color = onColor, modifier = Modifier.padding(top = 6.dp),
@@ -1228,7 +1219,7 @@ private fun StatusCard(
                 }
 
                 is BackupUiState.Merged -> {
-                    Header(Icons.Outlined.CheckCircle, stringResource(R.string.backup_merged_title), onColor)
+                    Header(HorivyaGlyphs.Outlined.CheckCircle, stringResource(R.string.backup_merged_title), onColor)
                     Text(
                         if (state.added.isEmpty) stringResource(R.string.backup_merged_nothing)
                         else stringResource(R.string.backup_merged_added, countsSummary(resources, state.added, Int.MAX_VALUE)),
@@ -1244,7 +1235,7 @@ private fun StatusCard(
                 }
 
                 is BackupUiState.Replaced -> {
-                    Header(Icons.Outlined.CheckCircle, stringResource(R.string.backup_replaced_title), onColor)
+                    Header(HorivyaGlyphs.Outlined.CheckCircle, stringResource(R.string.backup_replaced_title), onColor)
                     Text(
                         if (state.counts.isEmpty) stringResource(R.string.backup_replaced_empty)
                         else stringResource(R.string.backup_replaced, countsSummary(resources, state.counts, Int.MAX_VALUE)),

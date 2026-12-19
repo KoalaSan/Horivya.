@@ -1,5 +1,9 @@
 package com.horivya.app.ui.shopping
 
+import com.horivya.app.ui.common.HorivyaLeafShape
+
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,21 +29,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.LibraryAdd
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Remove
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.ShoppingCart
-import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -275,22 +264,22 @@ fun ShoppingHomeScreen(nav: AppNavigator) {
                 scrollBehavior = scrollBehavior,
                 actions = {
                     IconButton(onClick = { showFridge = true }) {
-                        Icon(Icons.Outlined.PhotoCamera, stringResource(R.string.b105_fridge_button))
+                        Icon(HorivyaGlyphs.Outlined.PhotoCamera, stringResource(R.string.b105_fridge_button))
                     }
                     IconButton(onClick = { showTemplates = true }) {
-                        Icon(Icons.Outlined.LibraryAdd, stringResource(R.string.shopping_from_template))
+                        Icon(HorivyaGlyphs.Outlined.LibraryAdd, stringResource(R.string.shopping_from_template))
                     }
                     Box {
-                        IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.action_more)) }
+                        IconButton(onClick = { menu = true }) { Icon(HorivyaGlyphs.Outlined.MoreVert, stringResource(R.string.action_more)) }
                         DropdownMenu(menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.shopping_manage_templates)) },
-                                leadingIcon = { Icon(Icons.Outlined.ViewAgenda, null) },
+                                leadingIcon = { Icon(HorivyaGlyphs.Outlined.ViewAgenda, null) },
                                 onClick = { menu = false; nav.openTemplates() },
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.nav_settings)) },
-                                leadingIcon = { Icon(Icons.Outlined.Settings, null) },
+                                leadingIcon = { Icon(HorivyaGlyphs.Outlined.Settings, null) },
                                 onClick = { menu = false; nav.openSettings() },
                             )
                         }
@@ -303,7 +292,7 @@ fun ShoppingHomeScreen(nav: AppNavigator) {
                 val fabInteraction = remember { MutableInteractionSource() }
                 ExtendedFloatingActionButton(
                     text = { Text(stringResource(R.string.shopping_new_list)) },
-                    icon = { Icon(Icons.Outlined.Add, null) },
+                    icon = { Icon(HorivyaGlyphs.Outlined.Add, null) },
                     expanded = fabExpanded,
                     onClick = { creating = true },
                     interactionSource = fabInteraction,
@@ -397,7 +386,7 @@ fun ShoppingHomeScreen(nav: AppNavigator) {
                                 Spacer(Modifier.width(4.dp))
                             }
                             Icon(
-                                Icons.AutoMirrored.Outlined.KeyboardArrowRight, null,
+                                HorivyaGlyphs.AutoMirrored.Outlined.KeyboardArrowRight, null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -413,14 +402,14 @@ fun ShoppingHomeScreen(nav: AppNavigator) {
                             action = {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Button(onClick = { creating = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-                                        Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                                        Icon(HorivyaGlyphs.Outlined.Add, null, Modifier.size(18.dp))
                                         Spacer(Modifier.width(8.dp))
                                         Text(stringResource(R.string.shopping_new_list))
                                     }
                                     if (templates.isNotEmpty()) {
                                         Spacer(Modifier.height(8.dp))
                                         OutlinedButton(onClick = { showTemplates = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-                                            Icon(Icons.Outlined.LibraryAdd, null, Modifier.size(18.dp))
+                                            Icon(HorivyaGlyphs.Outlined.LibraryAdd, null, Modifier.size(18.dp))
                                             Spacer(Modifier.width(8.dp))
                                             Text(stringResource(R.string.shopping_from_template))
                                         }
@@ -469,7 +458,7 @@ fun ShoppingHomeScreen(nav: AppNavigator) {
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     trailing = {
                                         TextButton(onClick = ::clearBasket, modifier = Modifier.heightIn(min = 48.dp)) {
-                                            Icon(Icons.Outlined.DeleteSweep, null, Modifier.size(18.dp))
+                                            Icon(HorivyaGlyphs.Outlined.DeleteSweep, null, Modifier.size(18.dp))
                                             Spacer(Modifier.width(6.dp))
                                             Text(stringResource(R.string.b100_shop_empty_basket))
                                         }
@@ -594,7 +583,7 @@ private fun QuickAddBar(text: String, onTextChange: (String) -> Unit, onSubmit: 
             shape = MaterialTheme.shapes.large,
             modifier = Modifier.heightIn(min = 56.dp).widthIn(min = 56.dp).pressScale(addInteraction, pressedScale = 0.94f),
         ) {
-            Icon(Icons.Outlined.Add, stringResource(R.string.b100_shop_quick_add, listName))
+            Icon(HorivyaGlyphs.Outlined.Add, stringResource(R.string.b100_shop_quick_add, listName))
         }
     }
 }
@@ -670,7 +659,7 @@ private fun HomeShoppingItemRow(
                         interactionSource = minusInteraction,
                         modifier = Modifier.size(48.dp).pressScale(minusInteraction, pressedScale = 0.9f),
                     ) {
-                        Icon(Icons.Outlined.Remove, stringResource(R.string.b100_shop_decrease, item.name))
+                        Icon(HorivyaGlyphs.Outlined.Remove, stringResource(R.string.b100_shop_decrease, item.name))
                     }
                     val quantityText = if (item.unit.isBlank()) intQuantity.toString() else "$intQuantity ${item.unit}"
                     val quantityDescription = stringResource(R.string.b100_shop_quantity, item.name, quantityText)
@@ -689,7 +678,7 @@ private fun HomeShoppingItemRow(
                         interactionSource = plusInteraction,
                         modifier = Modifier.size(48.dp).pressScale(plusInteraction, pressedScale = 0.9f),
                     ) {
-                        Icon(Icons.Outlined.Add, stringResource(R.string.b100_shop_increase, item.name))
+                        Icon(HorivyaGlyphs.Outlined.Add, stringResource(R.string.b100_shop_increase, item.name))
                     }
                 }
             } else {
@@ -736,11 +725,11 @@ private fun ShoppingListCard(
         Column(Modifier.padding(start = 16.dp, top = 12.dp, bottom = 14.dp, end = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(44.dp).clip(CircleShape).background(color.copy(alpha = 0.16f)),
+                    Modifier.size(44.dp).clip(HorivyaLeafShape).background(color.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        if (allDone) Icons.Outlined.CheckCircle else Icons.Outlined.ShoppingCart,
+                        if (allDone) HorivyaGlyphs.Outlined.CheckCircle else HorivyaGlyphs.Outlined.CartLeaf,
                         null, tint = color, modifier = Modifier.size(22.dp),
                     )
                 }
@@ -764,22 +753,22 @@ private fun ShoppingListCard(
                 }
                 Box {
                     IconButton(onClick = { menu = true }, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Outlined.MoreVert, stringResource(R.string.shopping_list_options, row.list.name))
+                        Icon(HorivyaGlyphs.Outlined.MoreVert, stringResource(R.string.shopping_list_options, row.list.name))
                     }
                     DropdownMenu(menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.shopping_edit_list)) },
-                            leadingIcon = { Icon(Icons.Outlined.Edit, null) },
+                            leadingIcon = { Icon(HorivyaGlyphs.Outlined.Edit, null) },
                             onClick = { menu = false; onEdit() },
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.action_duplicate)) },
-                            leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) },
+                            leadingIcon = { Icon(HorivyaGlyphs.Outlined.ContentCopy, null) },
                             onClick = { menu = false; onDuplicate() },
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.action_delete)) },
-                            leadingIcon = { Icon(Icons.Outlined.Delete, null) },
+                            leadingIcon = { Icon(HorivyaGlyphs.Outlined.Delete, null) },
                             onClick = { menu = false; onDelete() },
                         )
                     }

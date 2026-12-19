@@ -1,5 +1,7 @@
 package com.horivya.app.ui.ai
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,9 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -279,11 +278,11 @@ private fun PlanItemCard(item: PlanItemPreview, onAdjust: (Int) -> Unit, onToggl
             if (!item.duplicate) Row(verticalAlignment = Alignment.CenterVertically) {
                 if (!item.excluded) {
                     IconButton(onClick = { onAdjust(-15) }, enabled = item.minutes > 15) {
-                        Icon(Icons.Filled.Remove, stringResource(R.string.ai_plan_less_time))
+                        Icon(HorivyaGlyphs.Filled.Remove, stringResource(R.string.ai_plan_less_time))
                     }
                     Text(stringResource(R.string.ai_plan_duration, item.minutes))
                     IconButton(onClick = { onAdjust(15) }, enabled = item.minutes < 480) {
-                        Icon(Icons.Filled.Add, stringResource(R.string.ai_plan_more_time))
+                        Icon(HorivyaGlyphs.Filled.Add, stringResource(R.string.ai_plan_more_time))
                     }
                     Spacer(Modifier.width(4.dp))
                 }

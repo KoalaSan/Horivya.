@@ -1,18 +1,9 @@
 package com.horivya.app.ui.tasks
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import com.horivya.app.domain.LogicalDay
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
-import androidx.compose.material.icons.outlined.Archive
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -234,46 +225,46 @@ fun SelectionTopBar(
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
         navigationIcon = {
-            IconButton(onClick = vm::clearSelection) { Icon(Icons.Outlined.Close, stringResource(R.string.action_close)) }
+            IconButton(onClick = vm::clearSelection) { Icon(HorivyaGlyphs.Outlined.Close, stringResource(R.string.action_close)) }
         },
         title = { Text(pluralStringResource(R.plurals.selected_count, selected.size, selected.size)) },
         actions = {
-            IconButton(onClick = vm::completeSelected) { Icon(Icons.Outlined.CheckCircle, stringResource(R.string.action_complete)) }
-            IconButton(onClick = { datePicker = true }) { Icon(Icons.Outlined.Event, stringResource(R.string.action_reschedule)) }
+            IconButton(onClick = vm::completeSelected) { Icon(HorivyaGlyphs.Outlined.CheckCircle, stringResource(R.string.action_complete)) }
+            IconButton(onClick = { datePicker = true }) { Icon(HorivyaGlyphs.Outlined.Event, stringResource(R.string.action_reschedule)) }
             Column {
-                IconButton(onClick = { priorityMenu = true }) { Icon(Icons.Outlined.Flag, stringResource(R.string.action_priority)) }
+                IconButton(onClick = { priorityMenu = true }) { Icon(HorivyaGlyphs.Outlined.Flag, stringResource(R.string.action_priority)) }
                 DropdownMenu(priorityMenu, onDismissRequest = { priorityMenu = false }) {
                     listOf(3, 2, 1, 0).forEach { p ->
                         DropdownMenuItem(
                             text = { Text(priorityLabel(p)) },
-                            leadingIcon = { Icon(Icons.Outlined.Flag, null, tint = priorityColor(p) ?: MaterialTheme.colorScheme.onSurfaceVariant) },
+                            leadingIcon = { Icon(HorivyaGlyphs.Outlined.Flag, null, tint = priorityColor(p) ?: MaterialTheme.colorScheme.onSurfaceVariant) },
                             onClick = { priorityMenu = false; vm.setPrioritySelected(p) },
                         )
                     }
                 }
             }
-            IconButton(onClick = { vm.delete(selected) }) { Icon(Icons.Outlined.Delete, stringResource(R.string.action_delete)) }
+            IconButton(onClick = { vm.delete(selected) }) { Icon(HorivyaGlyphs.Outlined.Delete, stringResource(R.string.action_delete)) }
             Column {
-                IconButton(onClick = { moreMenu = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.action_more)) }
+                IconButton(onClick = { moreMenu = true }) { Icon(HorivyaGlyphs.Outlined.MoreVert, stringResource(R.string.action_more)) }
                 DropdownMenu(moreMenu, onDismissRequest = { moreMenu = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.action_select_all)) },
-                        leadingIcon = { Icon(Icons.Outlined.SelectAll, null) },
+                        leadingIcon = { Icon(HorivyaGlyphs.Outlined.SelectAll, null) },
                         onClick = { moreMenu = false; vm.selectAll(visibleIds) },
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.action_move)) },
-                        leadingIcon = { Icon(Icons.AutoMirrored.Outlined.DriveFileMove, null) },
+                        leadingIcon = { Icon(HorivyaGlyphs.AutoMirrored.Outlined.DriveFileMove, null) },
                         onClick = { moreMenu = false; moveMenu = true },
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(if (selectedPinned) R.string.action_unpin else R.string.action_pin)) },
-                        leadingIcon = { Icon(Icons.Outlined.PushPin, null) },
+                        leadingIcon = { Icon(HorivyaGlyphs.Outlined.PushPin, null) },
                         onClick = { moreMenu = false; vm.pinSelected(!selectedPinned) },
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.action_archive)) },
-                        leadingIcon = { Icon(Icons.Outlined.Archive, null) },
+                        leadingIcon = { Icon(HorivyaGlyphs.Outlined.Archive, null) },
                         onClick = { moreMenu = false; vm.archiveSelected() },
                     )
                 }

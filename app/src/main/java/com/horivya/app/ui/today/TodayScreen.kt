@@ -1,5 +1,9 @@
 package com.horivya.app.ui.today
 
+import com.horivya.app.ui.common.HorivyaLeafShape
+
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -35,24 +39,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.Alarm
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Repeat
-import androidx.compose.material.icons.outlined.ShoppingCart
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.NotificationsOff
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.SelfImprovement
-import androidx.compose.material.icons.outlined.Spa
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -192,8 +178,8 @@ fun TodayScreen(nav: AppNavigator) {
                 TopAppBar(
                     title = {},
                     actions = {
-                        IconButton(onClick = nav::openSearch) { Icon(Icons.Outlined.Search, stringResource(R.string.nav_search)) }
-                        IconButton(onClick = nav::openSettings) { Icon(Icons.Outlined.Settings, stringResource(R.string.nav_settings)) }
+                        IconButton(onClick = nav::openSearch) { Icon(HorivyaGlyphs.Outlined.Search, stringResource(R.string.nav_search)) }
+                        IconButton(onClick = nav::openSettings) { Icon(HorivyaGlyphs.Outlined.Settings, stringResource(R.string.nav_settings)) }
                     },
                     scrollBehavior = scrollBehavior,
                     colors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -206,7 +192,7 @@ fun TodayScreen(nav: AppNavigator) {
                 val fabInteraction = remember { MutableInteractionSource() }
                 ExtendedFloatingActionButton(
                     onClick = { nav.quickAdd(dueToday = true) },
-                    icon = { Icon(Icons.Filled.Add, null) },
+                    icon = { Icon(HorivyaGlyphs.Filled.Add, null) },
                     text = { Text(addLabel) },
                     expanded = !listState.canScrollBackward,
                     interactionSource = fabInteraction,
@@ -385,7 +371,7 @@ fun TodayScreen(nav: AppNavigator) {
                                 )
                                 IconButton(onClick = { expanded = !expanded }) {
                                     Icon(
-                                        Icons.Outlined.ExpandMore,
+                                        HorivyaGlyphs.Outlined.ExpandMore,
                                         stringResource(if (expanded) R.string.action_collapse else R.string.action_expand),
                                         modifier = Modifier.graphicsLayer { rotationZ = chevron },
                                     )
@@ -466,11 +452,11 @@ private fun AiHeroCard(nav: AppNavigator, easyDayCandidates: String, modifier: M
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(38.dp).clip(CircleShape)
+                    Modifier.size(38.dp).clip(HorivyaLeafShape)
                         .background(MaterialTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Filled.AutoAwesome, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(20.dp))
+                    Icon(HorivyaGlyphs.Filled.SparkleLeaf, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(20.dp))
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
@@ -499,7 +485,7 @@ private fun AiHeroCard(nav: AppNavigator, easyDayCandidates: String, modifier: M
                         contentColor = MaterialTheme.colorScheme.onPrimary,
                     ),
                 ) {
-                    Icon(Icons.Filled.Mic, stringResource(R.string.today_ai_voice), modifier = Modifier.size(22.dp))
+                    Icon(HorivyaGlyphs.Filled.Mic, stringResource(R.string.today_ai_voice), modifier = Modifier.size(22.dp))
                 }
             }
             // Quick starts in ONE horizontally scrolling row (never stacked), each
@@ -531,7 +517,7 @@ private fun AiHeroCard(nav: AppNavigator, easyDayCandidates: String, modifier: M
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AiModeButton(
-                    icon = Icons.Outlined.Spa,
+                    icon = HorivyaGlyphs.Outlined.Spa,
                     title = stringResource(R.string.day105_easy_chip),
                     subtitle = stringResource(R.string.day105_easy_subtitle),
                     iconContainer = MaterialTheme.colorScheme.secondaryContainer,
@@ -540,7 +526,7 @@ private fun AiHeroCard(nav: AppNavigator, easyDayCandidates: String, modifier: M
                     modifier = Modifier.weight(1f),
                 )
                 AiModeButton(
-                    icon = Icons.Outlined.SelfImprovement,
+                    icon = HorivyaGlyphs.Outlined.SelfImprovement,
                     title = stringResource(R.string.day105_overwhelmed_chip),
                     subtitle = stringResource(R.string.day105_overwhelmed_subtitle),
                     iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
@@ -559,7 +545,7 @@ private fun AiHeroCard(nav: AppNavigator, easyDayCandidates: String, modifier: M
                 ),
                 modifier = Modifier.fillMaxWidth().height(48.dp).pressScale(organizeInteraction, pressedScale = 0.98f),
             ) {
-                Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(18.dp))
+                Icon(HorivyaGlyphs.Filled.AutoAwesome, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.today_ai_organize), style = MaterialTheme.typography.titleSmall)
             }
@@ -576,7 +562,7 @@ private fun AiSuggestionCard(overdueTitle: String, nav: AppNavigator, onDismiss:
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Lightbulb, null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
+            Icon(HorivyaGlyphs.Outlined.Lightbulb, null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -596,7 +582,7 @@ private fun AiSuggestionCard(overdueTitle: String, nav: AppNavigator, onDismiss:
             }
             IconButton(onClick = onDismiss) {
                 Icon(
-                    Icons.Outlined.Close,
+                    HorivyaGlyphs.Outlined.Close,
                     stringResource(R.string.today100_suggestion_dismiss),
                     tint = MaterialTheme.colorScheme.onTertiaryContainer,
                 )
@@ -630,7 +616,7 @@ private fun AiModeButton(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                Modifier.size(36.dp).clip(CircleShape).background(iconContainer),
+                Modifier.size(36.dp).clip(HorivyaLeafShape).background(iconContainer),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(icon, null, tint = iconTint, modifier = Modifier.size(20.dp))
@@ -723,7 +709,7 @@ private fun CompanionCard(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    Icons.Outlined.Schedule, null,
+                    HorivyaGlyphs.Outlined.Schedule, null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp),
                 )
@@ -796,7 +782,7 @@ private fun CompanionCard(
                         interactionSource = askInteraction,
                         modifier = Modifier.heightIn(min = 48.dp).pressScale(askInteraction),
                     ) {
-                        Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(16.dp))
+                        Icon(HorivyaGlyphs.Filled.AutoAwesome, null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.day105_left_ask_ai), maxLines = 2)
                     }
@@ -833,7 +819,7 @@ private fun GoalsBand(goals: List<String>, week: WeekProgress?, modifier: Modifi
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    Icons.Outlined.Flag, null,
+                    HorivyaGlyphs.Outlined.Flag, null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp),
                 )
@@ -916,7 +902,7 @@ private fun ShortcutsRow(
 ) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         ShortcutCard(
-            icon = Icons.Outlined.ShoppingCart,
+            icon = HorivyaGlyphs.Outlined.ShoppingCart,
             title = stringResource(R.string.today100_shopping),
             subtitle = when {
                 shoppingLeft == null -> ""
@@ -927,7 +913,7 @@ private fun ShortcutsRow(
             modifier = Modifier.weight(1f),
         )
         ShortcutCard(
-            icon = Icons.Outlined.Repeat,
+            icon = HorivyaGlyphs.Outlined.Repeat,
             title = stringResource(R.string.nav_routines),
             subtitle = when {
                 routinesToday == 0 -> stringResource(R.string.today100_routines_none)
@@ -956,7 +942,7 @@ private fun ShortcutCard(icon: ImageVector, title: String, subtitle: String, onC
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                Modifier.size(36.dp).clip(CircleShape)
+                Modifier.size(36.dp).clip(HorivyaLeafShape)
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
@@ -1159,7 +1145,7 @@ private fun ReminderRow(row: TaskRow, onClick: () -> Unit, modifier: Modifier = 
             .background(MaterialTheme.colorScheme.surfaceContainerLow).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Outlined.Alarm, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        Icon(HorivyaGlyphs.Outlined.Alarm, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(12.dp))
         Text(row.task.title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
@@ -1195,7 +1181,7 @@ private fun GamificationCard(points: com.horivya.app.data.repo.GamificationSumma
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        Icons.Filled.Star, null,
+                        HorivyaGlyphs.Filled.Star, null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(20.dp),
                     )
@@ -1238,7 +1224,7 @@ private fun GamificationCard(points: com.horivya.app.data.repo.GamificationSumma
 private fun NoticeCard(text: String, action: String, onAction: () -> Unit, modifier: Modifier = Modifier) {
     Card(modifier = modifier, shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.NotificationsOff, null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
+            Icon(HorivyaGlyphs.Outlined.NotificationsOff, null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
             Spacer(Modifier.width(12.dp))
             Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.weight(1f))
             val actionInteraction = remember { MutableInteractionSource() }

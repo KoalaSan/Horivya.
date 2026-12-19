@@ -1,5 +1,9 @@
 package com.horivya.app.ui.more
 
+import com.horivya.app.ui.common.HorivyaLeafShape
+
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,10 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -312,12 +312,12 @@ private fun AiHeroCard(nav: AppNavigator, modifier: Modifier = Modifier) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(48.dp).clip(CircleShape)
+                    Modifier.size(48.dp).clip(HorivyaLeafShape)
                         .background(MaterialTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        Icons.Filled.AutoAwesome, contentDescription = null,
+                        HorivyaGlyphs.Filled.SparkleLeaf, contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(26.dp),
                     )
@@ -346,7 +346,7 @@ private fun AiHeroCard(nav: AppNavigator, modifier: Modifier = Modifier) {
                     ),
                 ) {
                     Icon(
-                        Icons.Filled.Mic,
+                        HorivyaGlyphs.Filled.Mic,
                         contentDescription = stringResource(R.string.today_ai_voice),
                         modifier = Modifier.size(26.dp),
                     )
@@ -363,7 +363,7 @@ private fun AiHeroCard(nav: AppNavigator, modifier: Modifier = Modifier) {
                 ),
                 modifier = Modifier.fillMaxWidth().height(48.dp).pressScale(organiseInteraction, pressedScale = 0.98f),
             ) {
-                Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(HorivyaGlyphs.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.today_ai_organize), style = MaterialTheme.typography.titleSmall)
             }
@@ -408,7 +408,7 @@ private fun MoreEntryCard(entry: MoreEntry, toneIndex: Int, modifier: Modifier =
             }
             Spacer(Modifier.width(8.dp))
             Icon(
-                Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null,
+                HorivyaGlyphs.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(24.dp),
             )

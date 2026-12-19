@@ -1,5 +1,7 @@
 package com.horivya.app.ui.tasks
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,9 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -141,7 +140,7 @@ fun SearchScreen(nav: AppNavigator) {
     Scaffold(
         topBar = {
             TopAppBar(
-                navigationIcon = { IconButton(onClick = nav::back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) } },
+                navigationIcon = { IconButton(onClick = nav::back) { Icon(HorivyaGlyphs.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) } },
                 title = {
                     TextField(
                         value = query,
@@ -151,7 +150,7 @@ fun SearchScreen(nav: AppNavigator) {
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
                         trailingIcon = {
-                            if (query.isNotEmpty()) IconButton(onClick = { vm.query.value = "" }) { Icon(Icons.Outlined.Close, stringResource(R.string.action_clear)) }
+                            if (query.isNotEmpty()) IconButton(onClick = { vm.query.value = "" }) { Icon(HorivyaGlyphs.Outlined.Close, stringResource(R.string.action_clear)) }
                         },
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,

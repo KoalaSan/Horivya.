@@ -1,5 +1,7 @@
 package com.horivya.app.ui.shopping
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.compose.animation.core.animateFloatAsState
@@ -23,20 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.RemoveDone
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -236,7 +224,7 @@ fun ShoppingListScreen(nav: AppNavigator, listId: Long) {
             TopAppBar(
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
-                    IconButton(onClick = ::leave) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back)) }
+                    IconButton(onClick = ::leave) { Icon(HorivyaGlyphs.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back)) }
                 },
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -246,19 +234,19 @@ fun ShoppingListScreen(nav: AppNavigator, listId: Long) {
                     }
                 },
                 actions = {
-                    IconButton(onClick = ::share) { Icon(Icons.Outlined.Share, stringResource(R.string.action_share)) }
+                    IconButton(onClick = ::share) { Icon(HorivyaGlyphs.Outlined.Share, stringResource(R.string.action_share)) }
                     Box {
-                        IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.action_more)) }
+                        IconButton(onClick = { menu = true }) { Icon(HorivyaGlyphs.Outlined.MoreVert, stringResource(R.string.action_more)) }
                         val hasChecked = state.grouped.inCart.isNotEmpty()
                         DropdownMenu(menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.shopping_edit_list)) },
-                                leadingIcon = { Icon(Icons.Outlined.Edit, null) },
+                                leadingIcon = { Icon(HorivyaGlyphs.Outlined.Edit, null) },
                                 onClick = { menu = false; editingList = true },
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.shopping_duplicate_list)) },
-                                leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) },
+                                leadingIcon = { Icon(HorivyaGlyphs.Outlined.ContentCopy, null) },
                                 onClick = {
                                     menu = false
                                     val name = state.list?.name.orEmpty()
@@ -272,12 +260,12 @@ fun ShoppingListScreen(nav: AppNavigator, listId: Long) {
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             DropdownMenuItem(
                                 text = { Text(stringResource(if (state.hideChecked) R.string.shopping_show_cart else R.string.shopping_hide_cart)) },
-                                leadingIcon = { Icon(if (state.hideChecked) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, null) },
+                                leadingIcon = { Icon(if (state.hideChecked) HorivyaGlyphs.Outlined.Visibility else HorivyaGlyphs.Outlined.VisibilityOff, null) },
                                 onClick = { menu = false; vm.setHideChecked(!state.hideChecked) },
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.shopping_uncheck_all)) },
-                                leadingIcon = { Icon(Icons.Outlined.RemoveDone, null) },
+                                leadingIcon = { Icon(HorivyaGlyphs.Outlined.RemoveDone, null) },
                                 enabled = hasChecked,
                                 onClick = {
                                     menu = false
@@ -290,19 +278,19 @@ fun ShoppingListScreen(nav: AppNavigator, listId: Long) {
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.shopping_clear_cart)) },
-                                leadingIcon = { Icon(Icons.Outlined.DeleteSweep, null) },
+                                leadingIcon = { Icon(HorivyaGlyphs.Outlined.DeleteSweep, null) },
                                 enabled = hasChecked,
                                 onClick = { menu = false; clearCart() },
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(if (state.showPrices) R.string.shopping_hide_prices else R.string.shopping_show_prices)) },
-                                leadingIcon = { Icon(Icons.Outlined.Payments, null) },
+                                leadingIcon = { Icon(HorivyaGlyphs.Outlined.Payments, null) },
                                 onClick = { menu = false; vm.setShowPrices(!state.showPrices) },
                             )
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.shopping_delete_list)) },
-                                leadingIcon = { Icon(Icons.Outlined.Delete, null) },
+                                leadingIcon = { Icon(HorivyaGlyphs.Outlined.Delete, null) },
                                 onClick = { menu = false; confirmDelete = true },
                             )
                         }
@@ -500,7 +488,7 @@ private fun AllInCartCard(onClear: () -> Unit, modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            Icon(HorivyaGlyphs.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
             Spacer(Modifier.width(12.dp))
             Text(
                 stringResource(R.string.shopping_all_in_cart),
@@ -558,7 +546,7 @@ private fun CartHeader(count: Int, expanded: Boolean, onToggle: () -> Unit, onCl
         Text(count.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(4.dp))
         Icon(
-            Icons.Outlined.ExpandMore, null,
+            HorivyaGlyphs.Outlined.ExpandMore, null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = chevron },
         )
@@ -658,7 +646,7 @@ private fun ShoppingItemRow(
                     Text(Formatters.money(line, currency), style = MaterialTheme.typography.labelLarge, color = muted, maxLines = 1)
                 }
                 IconButton(onClick = onEdit) {
-                    Icon(Icons.Outlined.Edit, editLabel, tint = muted, modifier = Modifier.size(20.dp))
+                    Icon(HorivyaGlyphs.Outlined.Edit, editLabel, tint = muted, modifier = Modifier.size(20.dp))
                 }
             }
         }
@@ -684,7 +672,7 @@ private fun ShoppingItemRow(
                     .padding(horizontal = 24.dp),
                 contentAlignment = Alignment.CenterEnd,
             ) {
-                if (active) Icon(Icons.Outlined.Delete, null, tint = MaterialTheme.colorScheme.onErrorContainer)
+                if (active) Icon(HorivyaGlyphs.Outlined.Delete, null, tint = MaterialTheme.colorScheme.onErrorContainer)
             }
         },
     ) { content() }

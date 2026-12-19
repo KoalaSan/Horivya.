@@ -1,5 +1,7 @@
 package com.horivya.app.ui.editor
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
@@ -13,14 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.DoneAll
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -72,7 +66,7 @@ internal fun SubtasksSection(subtasks: List<SubtaskEntity>, taskOpen: Boolean, v
     val undoLabel = stringResource(R.string.action_undo)
     val progress = SubtaskProgress.of(subtasks.map { it.done })
 
-    FieldRow(Icons.Outlined.Checklist) {
+    FieldRow(HorivyaGlyphs.Outlined.Checklist) {
         Text(
             if (progress.total == 0) stringResource(R.string.subtasks_title)
             else stringResource(R.string.subtasks_progress, progress.done, progress.total),
@@ -157,18 +151,18 @@ private fun SubtaskEditRow(
         if (canMoveUp || canMoveDown) {
             Box {
                 IconButton(onClick = { moveMenu = true }) {
-                    Icon(Icons.Outlined.SwapVert, stringResource(R.string.subtasks_reorder, subtask.title))
+                    Icon(HorivyaGlyphs.Outlined.SwapVert, stringResource(R.string.subtasks_reorder, subtask.title))
                 }
                 DropdownMenu(moveMenu, onDismissRequest = { moveMenu = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.tasks_move_up)) },
-                        leadingIcon = { Icon(Icons.Outlined.KeyboardArrowUp, null) },
+                        leadingIcon = { Icon(HorivyaGlyphs.Outlined.KeyboardArrowUp, null) },
                         enabled = canMoveUp,
                         onClick = { moveMenu = false; vm.moveSubtask(subtask, -1) },
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.tasks_move_down)) },
-                        leadingIcon = { Icon(Icons.Outlined.KeyboardArrowDown, null) },
+                        leadingIcon = { Icon(HorivyaGlyphs.Outlined.KeyboardArrowDown, null) },
                         enabled = canMoveDown,
                         onClick = { moveMenu = false; vm.moveSubtask(subtask, 1) },
                     )
@@ -176,7 +170,7 @@ private fun SubtaskEditRow(
             }
         }
         IconButton(onClick = onDelete) {
-            Icon(Icons.Outlined.Close, stringResource(R.string.subtasks_delete, subtask.title))
+            Icon(HorivyaGlyphs.Outlined.Close, stringResource(R.string.subtasks_delete, subtask.title))
         }
     }
 }
@@ -187,7 +181,7 @@ private fun AddSubtaskField(onAdd: (String) -> Unit, onAddMany: (List<String>) -
     var input by rememberSaveable { mutableStateOf("") }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.Add, null, tint = MaterialTheme.colorScheme.primary)
+            Icon(HorivyaGlyphs.Outlined.Add, null, tint = MaterialTheme.colorScheme.primary)
         }
         TextField(
             value = input,
@@ -222,7 +216,7 @@ private fun AllDoneHint(onComplete: () -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(start = 13.dp, top = 4.dp, bottom = 4.dp),
     ) {
         Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.DoneAll, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            Icon(HorivyaGlyphs.Outlined.DoneAll, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
             Text(
                 stringResource(R.string.subtasks_all_done),

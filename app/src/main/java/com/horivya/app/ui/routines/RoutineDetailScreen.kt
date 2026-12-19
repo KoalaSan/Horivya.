@@ -1,5 +1,7 @@
 package com.horivya.app.ui.routines
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import com.horivya.app.domain.LogicalDay
 import com.horivya.app.domain.WeekdayMask
 import com.horivya.app.domain.HistoryDay
@@ -17,17 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.DoneAll
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.EventBusy
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.PauseCircle
-import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
@@ -217,24 +208,24 @@ fun RoutineDetailScreen(nav: AppNavigator, routineId: Long) {
                 scrollBehavior = scrollBehavior,
                 title = {},
                 navigationIcon = {
-                    IconButton(onClick = ::leave) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back)) }
+                    IconButton(onClick = ::leave) { Icon(HorivyaGlyphs.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back)) }
                 },
                 actions = {
                     IconButton(onClick = { nav.editRoutine(routineId) }, enabled = state.routine != null) {
-                        Icon(Icons.Outlined.Edit, stringResource(R.string.routines_edit))
+                        Icon(HorivyaGlyphs.Outlined.Edit, stringResource(R.string.routines_edit))
                     }
                     Box {
-                        IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.action_more)) }
+                        IconButton(onClick = { menu = true }) { Icon(HorivyaGlyphs.Outlined.MoreVert, stringResource(R.string.action_more)) }
                         val paused = state.routine?.paused == true
                         DropdownMenu(menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(if (paused) R.string.routines_resume else R.string.routines_pause)) },
-                                leadingIcon = { Icon(if (paused) Icons.Outlined.PlayCircle else Icons.Outlined.PauseCircle, null) },
+                                leadingIcon = { Icon(if (paused) HorivyaGlyphs.Outlined.PlayCircle else HorivyaGlyphs.Outlined.PauseCircle, null) },
                                 onClick = { menu = false; vm.setPaused(!paused) },
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.action_duplicate)) },
-                                leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) },
+                                leadingIcon = { Icon(HorivyaGlyphs.Outlined.ContentCopy, null) },
                                 onClick = {
                                     menu = false
                                     vm.duplicate { nav.openRoutine(it) }
@@ -242,7 +233,7 @@ fun RoutineDetailScreen(nav: AppNavigator, routineId: Long) {
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.action_delete)) },
-                                leadingIcon = { Icon(Icons.Outlined.Delete, null) },
+                                leadingIcon = { Icon(HorivyaGlyphs.Outlined.Delete, null) },
                                 onClick = { menu = false; confirmDelete = true },
                             )
                         }
@@ -299,7 +290,7 @@ fun RoutineDetailScreen(nav: AppNavigator, routineId: Long) {
                 if (routine.paused) {
                     item(key = "paused") {
                         NoticeCard(
-                            icon = { Icon(Icons.Outlined.PauseCircle, null) },
+                            icon = { Icon(HorivyaGlyphs.Outlined.PauseCircle, null) },
                             text = stringResource(R.string.routines_paused_notice),
                             action = { TextButton(onClick = { vm.setPaused(false) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.routines_resume)) } },
                         )
@@ -307,7 +298,7 @@ fun RoutineDetailScreen(nav: AppNavigator, routineId: Long) {
                 } else if (!runsToday) {
                     item(key = "not-today") {
                         NoticeCard(
-                            icon = { Icon(Icons.Outlined.EventBusy, null) },
+                            icon = { Icon(HorivyaGlyphs.Outlined.EventBusy, null) },
                             text = stringResource(R.string.routines_not_today_notice),
                         )
                     }
@@ -324,7 +315,7 @@ fun RoutineDetailScreen(nav: AppNavigator, routineId: Long) {
                             interactionSource = checkInteraction,
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp).pressScale(checkInteraction),
                         ) {
-                            Icon(Icons.Outlined.DoneAll, null, Modifier.size(18.dp))
+                            Icon(HorivyaGlyphs.Outlined.DoneAll, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.routines_mark_all_done))
                         }
@@ -339,7 +330,7 @@ fun RoutineDetailScreen(nav: AppNavigator, routineId: Long) {
                             enabled = state.done > 0,
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         ) {
-                            Icon(Icons.Outlined.RestartAlt, null, Modifier.size(18.dp))
+                            Icon(HorivyaGlyphs.Outlined.RestartAlt, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.routines_reset_today))
                         }

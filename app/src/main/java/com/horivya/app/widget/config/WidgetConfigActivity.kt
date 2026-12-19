@@ -1,5 +1,7 @@
 package com.horivya.app.widget.config
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
@@ -24,8 +26,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -152,7 +152,7 @@ internal fun ConfigScaffold(
                 title = { Text(title) },
                 navigationIcon = {
                     IconButton(onClick = onClose) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_cancel))
+                        Icon(HorivyaGlyphs.Default.Close, contentDescription = stringResource(R.string.action_cancel))
                     }
                 },
             )

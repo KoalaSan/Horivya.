@@ -1,5 +1,7 @@
 package com.horivya.app.ui.shopping
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -24,8 +26,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -144,7 +144,7 @@ fun ColorDots(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modif
                 ) {
                     if (isSelected) {
                         androidx.compose.material3.Icon(
-                            Icons.Outlined.Check, null, tint = contentColorOn(color), modifier = Modifier.size(16.dp),
+                            HorivyaGlyphs.Outlined.Check, null, tint = contentColorOn(color), modifier = Modifier.size(16.dp),
                         )
                     }
                 }

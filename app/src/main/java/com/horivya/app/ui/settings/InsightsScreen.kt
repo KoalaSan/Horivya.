@@ -1,5 +1,7 @@
 package com.horivya.app.ui.settings
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import com.horivya.app.domain.LogicalDay
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -19,10 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -437,7 +435,7 @@ private fun FocusRecentRow(item: FocusRecent) {
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
         Icon(
-            if (s.completed) Icons.Outlined.CheckCircle else Icons.Outlined.Timer,
+            if (s.completed) HorivyaGlyphs.Outlined.CheckCircle else HorivyaGlyphs.Outlined.Timer,
             contentDescription = null,
             tint = if (s.completed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -564,7 +562,7 @@ private fun RecentRow(row: TaskRow, today: LocalDate, onClick: () -> Unit, modif
         modifier = modifier.fillMaxWidth().pressScale(interaction, pressedScale = 0.99f),
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Icon(HorivyaGlyphs.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Column(Modifier.padding(start = 14.dp).weight(1f)) {
                 Text(t.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val meta = listOfNotNull(whenText, row.listName).joinToString(" · ")
@@ -655,7 +653,7 @@ private fun PointsCard(points: com.horivya.app.data.repo.GamificationSummary, st
 private fun AchievementRow(label: String, earned: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
-            if (earned) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked, null,
+            if (earned) HorivyaGlyphs.Outlined.CheckCircle else HorivyaGlyphs.Outlined.RadioButtonUnchecked, null,
             tint = if (earned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
             modifier = Modifier.size(20.dp),
         )
@@ -710,7 +708,7 @@ private fun RecentPointRow(point: RecentPoint, today: LocalDate, modifier: Modif
             Modifier.padding(horizontal = 16.dp, vertical = 12.dp).heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Icon(HorivyaGlyphs.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Column(Modifier.padding(start = 14.dp).weight(1f)) {
                 Text(
                     point.name ?: kindLabel,

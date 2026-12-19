@@ -3,58 +3,7 @@ package com.horivya.app.ui.common
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
-import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
-import androidx.compose.material.icons.filled.Assessment
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.CalendarViewWeek
-import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Insights
-import androidx.compose.material.icons.filled.LooksOne
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Nightlight
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SelfImprovement
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.SettingsBackupRestore
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.Spa
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Today
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.material.icons.outlined.Assessment
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.CalendarViewWeek
-import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.Favorite
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Insights
-import androidx.compose.material.icons.outlined.LooksOne
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.Nightlight
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.School
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.SelfImprovement
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.SettingsBackupRestore
-import androidx.compose.material.icons.outlined.ShoppingCart
-import androidx.compose.material.icons.outlined.Spa
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.Today
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -76,50 +25,69 @@ data class HorivyaIconPair(val selected: ImageVector, val unselected: ImageVecto
     fun icon(selected: Boolean): ImageVector = if (selected) this.selected else unselected
 }
 
+private fun pair(glyph: (Boolean) -> ImageVector): HorivyaIconPair =
+    HorivyaIconPair(glyph(true), glyph(false))
+
 /**
- * Central icon registry (1.0.9, «iconos para todo»): the single place that
- * decides which glyph means what, so the bottom bar, «Más», the AI skills and
- * Settings never drift apart. Everything is Material Symbols via the already
- * bundled material-icons-extended; no new dependency, no emoji as UI.
+ * Central icon registry (1.1.0): the single place that decides which glyph
+ * means what, so the bottom bar, «Más», the AI skills, Settings, categories
+ * and the tutorial never drift apart. Every glyph is Horivya's own drawing
+ * from [HorivyaGlyphs] — rounded stroke, leaf accent — with no Material
+ * icons anywhere in the app and no emoji as UI.
  */
 object HorivyaIcons {
     // Top-level navigation.
-    val Today = HorivyaIconPair(Icons.Filled.WbSunny, Icons.Outlined.WbSunny)
-    val Calendar = HorivyaIconPair(Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth)
-    val Ai = HorivyaIconPair(Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome)
-    val Tasks = HorivyaIconPair(Icons.Filled.Checklist, Icons.Outlined.Checklist)
-    val More = HorivyaIconPair(Icons.Filled.GridView, Icons.Outlined.GridView)
+    val Today = pair { if (it) HorivyaGlyphs.Filled.SunLeaf else HorivyaGlyphs.Outlined.SunLeaf }
+    val Calendar = pair { if (it) HorivyaGlyphs.Filled.CalendarLeaf else HorivyaGlyphs.Outlined.CalendarLeaf }
+    val Ai = pair { if (it) HorivyaGlyphs.Filled.SparkleLeaf else HorivyaGlyphs.Outlined.SparkleLeaf }
+    val Tasks = pair { if (it) HorivyaGlyphs.Filled.ChecklistLeaf else HorivyaGlyphs.Outlined.ChecklistLeaf }
+    val More = pair { if (it) HorivyaGlyphs.Filled.GridLeaf else HorivyaGlyphs.Outlined.GridLeaf }
 
     // Destinations reached from «Más».
-    val Shopping = HorivyaIconPair(Icons.Filled.ShoppingCart, Icons.Outlined.ShoppingCart)
-    val Routines = HorivyaIconPair(Icons.Filled.Spa, Icons.Outlined.Spa)
-    val Focus = HorivyaIconPair(Icons.Filled.Timer, Icons.Outlined.Timer)
-    val Insights = HorivyaIconPair(Icons.Filled.Insights, Icons.Outlined.Insights)
-    val Reports = HorivyaIconPair(Icons.Filled.Assessment, Icons.Outlined.Assessment)
-    val OneStep = HorivyaIconPair(Icons.Filled.LooksOne, Icons.Outlined.LooksOne)
-    val Night = HorivyaIconPair(Icons.Filled.Nightlight, Icons.Outlined.Nightlight)
-    val Availability = HorivyaIconPair(Icons.Filled.Schedule, Icons.Outlined.Schedule)
-    val Planning = HorivyaIconPair(Icons.Filled.Tune, Icons.Outlined.Tune)
-    val Templates = HorivyaIconPair(
-        Icons.AutoMirrored.Filled.FormatListBulleted,
-        Icons.AutoMirrored.Outlined.FormatListBulleted,
-    )
-    val Backup = HorivyaIconPair(
-        Icons.Filled.SettingsBackupRestore,
-        Icons.Outlined.SettingsBackupRestore,
-    )
-    val Settings = HorivyaIconPair(Icons.Filled.Settings, Icons.Outlined.Settings)
-    val About = HorivyaIconPair(Icons.Filled.Info, Icons.Outlined.Info)
-    val Support = HorivyaIconPair(Icons.Filled.Favorite, Icons.Outlined.Favorite)
-    val Tutorial = HorivyaIconPair(Icons.Filled.School, Icons.Outlined.School)
+    val Shopping = pair { if (it) HorivyaGlyphs.Filled.CartLeaf else HorivyaGlyphs.Outlined.CartLeaf }
+    val Routines = pair { if (it) HorivyaGlyphs.Filled.SpaLeaf else HorivyaGlyphs.Outlined.SpaLeaf }
+    val Focus = pair { if (it) HorivyaGlyphs.Filled.TimerLeaf else HorivyaGlyphs.Outlined.TimerLeaf }
+    val Insights = pair { if (it) HorivyaGlyphs.Filled.ChartLeaf else HorivyaGlyphs.Outlined.ChartLeaf }
+    val Reports = pair { if (it) HorivyaGlyphs.Filled.Assessment else HorivyaGlyphs.Outlined.Assessment }
+    val OneStep = pair { if (it) HorivyaGlyphs.Filled.OneLeaf else HorivyaGlyphs.Outlined.OneLeaf }
+    val Night = pair { if (it) HorivyaGlyphs.Filled.MoonLeaf else HorivyaGlyphs.Outlined.MoonLeaf }
+    val Availability = pair { if (it) HorivyaGlyphs.Filled.ClockLeaf else HorivyaGlyphs.Outlined.ClockLeaf }
+    val Planning = pair { if (it) HorivyaGlyphs.Filled.TuneLeaf else HorivyaGlyphs.Outlined.TuneLeaf }
+    val Templates = pair { if (it) HorivyaGlyphs.Filled.ListLeaf else HorivyaGlyphs.Outlined.ListLeaf }
+    val Backup = pair { if (it) HorivyaGlyphs.Filled.BackupLeaf else HorivyaGlyphs.Outlined.BackupLeaf }
+    val Settings = pair { if (it) HorivyaGlyphs.Filled.GearLeaf else HorivyaGlyphs.Outlined.GearLeaf }
+    val About = pair { if (it) HorivyaGlyphs.Filled.InfoLeaf else HorivyaGlyphs.Outlined.InfoLeaf }
+    val Support = pair { if (it) HorivyaGlyphs.Filled.HeartLeaf else HorivyaGlyphs.Outlined.HeartLeaf }
+    val Tutorial = pair { if (it) HorivyaGlyphs.Filled.CapLeaf else HorivyaGlyphs.Outlined.CapLeaf }
 
     // Main actions and AI skills.
-    val OrganizeDay = HorivyaIconPair(Icons.Filled.Today, Icons.Outlined.Today)
-    val WeekReview = HorivyaIconPair(Icons.Filled.CalendarViewWeek, Icons.Outlined.CalendarViewWeek)
-    val StudyPlan = HorivyaIconPair(Icons.Filled.School, Icons.Outlined.School)
-    val Overwhelmed = HorivyaIconPair(Icons.Filled.SelfImprovement, Icons.Outlined.SelfImprovement)
-    val Voice = HorivyaIconPair(Icons.Filled.Mic, Icons.Outlined.Mic)
-    val Search = HorivyaIconPair(Icons.Filled.Search, Icons.Outlined.Search)
+    val OrganizeDay = pair { if (it) HorivyaGlyphs.Filled.CalendarLeaf else HorivyaGlyphs.Outlined.CalendarLeaf }
+    val WeekReview = pair { if (it) HorivyaGlyphs.Filled.WeekLeaf else HorivyaGlyphs.Outlined.WeekLeaf }
+    val StudyPlan = pair { if (it) HorivyaGlyphs.Filled.CapLeaf else HorivyaGlyphs.Outlined.CapLeaf }
+    val Overwhelmed = pair { if (it) HorivyaGlyphs.Filled.SpaLeaf else HorivyaGlyphs.Outlined.SpaLeaf }
+    val Voice = pair { if (it) HorivyaGlyphs.Filled.MicLeaf else HorivyaGlyphs.Outlined.MicLeaf }
+    val Search = pair { if (it) HorivyaGlyphs.Filled.SearchLeaf else HorivyaGlyphs.Outlined.SearchLeaf }
+
+    // Categories and common actions, same leaf language.
+    val Home = pair { if (it) HorivyaGlyphs.Filled.HomeLeaf else HorivyaGlyphs.Outlined.HomeLeaf }
+    val Work = pair { if (it) HorivyaGlyphs.Filled.FolderLeaf else HorivyaGlyphs.Outlined.FolderLeaf }
+    val Health = pair { if (it) HorivyaGlyphs.Filled.HeartLeaf else HorivyaGlyphs.Outlined.HeartLeaf }
+    val Money = pair { if (it) HorivyaGlyphs.Filled.WalletLeaf else HorivyaGlyphs.Outlined.WalletLeaf }
+    val Study = pair { if (it) HorivyaGlyphs.Filled.BookLeaf else HorivyaGlyphs.Outlined.BookLeaf }
+    val Add = pair { if (it) HorivyaGlyphs.Filled.Add else HorivyaGlyphs.Outlined.Add }
+    val Check = pair { if (it) HorivyaGlyphs.Filled.CheckCircle else HorivyaGlyphs.Outlined.CheckCircle }
+    val Edit = pair { if (it) HorivyaGlyphs.Filled.PencilLeaf else HorivyaGlyphs.Outlined.PencilLeaf }
+    val Delete = pair { if (it) HorivyaGlyphs.Filled.TrashLeaf else HorivyaGlyphs.Outlined.TrashLeaf }
+    val Flag = pair { if (it) HorivyaGlyphs.Filled.FlagLeaf else HorivyaGlyphs.Outlined.FlagLeaf }
+    val Star = pair { if (it) HorivyaGlyphs.Filled.StarLeaf else HorivyaGlyphs.Outlined.StarLeaf }
+    val Camera = pair { if (it) HorivyaGlyphs.Filled.CameraLeaf else HorivyaGlyphs.Outlined.CameraLeaf }
+    val Pin = pair { if (it) HorivyaGlyphs.Filled.PinLeaf else HorivyaGlyphs.Outlined.PinLeaf }
+    val Archive = pair { if (it) HorivyaGlyphs.Filled.ArchiveLeaf else HorivyaGlyphs.Outlined.ArchiveLeaf }
+    val Bell = pair { if (it) HorivyaGlyphs.Filled.BellLeaf else HorivyaGlyphs.Outlined.BellLeaf }
+    val Shield = pair { if (it) HorivyaGlyphs.Filled.ShieldLeaf else HorivyaGlyphs.Outlined.ShieldLeaf }
+    val Person = pair { if (it) HorivyaGlyphs.Filled.PersonLeaf else HorivyaGlyphs.Outlined.PersonLeaf }
+    val Palette = pair { if (it) HorivyaGlyphs.Filled.PaletteLeaf else HorivyaGlyphs.Outlined.PaletteLeaf }
+    val Leaf = pair { if (it) HorivyaGlyphs.Filled.Leaf else HorivyaGlyphs.Outlined.Leaf }
 }
 
 /** A tonal container and the colour that reads on it, straight from the theme. */
@@ -129,6 +97,7 @@ data class HorivyaIconTone(val container: Color, val content: Color)
  * The three rotating medallion tones: primary, secondary and tertiary
  * container (with their on*Container), picked by [index] so a list of cards
  * gets colour variety without any loose hex and in both light and dark.
+ * With the leaf-green default they read forest, sage and turquoise.
  */
 @Composable
 fun horivyaIconTone(index: Int): HorivyaIconTone {
@@ -141,7 +110,16 @@ fun horivyaIconTone(index: Int): HorivyaIconTone {
 }
 
 /**
- * Round (or rounded) tonal tile with a centred icon: the shared medallion of
+ * The leaf medallion shape: two generous corners and two tight ones, like
+ * the leaf of the logo. Used by medallions and empty states so the identity
+ * shows in the geometry, not only in the colour.
+ */
+val HorivyaLeafShape: Shape = RoundedCornerShape(
+    topStartPercent = 42, topEndPercent = 16, bottomEndPercent = 42, bottomStartPercent = 16,
+)
+
+/**
+ * Leaf-shaped tonal tile with a centred icon: the shared medallion of
  * «Más», the AI skills and the Settings section headers. [toneIndex] rotates
  * primary/secondary/tertiary; [containerColor]/[contentColor] override the
  * tone when the medallion sits on an already-tonal card. Decorative by
@@ -154,7 +132,7 @@ fun IconMedallion(
     toneIndex: Int = 0,
     size: Dp = 44.dp,
     iconSize: Dp = 24.dp,
-    shape: Shape = CircleShape,
+    shape: Shape = HorivyaLeafShape,
     enabled: Boolean = true,
     containerColor: Color? = null,
     contentColor: Color? = null,

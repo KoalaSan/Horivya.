@@ -1,5 +1,7 @@
 package com.horivya.app.ui.ai
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,12 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -117,7 +113,7 @@ internal fun ConversationLibrary(
                         placeholder = { Text(stringResource(R.string.ai_chat_search)) },
                         leadingIcon = {
                             Icon(
-                                Icons.Filled.Search, contentDescription = null,
+                                HorivyaGlyphs.Filled.Search, contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(20.dp),
                             )
@@ -160,7 +156,7 @@ internal fun ConversationLibrary(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 IconMedallion(
-                                    Icons.AutoMirrored.Filled.Chat,
+                                    HorivyaGlyphs.AutoMirrored.Filled.Chat,
                                     toneIndex = index,
                                     size = 40.dp,
                                     iconSize = 20.dp,
@@ -190,7 +186,7 @@ internal fun ConversationLibrary(
                                     modifier = Modifier.size(44.dp),
                                 ) {
                                     Icon(
-                                        Icons.Filled.Edit,
+                                        HorivyaGlyphs.Filled.Edit,
                                         contentDescription = stringResource(R.string.ai_edit_chat),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(20.dp),
@@ -204,7 +200,7 @@ internal fun ConversationLibrary(
                                     modifier = Modifier.size(44.dp),
                                 ) {
                                     Icon(
-                                        if (item.archived) Icons.Filled.Unarchive else Icons.Filled.Archive,
+                                        if (item.archived) HorivyaGlyphs.Filled.Unarchive else HorivyaGlyphs.Filled.Archive,
                                         contentDescription = stringResource(
                                             if (item.archived) R.string.ai_restore_chat else R.string.ai_archive_chat,
                                         ),

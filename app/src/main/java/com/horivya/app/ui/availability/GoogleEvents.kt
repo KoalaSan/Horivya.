@@ -1,5 +1,7 @@
 package com.horivya.app.ui.availability
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -12,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -137,7 +137,7 @@ fun GoogleEventsSection(calendar: GoogleCalendarLink, date: LocalDate, modifier:
     Column(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                Icons.Outlined.Event, contentDescription = null,
+                HorivyaGlyphs.Outlined.Event, contentDescription = null,
                 modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.tertiary,
             )
             Spacer(Modifier.width(6.dp))

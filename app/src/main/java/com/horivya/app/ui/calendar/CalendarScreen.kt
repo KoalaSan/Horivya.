@@ -1,5 +1,7 @@
 package com.horivya.app.ui.calendar
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import com.horivya.app.domain.LogicalDay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,12 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.Repeat
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -241,12 +237,12 @@ fun CalendarScreen(nav: AppNavigator) {
                 actions = {
                     TextButton(onClick = vm::goToday) { Text(stringResource(R.string.today)) }
                     IconButton(onClick = { vm.shift(-1) }) {
-                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(if (mode == CalendarMode.WEEK) R.string.calendar_prev_week else R.string.calendar_prev_month))
+                        Icon(HorivyaGlyphs.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(if (mode == CalendarMode.WEEK) R.string.calendar_prev_week else R.string.calendar_prev_month))
                     }
                     IconButton(onClick = { vm.shift(1) }) {
-                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(if (mode == CalendarMode.WEEK) R.string.calendar_next_week else R.string.calendar_next_month))
+                        Icon(HorivyaGlyphs.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(if (mode == CalendarMode.WEEK) R.string.calendar_next_week else R.string.calendar_next_month))
                     }
-                    IconButton(onClick = nav::openSearch) { Icon(Icons.Outlined.Search, stringResource(R.string.nav_search)) }
+                    IconButton(onClick = nav::openSearch) { Icon(HorivyaGlyphs.Outlined.Search, stringResource(R.string.nav_search)) }
                 },
             )
         },
@@ -258,7 +254,7 @@ fun CalendarScreen(nav: AppNavigator) {
                 shape = MaterialTheme.shapes.large,
                 modifier = Modifier.pressScale(fabInteraction, pressedScale = 0.94f),
             ) {
-                Icon(Icons.Filled.Add, stringResource(R.string.calendar_add_on_day))
+                Icon(HorivyaGlyphs.Filled.Add, stringResource(R.string.calendar_add_on_day))
             }
         },
     ) { padding ->
@@ -578,7 +574,7 @@ private fun ProjectionRow(p: Projection, onClick: () -> Unit, modifier: Modifier
     ) {
         Box(Modifier.width(4.dp).height(36.dp).clip(CircleShape).background(listColor(p.listColor)))
         Spacer(Modifier.width(10.dp))
-        Icon(Icons.Outlined.Repeat, null, tint = listColor(p.listColor), modifier = Modifier.size(20.dp))
+        Icon(HorivyaGlyphs.Outlined.Repeat, null, tint = listColor(p.listColor), modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(p.task.title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

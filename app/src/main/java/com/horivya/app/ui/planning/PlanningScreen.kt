@@ -1,5 +1,7 @@
 package com.horivya.app.ui.planning
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
@@ -112,7 +112,7 @@ fun PlanningScreen(nav: AppNavigator) {
     Scaffold(topBar = {
         TopAppBar(
             title = { Text(stringResource(R.string.planning_title)) },
-            navigationIcon = { IconButton(onClick = nav::back) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } },
+            navigationIcon = { IconButton(onClick = nav::back) { Icon(HorivyaGlyphs.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } },
         )
     }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 16.dp)) {

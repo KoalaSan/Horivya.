@@ -1,5 +1,7 @@
 package com.horivya.app.ui.settings
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -29,9 +31,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -93,7 +92,7 @@ internal fun SettingsScaffold(
                 title = { Text(title) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                        Icon(HorivyaGlyphs.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = actions,
@@ -196,7 +195,7 @@ internal fun SettingsGroup(
                     }
                 }
                 Icon(
-                    Icons.Outlined.KeyboardArrowDown,
+                    HorivyaGlyphs.Outlined.KeyboardArrowDown,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.rotate(chevronTurn),

@@ -1,5 +1,7 @@
 package com.horivya.app.ui.settings
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -14,21 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.DataUsage
-import androidx.compose.material.icons.outlined.GraphicEq
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.SettingsVoice
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -115,15 +102,15 @@ fun AiSettingsScreen(nav: AppNavigator) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (page == AiSettingsPage.HOME) {
                 item { Text(stringResource(R.string.ai_settings_intro), Modifier.padding(horizontal = 24.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                item { AiCategory(R.string.ai_settings_gemini, R.string.ai_settings_gemini_summary, Icons.Outlined.AutoAwesome) { open(AiSettingsPage.GEMINI) } }
-                item { AiCategory(R.string.ai_settings_behavior, R.string.ai_settings_behavior_summary, Icons.Outlined.Psychology) { open(AiSettingsPage.BEHAVIOR) } }
-                item { AiCategory(R.string.ai_settings_voice, R.string.ai_settings_voice_summary, Icons.Outlined.SettingsVoice) { open(AiSettingsPage.VOICE) } }
-                item { AiCategory(R.string.ai_settings_memory, R.string.ai_settings_memory_summary, Icons.Outlined.Memory) { open(AiSettingsPage.MEMORY) } }
-                item { AiCategory(R.string.ai_settings_planning, R.string.ai_settings_planning_summary, Icons.Outlined.Schedule) { open(AiSettingsPage.PLANNING) } }
-                item { AiCategory(R.string.ai_settings_limits, R.string.ai_settings_limits_summary, Icons.Outlined.DataUsage) { open(AiSettingsPage.LIMITS) } }
-                item { AiCategory(R.string.ai_settings_tools, R.string.ai_settings_tools_summary, Icons.Outlined.Build) { open(AiSettingsPage.TOOLS) } }
-                item { AiCategory(R.string.ai_settings_privacy, R.string.ai_settings_privacy_summary, Icons.Outlined.Security) { open(AiSettingsPage.PRIVACY) } }
-                item { SettingsGroup(stringResource(R.string.ai_settings_restore), icon = Icons.Outlined.Refresh) { SettingsItem(stringResource(R.string.ai_settings_restore), stringResource(R.string.ai_settings_restore_summary), Icons.Outlined.Refresh, onClick = { restore = true }) } }
+                item { AiCategory(R.string.ai_settings_gemini, R.string.ai_settings_gemini_summary, HorivyaGlyphs.Outlined.AutoAwesome) { open(AiSettingsPage.GEMINI) } }
+                item { AiCategory(R.string.ai_settings_behavior, R.string.ai_settings_behavior_summary, HorivyaGlyphs.Outlined.Psychology) { open(AiSettingsPage.BEHAVIOR) } }
+                item { AiCategory(R.string.ai_settings_voice, R.string.ai_settings_voice_summary, HorivyaGlyphs.Outlined.SettingsVoice) { open(AiSettingsPage.VOICE) } }
+                item { AiCategory(R.string.ai_settings_memory, R.string.ai_settings_memory_summary, HorivyaGlyphs.Outlined.Memory) { open(AiSettingsPage.MEMORY) } }
+                item { AiCategory(R.string.ai_settings_planning, R.string.ai_settings_planning_summary, HorivyaGlyphs.Outlined.Schedule) { open(AiSettingsPage.PLANNING) } }
+                item { AiCategory(R.string.ai_settings_limits, R.string.ai_settings_limits_summary, HorivyaGlyphs.Outlined.DataUsage) { open(AiSettingsPage.LIMITS) } }
+                item { AiCategory(R.string.ai_settings_tools, R.string.ai_settings_tools_summary, HorivyaGlyphs.Outlined.Build) { open(AiSettingsPage.TOOLS) } }
+                item { AiCategory(R.string.ai_settings_privacy, R.string.ai_settings_privacy_summary, HorivyaGlyphs.Outlined.Security) { open(AiSettingsPage.PRIVACY) } }
+                item { SettingsGroup(stringResource(R.string.ai_settings_restore), icon = HorivyaGlyphs.Outlined.Refresh) { SettingsItem(stringResource(R.string.ai_settings_restore), stringResource(R.string.ai_settings_restore_summary), HorivyaGlyphs.Outlined.Refresh, onClick = { restore = true }) } }
             } else when (page) {
                 AiSettingsPage.GEMINI -> item {
                     SettingsGroup(stringResource(R.string.ai_settings_gemini)) {
@@ -136,21 +123,21 @@ fun AiSettingsScreen(nav: AppNavigator) {
                             Text(stringResource(R.string.gemini_key_step_paste), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Button(enabled = !busy, onClick = { geminiKeyLinkError = !openGeminiKeyPage(context) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                            Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                            Icon(HorivyaGlyphs.AutoMirrored.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
                             Text(stringResource(R.string.gemini_key_get_free))
                         }
                         if (geminiKeyLinkError) Text(stringResource(R.string.gemini_key_open_failed), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.error)
                         OutlinedButton(enabled = !busy, onClick = { showKey = true; keyDraft = ""; revealKey = false }, modifier = Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.ai_settings_key)) }
                         if (hasKey) TextButton(enabled = !busy, onClick = { secure.clear(); hasKey = false; authorizedModels = emptySet(); models = emptyList(); write { setGeminiEnabled(false); setAiAutomaticModel(false) } }, modifier = Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.ai_settings_remove_key)) }
-                        SettingsItem(stringResource(R.string.ai_settings_load_models), message ?: stringResource(R.string.ai_settings_no_models), Icons.Outlined.Refresh, enabled = !busy, onClick = {
+                        SettingsItem(stringResource(R.string.ai_settings_load_models), message ?: stringResource(R.string.ai_settings_no_models), HorivyaGlyphs.Outlined.Refresh, enabled = !busy, onClick = {
                             busy = true; message = null; scope.launch { when (val result = gateway.models()) { is GeminiResult.Ok -> { models = result.value; message = resources.getString(R.string.ai_settings_models_count, models.size) }; is GeminiResult.Error -> message = result.localized(context) }; busy = false }
                         })
                         if (busy) CircularProgressIndicator(Modifier.padding(16.dp))
-                        SettingsItem(stringResource(R.string.ai_settings_model_selected, settings.geminiModel.removePrefix("models/").ifBlank { stringResource(R.string.ai_settings_no_models) }), settings.geminiModel.removePrefix("models/").ifBlank { stringResource(R.string.ai_settings_no_models) }, Icons.Outlined.AutoAwesome)
+                        SettingsItem(stringResource(R.string.ai_settings_model_selected, settings.geminiModel.removePrefix("models/").ifBlank { stringResource(R.string.ai_settings_no_models) }), settings.geminiModel.removePrefix("models/").ifBlank { stringResource(R.string.ai_settings_no_models) }, HorivyaGlyphs.Outlined.AutoAwesome)
                         SettingsSwitch(stringResource(R.string.ai_auto_model), settings.aiAutomaticModel, { enabled ->
                             if (enabled && secure.automaticModel() == null) message = resources.getString(R.string.ai_auto_model_required)
                             else write { setAiAutomaticModel(enabled) }
-                        }, summary = stringResource(R.string.ai_auto_model_summary), enabled = !busy && hasKey, icon = Icons.Outlined.AutoAwesome)
+                        }, summary = stringResource(R.string.ai_auto_model_summary), enabled = !busy && hasKey, icon = HorivyaGlyphs.Outlined.AutoAwesome)
                         Text(stringResource(R.string.ai_auto_model_authorize), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         models.forEach { model ->
                             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -175,38 +162,38 @@ fun AiSettingsScreen(nav: AppNavigator) {
                         ChoiceRow(R.string.ai_settings_style, listOf("concise" to R.string.ai_settings_style_concise, "explanatory" to R.string.ai_settings_style_explanatory, "bullets" to R.string.ai_settings_style_bullets), settings.aiResponseStyle) { write { setAiResponseStyle(it) } }
                         ChoiceRow(R.string.ai_settings_length, listOf("1" to R.string.ai_settings_length_short, "2" to R.string.ai_settings_length_normal, "3" to R.string.ai_settings_length_long), settings.aiResponseLength.toString()) { write { setAiResponseLength(it.toInt()) } }
                         ChoiceRow(R.string.ai_settings_mode, listOf("QUICK" to R.string.ai_quick, "BALANCED" to R.string.ai_balanced, "SAVER" to R.string.ai_saver), settings.aiMode) { write { setAiMode(com.horivya.app.ai.AiMode.valueOf(it)) } }
-                        SettingsItem(stringResource(R.string.ai_settings_custom), settings.aiCustomInstructions.ifBlank { stringResource(R.string.ai_settings_custom_hint) }, Icons.Outlined.Tune, onClick = { custom = true })
+                        SettingsItem(stringResource(R.string.ai_settings_custom), settings.aiCustomInstructions.ifBlank { stringResource(R.string.ai_settings_custom_hint) }, HorivyaGlyphs.Outlined.Tune, onClick = { custom = true })
                     }
                 }
                 AiSettingsPage.VOICE -> item {
                     SettingsGroup(stringResource(R.string.ai_settings_voice)) {
-                        SettingsSwitch(stringResource(R.string.ai_settings_auto_send), settings.aiAutoSendVoice, { write { setAiAutoSendVoice(it) } }, icon = Icons.Outlined.GraphicEq)
-                        SettingsSwitch(stringResource(R.string.ai_settings_auto_read), settings.aiReadAloud, { write { setAiReadAloud(it) } }, icon = Icons.Outlined.SettingsVoice)
-                        SettingsSwitch(stringResource(R.string.ai_settings_voice_offline), settings.aiVoiceOfflinePreferred, { write { setAiVoiceOfflinePreferred(it) } }, summary = stringResource(R.string.ai_settings_voice_offline_summary), icon = Icons.Outlined.Lock)
-                        SettingsItem(stringResource(R.string.ai_settings_voice_timeout, settings.aiVoiceTimeoutSeconds), stringResource(R.string.ai_settings_voice_timeout_summary), Icons.Outlined.Schedule, onClick = { write { setAiVoiceTimeoutSeconds(when (settings.aiVoiceTimeoutSeconds) { 15 -> 30; 30 -> 60; 60 -> 120; 120 -> 180; else -> 15 }) } })
+                        SettingsSwitch(stringResource(R.string.ai_settings_auto_send), settings.aiAutoSendVoice, { write { setAiAutoSendVoice(it) } }, icon = HorivyaGlyphs.Outlined.GraphicEq)
+                        SettingsSwitch(stringResource(R.string.ai_settings_auto_read), settings.aiReadAloud, { write { setAiReadAloud(it) } }, icon = HorivyaGlyphs.Outlined.SettingsVoice)
+                        SettingsSwitch(stringResource(R.string.ai_settings_voice_offline), settings.aiVoiceOfflinePreferred, { write { setAiVoiceOfflinePreferred(it) } }, summary = stringResource(R.string.ai_settings_voice_offline_summary), icon = HorivyaGlyphs.Outlined.Lock)
+                        SettingsItem(stringResource(R.string.ai_settings_voice_timeout, settings.aiVoiceTimeoutSeconds), stringResource(R.string.ai_settings_voice_timeout_summary), HorivyaGlyphs.Outlined.Schedule, onClick = { write { setAiVoiceTimeoutSeconds(when (settings.aiVoiceTimeoutSeconds) { 15 -> 30; 30 -> 60; 60 -> 120; 120 -> 180; else -> 15 }) } })
                         ChoiceRow(R.string.voice109_tts_rate, listOf("0.8" to R.string.voice109_tts_rate_slow, "1.0" to R.string.voice109_tts_rate_normal, "1.25" to R.string.voice109_tts_rate_fast), settings.aiTtsRate.toString()) { write { setAiTtsRate(it.toFloat()) } }
                         Text(stringResource(R.string.ai_settings_tts_info), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 AiSettingsPage.MEMORY -> item {
                     SettingsGroup(stringResource(R.string.ai_settings_memory)) {
-                        SettingsSwitch(stringResource(R.string.ai_settings_memory_enabled), settings.aiMemoryEnabled, { write { setAiMemoryEnabled(it) } }, summary = stringResource(R.string.ai_settings_memory_enabled_summary), icon = Icons.Outlined.Memory)
-                        SettingsSwitch(stringResource(R.string.ai_settings_send_memory), settings.aiSendMemory, { write { setAiSendMemory(it) } }, summary = stringResource(R.string.ai_settings_send_memory_summary), icon = Icons.Outlined.Lock)
-                        SettingsItem(stringResource(R.string.ai_settings_context, settings.aiContextTurns), null, Icons.Outlined.Memory, onClick = { write { setAiContextTurns(if (settings.aiContextTurns >= 20) 4 else settings.aiContextTurns + 2) } })
+                        SettingsSwitch(stringResource(R.string.ai_settings_memory_enabled), settings.aiMemoryEnabled, { write { setAiMemoryEnabled(it) } }, summary = stringResource(R.string.ai_settings_memory_enabled_summary), icon = HorivyaGlyphs.Outlined.Memory)
+                        SettingsSwitch(stringResource(R.string.ai_settings_send_memory), settings.aiSendMemory, { write { setAiSendMemory(it) } }, summary = stringResource(R.string.ai_settings_send_memory_summary), icon = HorivyaGlyphs.Outlined.Lock)
+                        SettingsItem(stringResource(R.string.ai_settings_context, settings.aiContextTurns), null, HorivyaGlyphs.Outlined.Memory, onClick = { write { setAiContextTurns(if (settings.aiContextTurns >= 20) 4 else settings.aiContextTurns + 2) } })
                     }
                 }
                 AiSettingsPage.PLANNING -> item {
                     SettingsGroup(stringResource(R.string.ai_settings_planning)) {
-                        SettingsItem(stringResource(R.string.ai_settings_default_duration, settings.aiDefaultTaskMinutes), null, Icons.Outlined.Schedule, onClick = { write { setAiDefaultTaskMinutes(if (settings.aiDefaultTaskMinutes >= 120) 15 else settings.aiDefaultTaskMinutes + 15) } })
-                        SettingsItem(stringResource(R.string.ai_settings_breaks, settings.aiBreakMinutes), null, Icons.Outlined.Schedule, onClick = { write { setAiBreakMinutes(if (settings.aiBreakMinutes >= 45) 0 else settings.aiBreakMinutes + 5) } })
-                        SettingsSwitch(stringResource(R.string.ai_settings_auto_replan), settings.aiAutoReplan, { write { setAiAutoReplan(it) } }, icon = Icons.Outlined.Refresh)
-                        SettingsItem(stringResource(R.string.ai_settings_protected, Formatters.minutesOfDay(context, settings.aiProtectedStart), Formatters.minutesOfDay(context, settings.aiProtectedEnd)), null, Icons.Outlined.Lock)
+                        SettingsItem(stringResource(R.string.ai_settings_default_duration, settings.aiDefaultTaskMinutes), null, HorivyaGlyphs.Outlined.Schedule, onClick = { write { setAiDefaultTaskMinutes(if (settings.aiDefaultTaskMinutes >= 120) 15 else settings.aiDefaultTaskMinutes + 15) } })
+                        SettingsItem(stringResource(R.string.ai_settings_breaks, settings.aiBreakMinutes), null, HorivyaGlyphs.Outlined.Schedule, onClick = { write { setAiBreakMinutes(if (settings.aiBreakMinutes >= 45) 0 else settings.aiBreakMinutes + 5) } })
+                        SettingsSwitch(stringResource(R.string.ai_settings_auto_replan), settings.aiAutoReplan, { write { setAiAutoReplan(it) } }, icon = HorivyaGlyphs.Outlined.Refresh)
+                        SettingsItem(stringResource(R.string.ai_settings_protected, Formatters.minutesOfDay(context, settings.aiProtectedStart), Formatters.minutesOfDay(context, settings.aiProtectedEnd)), null, HorivyaGlyphs.Outlined.Lock)
                     }
                 }
                 AiSettingsPage.LIMITS -> item {
                     SettingsGroup(stringResource(R.string.ai_settings_limits)) {
-                        SettingsItem(stringResource(R.string.ai_settings_requests, settings.aiRequestLimit), null, Icons.Outlined.DataUsage, onClick = { write { setAiRequestLimit(if (settings.aiRequestLimit >= 100) 10 else settings.aiRequestLimit + 10) } })
-                        SettingsItem(stringResource(R.string.ai_settings_tokens, settings.aiTokenLimit), null, Icons.Outlined.DataUsage, onClick = { write { setAiTokenLimit(if (settings.aiTokenLimit >= 100000) 10000 else settings.aiTokenLimit + 10000) } })
+                        SettingsItem(stringResource(R.string.ai_settings_requests, settings.aiRequestLimit), null, HorivyaGlyphs.Outlined.DataUsage, onClick = { write { setAiRequestLimit(if (settings.aiRequestLimit >= 100) 10 else settings.aiRequestLimit + 10) } })
+                        SettingsItem(stringResource(R.string.ai_settings_tokens, settings.aiTokenLimit), null, HorivyaGlyphs.Outlined.DataUsage, onClick = { write { setAiTokenLimit(if (settings.aiTokenLimit >= 100000) 10000 else settings.aiTokenLimit + 10000) } })
                         Text(stringResource(R.string.ai_settings_usage, settings.aiCompletedCalls, settings.aiReportedTokens), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         TextButton(onClick = { write { resetAiUsage() } }, Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.ai_settings_reset_usage)) }
                     }
@@ -215,16 +202,16 @@ fun AiSettingsScreen(nav: AppNavigator) {
                     val disabled = settings.aiDisabledTools.split(',').filter(String::isNotBlank).toMutableSet()
                     SettingsGroup(stringResource(R.string.ai_settings_tools)) {
                         ChoiceRow(R.string.ai_settings_autonomy, listOf("CONSULTIVE" to R.string.ai_settings_consultive, "ASSISTED" to R.string.ai_settings_assisted, "PLANNER" to R.string.ai_settings_planner), settings.aiAutonomy) { write { setAiAutonomy(it) } }
-                        SettingsSwitch(stringResource(R.string.ai_settings_confirm), true, {}, icon = Icons.Outlined.Security, enabled = false)
+                        SettingsSwitch(stringResource(R.string.ai_settings_confirm), true, {}, icon = HorivyaGlyphs.Outlined.Security, enabled = false)
                         AI_TOOL_NAMES.forEach { tool ->
-                            SettingsSwitch(stringResource(R.string.ai_settings_tools_disabled, tool), tool !in disabled, { enabled -> if (enabled) disabled.remove(tool) else disabled.add(tool); write { setAiDisabledTools(disabled) } }, icon = Icons.Outlined.Build)
+                            SettingsSwitch(stringResource(R.string.ai_settings_tools_disabled, tool), tool !in disabled, { enabled -> if (enabled) disabled.remove(tool) else disabled.add(tool); write { setAiDisabledTools(disabled) } }, icon = HorivyaGlyphs.Outlined.Build)
                         }
                     }
                 }
                 AiSettingsPage.PRIVACY -> item {
                     SettingsGroup(stringResource(R.string.ai_settings_privacy)) {
                         Text(stringResource(R.string.ai_settings_data), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        SettingsSwitch(stringResource(R.string.ai_settings_error_logs), settings.aiErrorLogging, { write { setAiErrorLogging(it) } }, icon = Icons.Outlined.Security)
+                        SettingsSwitch(stringResource(R.string.ai_settings_error_logs), settings.aiErrorLogging, { write { setAiErrorLogging(it) } }, icon = HorivyaGlyphs.Outlined.Security)
                         Text(stringResource(R.string.ai_settings_diagnostic), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Button(enabled = hasKey && settings.geminiModel.isNotBlank() && !busy, onClick = {
                             busy = true
@@ -302,7 +289,7 @@ fun AiSettingsScreen(nav: AppNavigator) {
 
 @Composable
 private fun AiCategory(title: Int, summary: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
-    SettingsGroup("") { SettingsItem(stringResource(title), stringResource(summary), icon, onClick = onClick, trailing = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null) }) }
+    SettingsGroup("") { SettingsItem(stringResource(title), stringResource(summary), icon, onClick = onClick, trailing = { Icon(HorivyaGlyphs.AutoMirrored.Outlined.KeyboardArrowRight, null) }) }
 }
 
 @Composable

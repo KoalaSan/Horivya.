@@ -1,5 +1,7 @@
 package com.horivya.app.ui.settings
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -15,14 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.BugReport
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.MenuBook
-import androidx.compose.material.icons.outlined.NewReleases
-import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,7 +53,6 @@ private val LIBRARIES = listOf(
     Library("Navigation Compose", "androidx.navigation:navigation-compose"),
     Library("Jetpack Compose UI, Foundation and Animation", "androidx.compose.ui, foundation, animation"),
     Library("Compose Material 3 and adaptive navigation", "androidx.compose.material3:material3*"),
-    Library("Compose Material Icons Extended", "androidx.compose.material:material-icons-extended"),
     Library("Room", "androidx.room:room-runtime, room-ktx"),
     Library("DataStore Preferences", "androidx.datastore:datastore-preferences"),
     Library("WorkManager", "androidx.work:work-runtime-ktx"),
@@ -115,9 +108,9 @@ fun AboutScreen(nav: AppNavigator) {
                 )
             }
 
-            SettingsGroup(stringResource(R.string.about_privacy_title), icon = Icons.Outlined.Shield) {
+            SettingsGroup(stringResource(R.string.about_privacy_title), icon = HorivyaGlyphs.Outlined.Shield) {
                 Row(Modifier.padding(16.dp)) {
-                    SettingsIconTile(Icons.Outlined.Shield)
+                    SettingsIconTile(HorivyaGlyphs.Outlined.Shield)
                     Text(
                         stringResource(R.string.about_privacy),
                         style = MaterialTheme.typography.bodyMedium,
@@ -126,13 +119,13 @@ fun AboutScreen(nav: AppNavigator) {
                 }
             }
 
-            SettingsGroup(stringResource(R.string.about_project), icon = Icons.Outlined.Code) {
-                LinkRow(Icons.Outlined.Code, stringResource(R.string.about_source), repo) { open(repo) }
-                LinkRow(Icons.Outlined.NewReleases, stringResource(R.string.about_releases), "$repo/releases") { open("$repo/releases") }
-                LinkRow(Icons.Outlined.BugReport, stringResource(R.string.about_issues), "$repo/issues") { open("$repo/issues") }
+            SettingsGroup(stringResource(R.string.about_project), icon = HorivyaGlyphs.Outlined.Code) {
+                LinkRow(HorivyaGlyphs.Outlined.Code, stringResource(R.string.about_source), repo) { open(repo) }
+                LinkRow(HorivyaGlyphs.Outlined.NewReleases, stringResource(R.string.about_releases), "$repo/releases") { open("$repo/releases") }
+                LinkRow(HorivyaGlyphs.Outlined.BugReport, stringResource(R.string.about_issues), "$repo/issues") { open("$repo/issues") }
             }
 
-            SettingsGroup(stringResource(R.string.about_license_title), icon = Icons.Outlined.Description) {
+            SettingsGroup(stringResource(R.string.about_license_title), icon = HorivyaGlyphs.Outlined.Description) {
                 Text(
                     stringResource(R.string.about_license),
                     style = MaterialTheme.typography.bodyMedium,
@@ -140,7 +133,7 @@ fun AboutScreen(nav: AppNavigator) {
                 )
             }
 
-            SettingsGroup(stringResource(R.string.about_oss_title), icon = Icons.Outlined.MenuBook) {
+            SettingsGroup(stringResource(R.string.about_oss_title), icon = HorivyaGlyphs.Outlined.MenuBook) {
                 Text(
                     stringResource(R.string.about_oss_intro),
                     style = MaterialTheme.typography.bodyMedium,
@@ -162,7 +155,11 @@ fun AboutScreen(nav: AppNavigator) {
                         }
                     }
                 }
-                LinkRow(Icons.Outlined.Code, stringResource(R.string.about_apache_full), APACHE_URL) { open(APACHE_URL) }
+                SettingsItem(
+                    title = stringResource(R.string.leaf110_icons_about),
+                    icon = HorivyaGlyphs.Outlined.Leaf,
+                )
+                LinkRow(HorivyaGlyphs.Outlined.Code, stringResource(R.string.about_apache_full), APACHE_URL) { open(APACHE_URL) }
             }
         }
     }
@@ -177,6 +174,6 @@ private fun LinkRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title
         summary = url.removePrefix("https://"),
         icon = icon,
         onClick = onClick,
-        trailing = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+        trailing = { Icon(HorivyaGlyphs.AutoMirrored.Outlined.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
     )
 }

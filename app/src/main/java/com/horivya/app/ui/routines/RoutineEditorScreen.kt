@@ -1,5 +1,7 @@
 package com.horivya.app.ui.routines
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import com.horivya.app.domain.WeekdayMask
 import com.horivya.app.domain.firstGrapheme
 import android.Manifest
@@ -30,14 +32,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Spa
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Alarm
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -171,7 +165,7 @@ fun RoutineEditorScreen(nav: AppNavigator, routineId: Long) {
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = ::close) { Icon(Icons.Outlined.Close, stringResource(R.string.action_close)) }
+                    IconButton(onClick = ::close) { Icon(HorivyaGlyphs.Outlined.Close, stringResource(R.string.action_close)) }
                 },
                 title = { Text(stringResource(if (vm.isNew) R.string.routines_new else R.string.routines_edit)) },
                 actions = {
@@ -218,7 +212,7 @@ fun RoutineEditorScreen(nav: AppNavigator, routineId: Long) {
                 leadingIcon = {
                     // Chosen emoji is user content; blank shows the routines Spa icon instead.
                     if (form.emoji.isBlank()) {
-                        Icon(Icons.Filled.Spa, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(HorivyaGlyphs.Filled.Spa, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     } else {
                         Text(form.emoji, style = MaterialTheme.typography.titleMedium)
                     }
@@ -252,7 +246,7 @@ fun RoutineEditorScreen(nav: AppNavigator, routineId: Long) {
                         )
                     }
                     Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Add, null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(HorivyaGlyphs.Outlined.Add, null, tint = MaterialTheme.colorScheme.primary)
                         TextField(
                             value = newStep,
                             onValueChange = { text ->
@@ -276,7 +270,7 @@ fun RoutineEditorScreen(nav: AppNavigator, routineId: Long) {
                             modifier = Modifier.weight(1f).focusRequester(newStepFocus),
                         )
                         IconButton(onClick = ::commitNewStep, enabled = newStep.isNotBlank()) {
-                            Icon(Icons.Outlined.Add, stringResource(R.string.routines_add_step))
+                            Icon(HorivyaGlyphs.Outlined.Add, stringResource(R.string.routines_add_step))
                         }
                     }
                 }
@@ -354,7 +348,7 @@ fun RoutineEditorScreen(nav: AppNavigator, routineId: Long) {
                 modifier = Modifier.fillMaxWidth().pressScale(timeInteraction, pressedScale = 0.99f),
             ) {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Alarm, null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(HorivyaGlyphs.Outlined.Alarm, null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                         Text(
@@ -369,14 +363,14 @@ fun RoutineEditorScreen(nav: AppNavigator, routineId: Long) {
                     }
                     if (form.timeMinutes != null) {
                         IconButton(onClick = { vm.setTime(null) }) {
-                            Icon(Icons.Outlined.Close, stringResource(R.string.routines_remove_time))
+                            Icon(HorivyaGlyphs.Outlined.Close, stringResource(R.string.routines_remove_time))
                         }
                     }
                 }
             }
             if (form.timeMinutes != null && !notificationsAllowed) {
                 Row(Modifier.padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.NotificationsOff, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                    Icon(HorivyaGlyphs.Outlined.NotificationsOff, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
                         stringResource(R.string.routines_notifications_off),
@@ -507,13 +501,13 @@ private fun StepEditorRow(
             modifier = Modifier.weight(1f),
         )
         IconButton(onClick = { onMove(-1) }, enabled = canMoveUp) {
-            Icon(Icons.Outlined.KeyboardArrowUp, stringResource(R.string.routines_step_up, title))
+            Icon(HorivyaGlyphs.Outlined.KeyboardArrowUp, stringResource(R.string.routines_step_up, title))
         }
         IconButton(onClick = { onMove(1) }, enabled = canMoveDown) {
-            Icon(Icons.Outlined.KeyboardArrowDown, stringResource(R.string.routines_step_down, title))
+            Icon(HorivyaGlyphs.Outlined.KeyboardArrowDown, stringResource(R.string.routines_step_down, title))
         }
         IconButton(onClick = onDelete) {
-            Icon(Icons.Outlined.Close, stringResource(R.string.routines_step_delete, title))
+            Icon(HorivyaGlyphs.Outlined.Close, stringResource(R.string.routines_step_delete, title))
         }
     }
 }

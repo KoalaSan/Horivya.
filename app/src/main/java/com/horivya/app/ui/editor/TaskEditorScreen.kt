@@ -1,10 +1,10 @@
 package com.horivya.app.ui.editor
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import com.horivya.app.domain.LogicalDay
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.border
@@ -25,28 +25,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.Label
-import androidx.compose.material.icons.automirrored.outlined.Notes
-import androidx.compose.material.icons.outlined.Alarm
-import androidx.compose.material.icons.outlined.Archive
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Inbox
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material.icons.outlined.Repeat
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.SkipNext
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.Unarchive
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.AlertDialog
@@ -210,35 +188,35 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
         topBar = {
             TopAppBar(
                 title = {},
-                navigationIcon = { IconButton(onClick = ::leave) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) } },
+                navigationIcon = { IconButton(onClick = ::leave) { Icon(HorivyaGlyphs.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) } },
                 actions = {
                     IconButton(onClick = { vm.edit { it.copy(pinned = !it.pinned) } }) {
                         Icon(
-                            Icons.Outlined.PushPin,
+                            HorivyaGlyphs.Outlined.PushPin,
                             stringResource(if (draft.pinned) R.string.action_unpin else R.string.action_pin),
                             tint = if (draft.pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    IconButton(onClick = { vm.save(); nav.openFocus(taskId) }) { Icon(Icons.Outlined.Timer, stringResource(R.string.editor_focus)) }
-                    IconButton(onClick = vm::delete) { Icon(Icons.Outlined.Delete, stringResource(R.string.action_delete)) }
+                    IconButton(onClick = { vm.save(); nav.openFocus(taskId) }) { Icon(HorivyaGlyphs.Outlined.Timer, stringResource(R.string.editor_focus)) }
+                    IconButton(onClick = vm::delete) { Icon(HorivyaGlyphs.Outlined.Delete, stringResource(R.string.action_delete)) }
                     Column {
-                        IconButton(onClick = { moreMenu = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.action_more)) }
+                        IconButton(onClick = { moreMenu = true }) { Icon(HorivyaGlyphs.Outlined.MoreVert, stringResource(R.string.action_more)) }
                         DropdownMenu(moreMenu, onDismissRequest = { moreMenu = false }) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.action_duplicate)) },
-                                leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) },
+                                leadingIcon = { Icon(HorivyaGlyphs.Outlined.ContentCopy, null) },
                                 onClick = { moreMenu = false; vm.duplicate() },
                             )
                             if (!completed && !inTrash) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.unfinished_postpone_action)) },
-                                    leadingIcon = { Icon(Icons.Outlined.EventRepeat, null) },
+                                    leadingIcon = { Icon(HorivyaGlyphs.Outlined.EventRepeat, null) },
                                     onClick = { moreMenu = false; vm.postponeUnfinished() },
                                 )
                             }
                             DropdownMenuItem(
                                 text = { Text(stringResource(if (archived) R.string.action_unarchive else R.string.action_archive)) },
-                                leadingIcon = { Icon(if (archived) Icons.Outlined.Unarchive else Icons.Outlined.Archive, null) },
+                                leadingIcon = { Icon(if (archived) HorivyaGlyphs.Outlined.Unarchive else HorivyaGlyphs.Outlined.Archive, null) },
                                 onClick = { moreMenu = false; vm.archive(!archived) },
                             )
                         }
@@ -294,7 +272,7 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
             }
 
             // Notes
-            FieldRow(Icons.AutoMirrored.Outlined.Notes) {
+            FieldRow(HorivyaGlyphs.AutoMirrored.Outlined.Notes) {
                 TextField(
                     value = draft.notes,
                     onValueChange = { v -> vm.edit { it.copy(notes = v) } },
@@ -321,7 +299,7 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
                 TextButton(onClick = {
                     if (hasMicPermission(context)) voiceOpen = true else showMicExplanation = true
                 }) {
-                    Icon(Icons.Outlined.Mic, null, Modifier.size(18.dp))
+                    Icon(HorivyaGlyphs.Outlined.Mic, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.b105_voice_note))
                 }
@@ -349,7 +327,7 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
             HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
             // Date & time
-            FieldRow(Icons.Outlined.Event) {
+            FieldRow(HorivyaGlyphs.Outlined.Event) {
                 Column {
                     val today = LogicalDay.today()
                     val isPlan = draft.dueScope != DueScope.DAY && draft.dueDate != null
@@ -413,14 +391,14 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
                     if (draft.dueDate != null && !isPlan) {
                         Spacer(Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Schedule, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(HorivyaGlyphs.Outlined.Schedule, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.width(8.dp))
                             TextButton(onClick = { showTime = true }) {
                                 Text(draft.dueTime?.let { Formatters.time(context, it) } ?: stringResource(R.string.editor_add_time))
                             }
                             if (draft.dueTime != null) {
                                 IconButton(onClick = { vm.edit { it.copy(dueTime = null) } }) {
-                                    Icon(Icons.Outlined.Close, stringResource(R.string.editor_remove_time), Modifier.size(18.dp))
+                                    Icon(HorivyaGlyphs.Outlined.Close, stringResource(R.string.editor_remove_time), Modifier.size(18.dp))
                                 }
                             }
                         }
@@ -429,7 +407,7 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
             }
 
             // Reminders
-            FieldRow(Icons.Outlined.Timer) {
+            FieldRow(HorivyaGlyphs.Outlined.Timer) {
                 Column {
                     Text(stringResource(R.string.editor_estimated_duration), style = MaterialTheme.typography.titleSmall)
                     TextButton(onClick = { showDuration = true }) {
@@ -440,7 +418,7 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
             }
 
             // Reminders
-            FieldRow(Icons.Outlined.Alarm) {
+            FieldRow(HorivyaGlyphs.Outlined.Alarm) {
                 Column {
                     Text(stringResource(R.string.editor_reminders), style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(6.dp))
@@ -465,7 +443,7 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
                         )
                         if (!vm.exactAlarms) {
                             Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Outlined.Info, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.tertiary)
+                                Icon(HorivyaGlyphs.Outlined.Info, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.tertiary)
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     stringResource(R.string.editor_inexact_hint),
@@ -479,7 +457,7 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
             }
 
             // Repeat
-            FieldRow(Icons.Outlined.Repeat) {
+            FieldRow(HorivyaGlyphs.Outlined.Repeat) {
                 Column(Modifier.fillMaxWidth()) {
                     val rule = draft.recurrence
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -495,7 +473,7 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
                     if (rule != null && task?.isRecurring == true && !completed) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             AssistChip(onClick = vm::skip, label = { Text(stringResource(R.string.action_skip_occurrence)) },
-                                leadingIcon = { Icon(Icons.Outlined.SkipNext, null, Modifier.size(18.dp)) })
+                                leadingIcon = { Icon(HorivyaGlyphs.Outlined.SkipNext, null, Modifier.size(18.dp)) })
                             AssistChip(
                                 onClick = { vm.setPaused(!rule.paused) },
                                 label = { Text(stringResource(if (rule.paused) R.string.action_resume_series else R.string.action_pause_series)) },
@@ -515,7 +493,7 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
             HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
             // List & priority
-            FieldRow(Icons.Outlined.Inbox) {
+            FieldRow(HorivyaGlyphs.Outlined.Inbox) {
                 var listMenu by remember { mutableStateOf(false) }
                 Column {
                     TextButton(onClick = { listMenu = true }) {
@@ -527,7 +505,7 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
                     }
                 }
             }
-            FieldRow(Icons.Outlined.Flag, tint = priorityColor(draft.priority)) {
+            FieldRow(HorivyaGlyphs.Outlined.Flag, tint = priorityColor(draft.priority)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(0, 1, 2, 3).forEach { p ->
                         FilterChip(selected = draft.priority == p, onClick = { vm.edit { it.copy(priority = p) } }, label = { Text(priorityLabel(p)) })
@@ -536,14 +514,14 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
             }
 
             // Tags
-            FieldRow(Icons.AutoMirrored.Outlined.Label) {
+            FieldRow(HorivyaGlyphs.AutoMirrored.Outlined.Label) {
                 TagEditor(draft.tags, allTags) { tags -> vm.edit { it.copy(tags = tags) } }
             }
 
             // History
             if (task != null) {
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                FieldRow(Icons.Outlined.History) {
+                FieldRow(HorivyaGlyphs.Outlined.History) {
                     Column {
                         val zone = ZoneId.systemDefault()
                         fun stamp(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).let {
@@ -649,7 +627,7 @@ private fun HabitStreak(streak: com.horivya.app.domain.Streak, log: List<com.hor
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    androidx.compose.material.icons.Icons.Outlined.LocalFireDepartment, null,
+                    HorivyaGlyphs.Outlined.LocalFireDepartment, null,
                     tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(20.dp),
                 )
                 Spacer(Modifier.width(8.dp))
@@ -746,7 +724,7 @@ private fun TagEditor(tags: List<String>, allTags: List<String>, onChange: (List
                     selected = true,
                     onClick = { onChange(tags - t) },
                     label = { Text("#$t") },
-                    trailingIcon = { Icon(Icons.Outlined.Close, stringResource(R.string.editor_remove_tag, t), Modifier.size(16.dp)) },
+                    trailingIcon = { Icon(HorivyaGlyphs.Outlined.Close, stringResource(R.string.editor_remove_tag, t), Modifier.size(16.dp)) },
                 )
             }
         }

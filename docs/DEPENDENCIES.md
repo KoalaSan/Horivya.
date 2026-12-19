@@ -47,3 +47,15 @@
   y tipografía emphasized en Habilidades de la IA y el temporizador Foco.
 - Verificado en local contra SDK 37.1 y librerías del BOM nuevo
   (kotlinc main/tests, unit tests, aapt2); CI sigue siendo la puerta final.
+
+## Iconos propios y verde hoja (1.1.0, 2026-12-20)
+
+- Retirada `androidx.compose.material:material-icons-extended` (build.gradle,
+  catálogo de versiones y Acerca de): todos los iconos de la app son ahora
+  glifos propios en `ui/common/HorivyaGlyphs.kt` (221 dibujos, relleno y
+  contorno) y drawables generados desde el mismo set para widgets,
+  notificaciones y accesos directos. Ningún import
+  `androidx.compose.material.icons` queda en el código. APK más ligero y sin
+  dependencia nueva.
+- El color por defecto es el verde hoja del logo (`Accent.FERN` #245C43,
+  compañero turquesa); Material You queda como elección explícita.

@@ -1,5 +1,9 @@
 package com.horivya.app.ui.ai
 
+import com.horivya.app.ui.common.HorivyaLeafShape
+
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import android.speech.tts.TextToSpeech
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,14 +24,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.StopCircle
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -368,9 +364,9 @@ fun AiScreen(
                 )
             },
             actions = {
-                IconButton(onClick = openSettings) { Icon(Icons.Filled.Settings, stringResource(R.string.ai_settings), tint = MaterialTheme.colorScheme.onSurface) }
+                IconButton(onClick = openSettings) { Icon(HorivyaGlyphs.Filled.Settings, stringResource(R.string.ai_settings), tint = MaterialTheme.colorScheme.onSurface) }
                 if (!streaming) {
-                    IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.Add, stringResource(R.string.ai_conversations), tint = MaterialTheme.colorScheme.onSurface) }
+                    IconButton(onClick = { menuOpen = true }) { Icon(HorivyaGlyphs.Filled.Add, stringResource(R.string.ai_conversations), tint = MaterialTheme.colorScheme.onSurface) }
                     if (menuOpen) ConversationLibrary(repo, onDismiss = { menuOpen = false }, onNew = { menuOpen = false; newConversation() },
                         onSelect = { conversationId = it; menuOpen = false; undoAction = null; focusTask = null; liveAnswer = ""; pendingError = null },
                         onRemoved = { if (it == conversationId) { conversationId = 0; undoAction = null; focusTask = null; liveAnswer = ""; pendingError = null } })
@@ -574,7 +570,7 @@ fun AiScreen(
                 FilledTonalIconButton(onClick = { requestVoice() }, enabled = !streaming, interactionSource = micInteraction,
                     modifier = Modifier.size(52.dp).graphicsLayer { scaleX = micPulse; scaleY = micPulse }
                         .pressScale(micInteraction, pressedScale = 0.94f),
-                ) { Icon(Icons.Filled.Mic, stringResource(R.string.ai_voice)) }
+                ) { Icon(HorivyaGlyphs.Filled.Mic, stringResource(R.string.ai_voice)) }
                 val sendInteraction = remember { MutableInteractionSource() }
                 FilledIconButton(
                     onClick = { if (streaming) generation?.cancel() else send() },
@@ -583,7 +579,7 @@ fun AiScreen(
                     modifier = Modifier.size(52.dp).pressScale(sendInteraction, pressedScale = 0.94f),
                 ) {
                     Icon(
-                        if (streaming) Icons.Filled.StopCircle else Icons.AutoMirrored.Filled.Send,
+                        if (streaming) HorivyaGlyphs.Filled.StopCircle else HorivyaGlyphs.AutoMirrored.Filled.Send,
                         stringResource(if (streaming) R.string.action_cancel else R.string.ai_send),
                     )
                 }
@@ -623,7 +619,7 @@ private fun AiOrb(thinking: Boolean, listening: Boolean, modifier: Modifier = Mo
     Box(
         modifier.size(40.dp)
             .graphicsLayer { scaleX = pulse; scaleY = pulse }
-            .clip(CircleShape)
+            .clip(HorivyaLeafShape)
             .background(
                 if (active) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.primaryContainer,
@@ -632,7 +628,7 @@ private fun AiOrb(thinking: Boolean, listening: Boolean, modifier: Modifier = Mo
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            Icons.Filled.AutoAwesome, contentDescription = null,
+            HorivyaGlyphs.Filled.AutoAwesome, contentDescription = null,
             tint = if (active) MaterialTheme.colorScheme.onPrimary
             else MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.size(22.dp),
@@ -699,7 +695,7 @@ private fun MessageBubble(message: AiMessageEntity, modifier: Modifier = Modifie
             if (message.role == "model" && onSpeak != null) {
                 val speakInteraction = remember { MutableInteractionSource() }
                 IconButton(onClick = onSpeak, interactionSource = speakInteraction, modifier = Modifier.pressScale(speakInteraction, pressedScale = 0.92f)) {
-                    Icon(if (speaking) Icons.Filled.StopCircle else Icons.AutoMirrored.Filled.VolumeUp, stringResource(if (speaking) R.string.ai_voice_stop else R.string.ai_voice_read))
+                    Icon(if (speaking) HorivyaGlyphs.Filled.StopCircle else HorivyaGlyphs.AutoMirrored.Filled.VolumeUp, stringResource(if (speaking) R.string.ai_voice_stop else R.string.ai_voice_read))
                 }
             }
         }

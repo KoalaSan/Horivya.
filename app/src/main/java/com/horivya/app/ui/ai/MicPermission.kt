@@ -1,10 +1,10 @@
 package com.horivya.app.ui.ai
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +34,7 @@ fun MicPermissionDialog(onAllow: () -> Unit, onDismiss: () -> Unit) {
         textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         icon = {
             Icon(
-                Icons.Filled.Mic, contentDescription = null,
+                HorivyaGlyphs.Filled.Mic, contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )
         },

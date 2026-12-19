@@ -1,5 +1,9 @@
 package com.horivya.app.ui.focus
 
+import com.horivya.app.ui.common.HorivyaLeafShape
+
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -29,24 +33,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Fullscreen
-import androidx.compose.material.icons.outlined.FullscreenExit
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.NotificationsOff
-import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Remove
-import androidx.compose.material.icons.outlined.SkipNext
-import androidx.compose.material.icons.outlined.Spa
-import androidx.compose.material.icons.outlined.Stop
-import androidx.compose.material.icons.outlined.TaskAlt
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -592,7 +578,7 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(
-                                Icons.Outlined.NotificationsOff, contentDescription = null,
+                                HorivyaGlyphs.Outlined.NotificationsOff, contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(
@@ -798,7 +784,7 @@ private fun Hero(
                 }
                 IconButton(onClick = onToggleImmersive, modifier = Modifier.size(48.dp)) {
                     Icon(
-                        if (immersive) Icons.Outlined.FullscreenExit else Icons.Outlined.Fullscreen,
+                        if (immersive) HorivyaGlyphs.Outlined.FullscreenExit else HorivyaGlyphs.Outlined.Fullscreen,
                         contentDescription = stringResource(
                             if (immersive) R.string.pom102_exit_immersive else R.string.pom102_immersive,
                         ),
@@ -961,7 +947,7 @@ private fun TaskCard(title: String, canChange: Boolean, onChange: () -> Unit) {
         ) {
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
                 Icon(
-                    Icons.Outlined.TaskAlt, contentDescription = null,
+                    HorivyaGlyphs.Outlined.TaskAlt, contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.padding(10.dp).size(24.dp),
                 )
@@ -991,7 +977,7 @@ private fun TaskCard(title: String, canChange: Boolean, onChange: () -> Unit) {
             }
             if (canChange) {
                 Icon(
-                    Icons.Outlined.KeyboardArrowDown, contentDescription = stringResource(R.string.f101_change_task),
+                    HorivyaGlyphs.Outlined.KeyboardArrowDown, contentDescription = stringResource(R.string.f101_change_task),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
             }
@@ -1036,18 +1022,18 @@ private fun Controls(
         when {
             focus.isRunning -> {
                 Button(onClick = onPause, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
-                    Icon(Icons.Outlined.Pause, contentDescription = null, modifier = Modifier.size(28.dp))
+                    Icon(HorivyaGlyphs.Outlined.Pause, contentDescription = null, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.size(10.dp))
                     Text(stringResource(R.string.focus_pause), style = MaterialTheme.typography.titleLarge)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(onClick = onSkip, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
-                        Icon(Icons.Outlined.SkipNext, contentDescription = null)
+                        Icon(HorivyaGlyphs.Outlined.SkipNext, contentDescription = null)
                         Spacer(Modifier.size(8.dp))
                         Text(stringResource(R.string.f101_skip))
                     }
                     OutlinedButton(onClick = onStop, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
-                        Icon(Icons.Outlined.Stop, contentDescription = null)
+                        Icon(HorivyaGlyphs.Outlined.Stop, contentDescription = null)
                         Spacer(Modifier.size(8.dp))
                         Text(stringResource(R.string.f101_finish))
                     }
@@ -1055,12 +1041,12 @@ private fun Controls(
             }
             focus.isPaused -> {
                 Button(onClick = onResume, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
-                    Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(28.dp))
+                    Icon(HorivyaGlyphs.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.size(10.dp))
                     Text(stringResource(R.string.focus_resume), style = MaterialTheme.typography.titleLarge)
                 }
                 OutlinedButton(onClick = onStop, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                    Icon(Icons.Outlined.Stop, contentDescription = null)
+                    Icon(HorivyaGlyphs.Outlined.Stop, contentDescription = null)
                     Spacer(Modifier.size(8.dp))
                     Text(stringResource(R.string.f101_finish))
                 }
@@ -1068,7 +1054,7 @@ private fun Controls(
             focus.hasPending -> {
                 Button(onClick = onStartPending, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
                     Icon(
-                        if (focus.pendingPhase == FocusPhase.WORK) Icons.Outlined.PlayArrow else Icons.Outlined.Spa,
+                        if (focus.pendingPhase == FocusPhase.WORK) HorivyaGlyphs.Outlined.PlayArrow else HorivyaGlyphs.Outlined.Spa,
                         contentDescription = null, modifier = Modifier.size(28.dp),
                     )
                     Spacer(Modifier.size(10.dp))
@@ -1081,13 +1067,13 @@ private fun Controls(
                     )
                 }
                 OutlinedButton(onClick = onStop, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                    Icon(Icons.Outlined.Stop, contentDescription = null)
+                    Icon(HorivyaGlyphs.Outlined.Stop, contentDescription = null)
                     Spacer(Modifier.size(8.dp))
                     Text(stringResource(R.string.f101_finish))
                 }
             }
             else -> Button(onClick = onStart, modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp)) {
-                Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(30.dp))
+                Icon(HorivyaGlyphs.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(30.dp))
                 Spacer(Modifier.size(10.dp))
                 Text(stringResource(R.string.focus_start), style = MaterialTheme.typography.titleLarge)
             }
@@ -1150,7 +1136,7 @@ private fun GuidedBreakCard(
                     Box(
                         Modifier.size((150 * scale).dp).background(
                             MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f),
-                            CircleShape,
+                            HorivyaLeafShape,
                         ),
                     )
                     Box(
@@ -1246,7 +1232,7 @@ private fun StatsCard(overview: FocusOverview) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                Icons.Outlined.LocalFireDepartment, contentDescription = null,
+                                HorivyaGlyphs.Outlined.LocalFireDepartment, contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp),
                             )
                             Text(
@@ -1347,7 +1333,7 @@ private fun ConfigCard(prefs: FocusPrefs, expanded: Boolean, onToggle: () -> Uni
                     .semantics { contentDescription = if (expanded) "collapse" else "expand" },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Outlined.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(HorivyaGlyphs.Outlined.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Column(Modifier.padding(start = 12.dp).weight(1f)) {
                     Text(stringResource(R.string.f101_config_title), style = MaterialTheme.typography.titleMedium)
                     Text(
@@ -1360,7 +1346,7 @@ private fun ConfigCard(prefs: FocusPrefs, expanded: Boolean, onToggle: () -> Uni
                     )
                 }
                 Icon(
-                    if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                    if (expanded) HorivyaGlyphs.Outlined.KeyboardArrowUp else HorivyaGlyphs.Outlined.KeyboardArrowDown,
                     contentDescription = stringResource(if (expanded) R.string.pom102_collapse else R.string.pom102_expand),
                 )
             }
@@ -1442,7 +1428,7 @@ private fun StepperRow(label: String, value: Int, valueText: String, range: IntR
             enabled = value > range.first,
             modifier = Modifier.size(48.dp),
         ) {
-            Icon(Icons.Outlined.Remove, contentDescription = stringResource(R.string.f101_decrease))
+            Icon(HorivyaGlyphs.Outlined.Remove, contentDescription = stringResource(R.string.f101_decrease))
         }
         Text(
             valueText,
@@ -1455,7 +1441,7 @@ private fun StepperRow(label: String, value: Int, valueText: String, range: IntR
             enabled = value < range.last,
             modifier = Modifier.size(48.dp),
         ) {
-            Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.f101_increase))
+            Icon(HorivyaGlyphs.Outlined.Add, contentDescription = stringResource(R.string.f101_increase))
         }
     }
 }
@@ -1502,7 +1488,7 @@ private fun FinishedCard(session: FinishedSession, onCompleteTask: () -> Unit, o
     ) {
         Column(Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                Icon(HorivyaGlyphs.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
                 Text(
                     stringResource(R.string.focus_done_title),
                     style = MaterialTheme.typography.titleMedium,
@@ -1575,7 +1561,7 @@ private fun HistoryRow(item: FocusHistoryItem) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            if (s.completed) Icons.Outlined.CheckCircle else Icons.Outlined.Timer,
+            if (s.completed) HorivyaGlyphs.Outlined.CheckCircle else HorivyaGlyphs.Outlined.Timer,
             contentDescription = null,
             tint = if (s.completed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         )

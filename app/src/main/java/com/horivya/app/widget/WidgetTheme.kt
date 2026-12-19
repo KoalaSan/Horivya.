@@ -33,7 +33,7 @@ import com.horivya.app.ui.common.localizedContext
 /** The theme settings that affect widgets. */
 data class WidgetLook(
     val mode: ThemeMode = ThemeMode.SYSTEM,
-    val dynamicColor: Boolean = true,
+    val dynamicColor: Boolean = false,
     val accent: Accent = Accent.FERN,
     val customHue: Int = 150,
     val customSaturation: Int = 55,

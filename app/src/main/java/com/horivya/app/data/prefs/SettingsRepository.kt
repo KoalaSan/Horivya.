@@ -33,7 +33,12 @@ enum class TaskSort { SMART, DUE_DATE, PRIORITY, CREATED, TITLE, MANUAL }
 data class Settings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val amoledBlack: Boolean = false,
-    val dynamicColor: Boolean = true,
+    /** Off by default since 1.1.0: the leaf green of the logo is the app colour.
+     * Migration is key-presence based: DataStore only holds dynamic_color/accent
+     * when the user actually chose (style picker, switch, accent, onboarding,
+     * backup restore), so an absent key means «never chose» and falls to green,
+     * while any explicit choice, Material You included, is kept untouched. */
+    val dynamicColor: Boolean = false,
     /** Subtle UI animations (transitions, entrances, press feedback). The system "remove animations" setting always wins over this. */
     val animationsEnabled: Boolean = true,
     val accent: Accent = Accent.FERN,

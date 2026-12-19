@@ -22,7 +22,7 @@
     <string name="settings_accent">Accent colour</string>
     <string name="settings_accent_summary">Used for buttons, highlights and progress</string>
     <string name="settings_accent_dynamic_hint">Turn off Material You colours to choose an accent</string>
-    <string name="settings_accent_fern">Fern</string>
+    <string name="settings_accent_fern">Leaf</string>
     <string name="settings_accent_moss">Moss</string>
     <string name="settings_accent_ocean">Ocean</string>
     <string name="settings_accent_dusk">Dusk</string>

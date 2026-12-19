@@ -1,5 +1,7 @@
 package com.horivya.app.ui.update
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import android.content.ActivityNotFoundException
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -15,10 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.SystemUpdate
-import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -252,7 +250,7 @@ private fun UpdateConsentDialog(onAnswer: (Boolean) -> Unit, onPostpone: () -> U
         onDismissRequest = onPostpone,
         shape = MaterialTheme.shapes.extraLarge,
         properties = DialogProperties(dismissOnClickOutside = false),
-        icon = { DialogIcon(Icons.Outlined.Update) },
+        icon = { DialogIcon(HorivyaGlyphs.Outlined.Update) },
         title = { Text(stringResource(R.string.update_consent_title)) },
         text = {
             Column {
@@ -331,7 +329,7 @@ private fun UpdateAvailableDialog(
     AlertDialog(
         onDismissRequest = onLater,
         shape = MaterialTheme.shapes.extraLarge,
-        icon = { DialogIcon(Icons.Outlined.SystemUpdate) },
+        icon = { DialogIcon(HorivyaGlyphs.Outlined.SystemUpdate) },
         title = { Text(stringResource(R.string.update_available_title, release.versionName)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -401,7 +399,7 @@ private fun UpdateAvailableDialog(
                         ),
                     )
                 } else {
-                    Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(HorivyaGlyphs.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
                         stringResource(

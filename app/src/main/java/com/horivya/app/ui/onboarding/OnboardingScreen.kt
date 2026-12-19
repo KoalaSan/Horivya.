@@ -1,5 +1,7 @@
 package com.horivya.app.ui.onboarding
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import android.Manifest
 import android.app.AlarmManager
 import android.content.ActivityNotFoundException
@@ -25,14 +27,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccessAlarm
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
@@ -117,6 +111,7 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
     LaunchedEffect(theme, accent) {
         app.container.settings.setThemeMode(theme)
         app.container.settings.setAccent(accent)
+        if (accent != initial.accent) app.container.settings.setDynamicColor(false)
     }
 
     fun saveProgress(next: Int) {
@@ -398,7 +393,7 @@ private fun PermissionsStep(onContinue: () -> Unit) {
     Spacer(Modifier.height(16.dp))
 
     PermissionCard(
-        icon = { Icon(Icons.Outlined.NotificationsActive, contentDescription = null) },
+        icon = { Icon(HorivyaGlyphs.Outlined.NotificationsActive, contentDescription = null) },
         title = stringResource(R.string.perm101_notifications_title),
         description = stringResource(R.string.perm101_notifications_desc),
         granted = notificationsOk,
@@ -426,7 +421,7 @@ private fun PermissionsStep(onContinue: () -> Unit) {
     )
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         PermissionCard(
-            icon = { Icon(Icons.Outlined.AccessAlarm, contentDescription = null) },
+            icon = { Icon(HorivyaGlyphs.Outlined.AccessAlarm, contentDescription = null) },
             title = stringResource(R.string.perm101_exact_title),
             description = stringResource(R.string.perm101_exact_desc),
             granted = exactOk,
@@ -442,7 +437,7 @@ private fun PermissionsStep(onContinue: () -> Unit) {
         )
     }
     PermissionCard(
-        icon = { Icon(Icons.Outlined.Event, contentDescription = null) },
+        icon = { Icon(HorivyaGlyphs.Outlined.Event, contentDescription = null) },
         title = stringResource(R.string.perm101_calendar_title),
         description = stringResource(R.string.perm101_calendar_desc),
         granted = calendarRead && calendarWrite,
@@ -458,7 +453,7 @@ private fun PermissionsStep(onContinue: () -> Unit) {
         onOpenSettings = { openAppDetails(context) },
     )
     PermissionCard(
-        icon = { Icon(Icons.Outlined.Mic, contentDescription = null) },
+        icon = { Icon(HorivyaGlyphs.Outlined.Mic, contentDescription = null) },
         title = stringResource(R.string.perm101_mic_title),
         description = stringResource(R.string.perm101_mic_desc),
         granted = micOk,
@@ -472,7 +467,7 @@ private fun PermissionsStep(onContinue: () -> Unit) {
         onOpenSettings = { openAppDetails(context) },
     )
     PermissionCard(
-        icon = { Icon(Icons.Outlined.SystemUpdate, contentDescription = null) },
+        icon = { Icon(HorivyaGlyphs.Outlined.SystemUpdate, contentDescription = null) },
         title = stringResource(R.string.perm101_install_title),
         description = stringResource(R.string.perm101_install_desc),
         granted = installOk,
@@ -527,7 +522,7 @@ private fun PermissionCard(
                     modifier = Modifier.padding(start = 12.dp).weight(1f),
                 )
                 Icon(
-                    if (granted) Icons.Outlined.CheckCircle else Icons.Outlined.Schedule,
+                    if (granted) HorivyaGlyphs.Outlined.CheckCircle else HorivyaGlyphs.Outlined.Schedule,
                     contentDescription = null,
                     tint = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),

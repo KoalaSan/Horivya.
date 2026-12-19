@@ -119,6 +119,7 @@ object Notifications {
         val snooze = NotificationPrefs.snoozeMinutes(context)
         val builder = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
             .setSmallIcon(R.drawable.ic_stat_horivya)
+            .setColor(0xFF245C43.toInt())
             .setContentTitle(PrivacyMask.title(privateMode, task.title, context.getString(R.string.c105_private_task)))
             .setContentText(text.ifEmpty { context.getString(R.string.notification_reminder_fallback) })
             .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(unfinished, due, PrivacyMask.detail(privateMode, task.notes)).joinToString("\n")))
@@ -145,6 +146,7 @@ object Notifications {
         val snooze = NotificationPrefs.snoozeMinutes(context)
         val builder = NotificationCompat.Builder(context, CHANNEL_ROUTINES)
             .setSmallIcon(R.drawable.ic_stat_horivya)
+            .setColor(0xFF245C43.toInt())
             .setContentTitle(
                 if (PrivacyMode.isOn(context)) context.getString(R.string.c105_private_routine)
                 else "${routine.emoji} ${routine.name}",
@@ -170,6 +172,7 @@ object Notifications {
         lines.take(3).forEach { style.addLine(it) }
         val builder = NotificationCompat.Builder(context, CHANNEL_AGENDA)
             .setSmallIcon(R.drawable.ic_stat_horivya)
+            .setColor(0xFF245C43.toInt())
             .setContentTitle(title)
             .setContentText(lines.firstOrNull() ?: "")
             .setStyle(style)
@@ -182,6 +185,7 @@ object Notifications {
         if (!canPost(context)) return
         val builder = NotificationCompat.Builder(context, CHANNEL_FOCUS)
             .setSmallIcon(R.drawable.ic_stat_horivya)
+            .setColor(0xFF245C43.toInt())
             .setContentTitle(title)
             .setContentText(text)
             .setContentIntent(openIntent(context, "horivya://focus", FOCUS_NOTIFICATION_ID))
@@ -196,6 +200,7 @@ object Notifications {
             ?: context.getString(R.string.update_notification_text)
         val builder = NotificationCompat.Builder(context, CHANNEL_UPDATES)
             .setSmallIcon(R.drawable.ic_stat_horivya)
+            .setColor(0xFF245C43.toInt())
             .setContentTitle(context.getString(R.string.update_available_title, versionName))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(notes.ifBlank { text }))
@@ -217,6 +222,7 @@ object Notifications {
         )
         val builder = NotificationCompat.Builder(context, CHANNEL_BACKUPS)
             .setSmallIcon(R.drawable.ic_stat_horivya)
+            .setColor(0xFF245C43.toInt())
             .setContentTitle(context.getString(R.string.backup_reminder_title))
             .setContentText(text)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
@@ -235,6 +241,7 @@ object Notifications {
         if (lines.size > 6) style.setSummaryText(context.getString(R.string.agenda_more, lines.size - 6))
         val builder = NotificationCompat.Builder(context, CHANNEL_AGENDA)
             .setSmallIcon(R.drawable.ic_stat_horivya)
+            .setColor(0xFF245C43.toInt())
             .setContentTitle(title)
             .setContentText(lines.first())
             .setStyle(style)
@@ -250,6 +257,7 @@ object Notifications {
         if (!canPost(context)) return false
         val builder = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
             .setSmallIcon(R.drawable.ic_stat_horivya)
+            .setColor(0xFF245C43.toInt())
             .setContentTitle(context.getString(R.string.alerts102_test_title))
             .setContentText(context.getString(R.string.alerts102_test_text))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
@@ -286,6 +294,7 @@ object Notifications {
         }
         val builder = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
             .setSmallIcon(R.drawable.ic_stat_horivya)
+            .setColor(0xFF245C43.toInt())
             .setContentTitle(context.resources.getQuantityString(R.plurals.alerts102_group_title, children, children))
             .setContentText(context.getString(R.string.alerts102_group_text))
             .setGroup(GROUP_TASKS)

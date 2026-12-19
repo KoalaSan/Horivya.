@@ -28,16 +28,17 @@ import com.horivya.app.data.prefs.DensityMode
 import com.horivya.app.data.prefs.TextSize
 import com.horivya.app.data.prefs.ThemeMode
 
-/** Seed colours of the accent palettes offered when dynamic colour is off. */
+/** Seed colours of the accent palettes. FERN is the H-hoja logo green
+ * (#245C43 forest, turquoise companion) and the app default since 1.1.0. */
 fun Accent.seed(): Color = when (this) {
-    Accent.FERN -> Color(0xFF2F6B4F)
+    Accent.FERN -> Color(0xFF245C43)
     Accent.MOSS -> Color(0xFF5B6B2A)
     Accent.OCEAN -> Color(0xFF256A7C)
     Accent.DUSK -> Color(0xFF5A5891)
     Accent.CLAY -> Color(0xFF9A5A3A)
     Accent.TOMI_ROSE -> Color(0xFFC94F63)
     Accent.LAVENDER -> Color(0xFF7A6BC2)
-    Accent.CUSTOM -> Color(0xFF2F6B4F)
+    Accent.CUSTOM -> Color(0xFF245C43)
 }
 
 /** Seed from the user's own hue/saturation sliders. */
@@ -60,12 +61,12 @@ data class HorivyaColors(
 
 val LocalHorivyaColors = staticCompositionLocalOf {
     HorivyaColors(
-        Color(0xFFC0392B), Color(0xFFD08A1E), Color(0xFF3A7CA5), Color(0xFFB3261E), Color(0xFF2F6B4F), emptyList(),
+        Color(0xFFC0392B), Color(0xFFD08A1E), Color(0xFF3A7CA5), Color(0xFFB3261E), Color(0xFF245C43), emptyList(),
     )
 }
 
 private val listPaletteLight = listOf(
-    Color(0xFF2F6B4F), Color(0xFF256A7C), Color(0xFF5A5891), Color(0xFF9A5A3A), Color(0xFFB0475E),
+    Color(0xFF245C43), Color(0xFF15917B), Color(0xFF5A5891), Color(0xFF9A5A3A), Color(0xFFB0475E),
     Color(0xFF8A6D1F), Color(0xFF4E6A2C), Color(0xFF4A5C6A),
 )
 private val listPaletteDark = listOf(
@@ -91,15 +92,20 @@ val HorivyaTypography = Typography().let { t ->
     )
 }
 
+/**
+ * Expressive shapes with a leaf lean (1.1.0): the two diagonal corners are
+ * generous, the other two tighter, echoing the leaf of the logo on every
+ * card, sheet and dialog without hurting readability.
+ */
 val HorivyaShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp),
-    largeIncreased = RoundedCornerShape(28.dp),
-    extraLargeIncreased = RoundedCornerShape(40.dp),
-    extraExtraLarge = RoundedCornerShape(48.dp),
+    medium = RoundedCornerShape(topStart = 20.dp, topEnd = 12.dp, bottomEnd = 20.dp, bottomStart = 12.dp),
+    large = RoundedCornerShape(topStart = 28.dp, topEnd = 16.dp, bottomEnd = 28.dp, bottomStart = 16.dp),
+    extraLarge = RoundedCornerShape(topStart = 36.dp, topEnd = 20.dp, bottomEnd = 36.dp, bottomStart = 20.dp),
+    largeIncreased = RoundedCornerShape(topStart = 32.dp, topEnd = 18.dp, bottomEnd = 32.dp, bottomStart = 18.dp),
+    extraLargeIncreased = RoundedCornerShape(topStart = 44.dp, topEnd = 24.dp, bottomEnd = 44.dp, bottomStart = 24.dp),
+    extraExtraLarge = RoundedCornerShape(topStart = 52.dp, topEnd = 28.dp, bottomEnd = 52.dp, bottomStart = 28.dp),
 )
 
 /** Small text used for metadata (due labels, counts). */
@@ -108,7 +114,7 @@ val MetaTextStyle: TextStyle @Composable get() = MaterialTheme.typography.labelM
 @Composable
 fun HorivyaTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     amoledBlack: Boolean = false,
     accent: Accent = Accent.FERN,
     customHue: Int = 150,
@@ -134,7 +140,7 @@ fun HorivyaTheme(
     val semantic = if (dark) {
         HorivyaColors(Color(0xFFFFB4A9), Color(0xFFF2C063), Color(0xFF98CBEF), Color(0xFFFFB4AB), Color(0xFF8FD3AE), listPaletteDark)
     } else {
-        HorivyaColors(Color(0xFFC0392B), Color(0xFF96600F), Color(0xFF2F72A0), Color(0xFFB3261E), Color(0xFF2F6B4F), listPaletteLight)
+        HorivyaColors(Color(0xFFC0392B), Color(0xFF96600F), Color(0xFF2F72A0), Color(0xFFB3261E), Color(0xFF245C43), listPaletteLight)
     }
 
     val view = LocalView.current

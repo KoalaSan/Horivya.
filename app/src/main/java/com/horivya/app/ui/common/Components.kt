@@ -26,23 +26,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Notes
-import androidx.compose.material.icons.outlined.Alarm
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.outlined.PauseCircle
-import androidx.compose.material.icons.outlined.EventRepeat
-import androidx.compose.material.icons.outlined.HourglassEmpty
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material.icons.outlined.Today
-import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.AssistChip
@@ -187,7 +170,7 @@ fun TaskCheckbox(
         ) {
             if (checked) {
                 Icon(
-                    Icons.Outlined.Check, null,
+                    HorivyaGlyphs.Outlined.Check, null,
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(16.dp).scale(scale),
                 )
@@ -306,7 +289,7 @@ fun TaskItem(
                                         Formatters.relativeDay(context, Instant.ofEpochMilli(t.completedAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate(), today)
                                     } else Formatters.taskDueLabel(context, t.dueScope, t.dueDate, t.dueTime, today)
                                     MetaChip(
-                                        if (t.isPlan) Icons.Outlined.DateRange else Icons.Outlined.Event, label,
+                                        if (t.isPlan) HorivyaGlyphs.Outlined.DateRange else HorivyaGlyphs.Outlined.Event, label,
                                         if (overdue) c.overdue else muted,
                                     )
                                 }
@@ -320,7 +303,7 @@ fun TaskItem(
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             Icon(
-                                                Icons.Outlined.HourglassEmpty, null,
+                                                HorivyaGlyphs.Outlined.HourglassEmpty, null,
                                                 tint = MaterialTheme.colorScheme.onTertiaryContainer,
                                                 modifier = Modifier.size(14.dp),
                                             )
@@ -334,16 +317,16 @@ fun TaskItem(
                                         }
                                     }
                                 }
-                                if (paused) MetaChip(Icons.Outlined.PauseCircle, stringResource(R.string.paused), muted)
-                                else if (t.isRecurring) MetaChip(Icons.Outlined.Repeat, null, muted)
+                                if (paused) MetaChip(HorivyaGlyphs.Outlined.PauseCircle, stringResource(R.string.paused), muted)
+                                else if (t.isRecurring) MetaChip(HorivyaGlyphs.Outlined.Repeat, null, muted)
                                 if (streak >= 2 && !t.isCompleted) StreakChip(streak)
-                                if (row.reminderCount > 0 && !t.isCompleted) MetaChip(Icons.Outlined.Alarm, null, muted)
+                                if (row.reminderCount > 0 && !t.isCompleted) MetaChip(HorivyaGlyphs.Outlined.Alarm, null, muted)
                                 if (canExpand) {
                                     SubtaskChip(row.subtaskDone, row.subtaskTotal, subtasksOpen) { subtasksOpen = !subtasksOpen }
                                 } else if (row.subtaskTotal > 0) {
-                                    MetaChip(Icons.Outlined.Checklist, "${row.subtaskDone}/${row.subtaskTotal}", muted)
+                                    MetaChip(HorivyaGlyphs.Outlined.Checklist, "${row.subtaskDone}/${row.subtaskTotal}", muted)
                                 }
-                                if (t.notes.isNotBlank()) MetaChip(Icons.AutoMirrored.Outlined.Notes, null, muted)
+                                if (t.notes.isNotBlank()) MetaChip(HorivyaGlyphs.AutoMirrored.Outlined.Notes, null, muted)
                                 if (showList && row.listName != null) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Box(Modifier.size(8.dp).clip(CircleShape).background(listColor(row.listColor)))
@@ -358,26 +341,26 @@ fun TaskItem(
                         }
                     }
                     if (t.pinned) {
-                        Icon(Icons.Outlined.PushPin, stringResource(R.string.pinned), tint = muted, modifier = Modifier.size(18.dp))
+                        Icon(HorivyaGlyphs.Outlined.PushPin, stringResource(R.string.pinned), tint = muted, modifier = Modifier.size(18.dp))
                     }
                     if (!selectionMode && !t.isCompleted && (onPostponeUnfinished != null || (overdue && onMoveToToday != null))) {
                         var menuOpen by remember { mutableStateOf(false) }
                         Box {
                             IconButton(onClick = { menuOpen = true }) {
-                                Icon(Icons.Outlined.MoreVert, stringResource(R.string.action_more), tint = muted)
+                                Icon(HorivyaGlyphs.Outlined.MoreVert, stringResource(R.string.action_more), tint = muted)
                             }
                             DropdownMenu(menuOpen, onDismissRequest = { menuOpen = false }) {
                                 if (overdue && onMoveToToday != null) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.unfinished_move_today)) },
-                                        leadingIcon = { Icon(Icons.Outlined.Today, null) },
+                                        leadingIcon = { Icon(HorivyaGlyphs.Outlined.Today, null) },
                                         onClick = { menuOpen = false; onMoveToToday() },
                                     )
                                 }
                                 if (onPostponeUnfinished != null) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.unfinished_postpone_action)) },
-                                        leadingIcon = { Icon(Icons.Outlined.EventRepeat, null) },
+                                        leadingIcon = { Icon(HorivyaGlyphs.Outlined.EventRepeat, null) },
                                         onClick = { menuOpen = false; onPostponeUnfinished() },
                                     )
                                 }
@@ -414,8 +397,8 @@ fun TaskItem(
         backgroundContent = {
             val dir = state.dismissDirection
             val (bg, icon, align) = when (dir) {
-                SwipeToDismissBoxValue.StartToEnd -> Triple(MaterialTheme.colorScheme.primaryContainer, Icons.Outlined.Check, Alignment.CenterStart)
-                SwipeToDismissBoxValue.EndToStart -> Triple(MaterialTheme.colorScheme.errorContainer, Icons.Outlined.Delete, Alignment.CenterEnd)
+                SwipeToDismissBoxValue.StartToEnd -> Triple(MaterialTheme.colorScheme.primaryContainer, HorivyaGlyphs.Outlined.Check, Alignment.CenterStart)
+                SwipeToDismissBoxValue.EndToStart -> Triple(MaterialTheme.colorScheme.errorContainer, HorivyaGlyphs.Outlined.Delete, Alignment.CenterEnd)
                 else -> Triple(Color.Transparent, null, Alignment.Center)
             }
             Box(
@@ -436,7 +419,7 @@ fun StreakChip(count: Int, modifier: Modifier = Modifier) {
         modifier.semantics(mergeDescendants = true) { contentDescription = label },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Outlined.LocalFireDepartment, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(16.dp))
+        Icon(HorivyaGlyphs.Outlined.LocalFireDepartment, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(2.dp))
         Text(count.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary, maxLines = 1)
     }
@@ -478,7 +461,7 @@ fun EmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.size(80.dp).clip(MaterialTheme.shapes.extraLarge).background(MaterialTheme.colorScheme.primaryContainer),
+            Modifier.size(80.dp).clip(HorivyaLeafShape).background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
             Image(
@@ -621,7 +604,7 @@ fun AiQuickActions(actions: List<Pair<Int, Int>>, onAsk: (String) -> Unit, modif
     Column(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)) {
             Icon(
-                Icons.Filled.AutoAwesome, null,
+                HorivyaGlyphs.Filled.AutoAwesome, null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(16.dp),
             )

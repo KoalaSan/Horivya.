@@ -18,7 +18,11 @@ import kotlin.math.pow
  * and recognisable (Tomi rose looks rose, lavender looks lavender) while its ink — white or a
  * dark tone of the same hue — always clears WCAG 4.5:1. Luminous hues (yellow, cyan, bright
  * green) keep their vivid lightness and take dark ink instead of being muddied to fit white text.
- * The tertiary is derived from the seed by hue rotation, never a fixed brown.
+ * The tertiary is derived from the seed by a +32 degree hue rotation (the
+ * turquoise of the logo gradient for the leaf green), never a fixed brown.
+ * Only truly luminous hues (white ink under 2.6:1, e.g. yellow) keep a bright
+ * primary with dark ink; greens darken until white ink and primary-on-surface
+ * both clear AA, so the leaf primary reads as text and icon on light surfaces.
  */
 
 /** HSL components of a colour: hue 0..360, saturation/lightness 0..1. */
@@ -91,7 +95,7 @@ internal fun vividPrimary(seed: Color): Pair<Color, Color> {
     var primary = hslColor(hsl.hue, saturation, lightness)
     val whiteRatio = contrastRatio(Color.White, primary)
     val darkRatio = contrastRatio(darkInk, primary)
-    if (whiteRatio < 4.65 && darkRatio >= 5.2 && whiteRatio < 3.6) return primary to darkInk
+    if (whiteRatio < 4.65 && darkRatio >= 5.2 && whiteRatio < 2.6) return primary to darkInk
     while (contrastRatio(Color.White, primary) < 4.65 && lightness > 0.24f) {
         lightness -= 0.02f
         primary = hslColor(hsl.hue, saturation, lightness)
@@ -102,7 +106,7 @@ internal fun vividPrimary(seed: Color): Pair<Color, Color> {
 /** Tertiary seed: the accent hue rotated, so every palette gets its own companion colour. */
 internal fun tertiarySeed(seed: Color): Color {
     val hsl = seed.toHsl()
-    return hslColor(hsl.hue + 55f, (hsl.saturation * 0.85f).coerceIn(0.30f, 0.75f), 0.42f)
+    return hslColor(hsl.hue + 32f, (hsl.saturation * 0.85f).coerceIn(0.30f, 0.75f), 0.42f)
 }
 
 /** Full light scheme derived from [seed]; every role material3 1.3.2 exposes is defined. */

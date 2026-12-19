@@ -46,6 +46,7 @@ object FocusNotification {
         }
         val builder = NotificationCompat.Builder(context, Notifications.CHANNEL_FOCUS)
             .setSmallIcon(R.drawable.ic_stat_horivya)
+            .setColor(0xFF245C43.toInt())
             .setContentTitle(title)
             .setContentText(text)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
@@ -74,6 +75,7 @@ object FocusNotification {
         if (!Notifications.canPost(context)) return
         val builder = NotificationCompat.Builder(context, Notifications.CHANNEL_FOCUS)
             .setSmallIcon(R.drawable.ic_stat_horivya)
+            .setColor(0xFF245C43.toInt())
             .setContentTitle(title)
             .setContentText(text)
             .setCategory(NotificationCompat.CATEGORY_ALARM)

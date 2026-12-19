@@ -1,5 +1,7 @@
 package com.horivya.app.ui.shopping
 
+import com.horivya.app.ui.common.HorivyaGlyphs
+
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
@@ -23,10 +25,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -115,7 +113,7 @@ fun ShoppingEntryBar(
                     if (!typing) {
                         item(key = "label") {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Outlined.History, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                                Icon(HorivyaGlyphs.Outlined.History, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
                                 Text(
                                     stringResource(R.string.shopping_buy_again),
@@ -134,7 +132,7 @@ fun ShoppingEntryBar(
                             onClick = { onPickMemory(memory) },
                             interactionSource = chipInteraction,
                             label = { Text(label, maxLines = 1) },
-                            icon = { Icon(Icons.Outlined.Add, null, Modifier.size(16.dp)) },
+                            icon = { Icon(HorivyaGlyphs.Outlined.Add, null, Modifier.size(16.dp)) },
                             modifier = Modifier.animateItem().heightIn(min = 48.dp).pressScale(chipInteraction),
                         )
                     }
@@ -178,7 +176,7 @@ fun ShoppingEntryBar(
                 Spacer(Modifier.width(8.dp))
                 val addInteraction = remember { MutableInteractionSource() }
                 FilledIconButton(onClick = onSubmit, enabled = typing, interactionSource = addInteraction, modifier = Modifier.size(52.dp).pressScale(addInteraction, pressedScale = 0.94f)) {
-                    Icon(Icons.Outlined.Add, stringResource(R.string.shopping_add_item))
+                    Icon(HorivyaGlyphs.Outlined.Add, stringResource(R.string.shopping_add_item))
                 }
             }
         }
@@ -216,7 +214,7 @@ private fun DuplicateBanner(
                     }
                 }
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Outlined.Close, stringResource(R.string.shopping_duplicate_keep), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Icon(HorivyaGlyphs.Outlined.Close, stringResource(R.string.shopping_duplicate_keep), tint = MaterialTheme.colorScheme.onSecondaryContainer)
                 }
             }
             Spacer(Modifier.height(4.dp))

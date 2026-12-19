@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp"
     android:viewportWidth="48" android:viewportHeight="48">
-    <!-- «H hoja» brand: pale leaf background, turquoise ring, forest-green glyph. -->
+    <!-- «H hoja» brand: pale leaf background, turquoise ring, own forest-green glyph. -->
     <path android:fillColor="#EAF6EF" android:strokeColor="#15917B" android:strokeWidth="2" android:pathData="M24,24m-23,0a23,23 0,1 1,46 0a23,23 0,1 1,-46 0"/>
     <group android:translateX="12" android:translateY="12">
-        <path android:fillColor="#245C43" android:pathData="M19,13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+        <path android:fillColor="#00000000" android:strokeColor="#245C43" android:strokeWidth="2.1" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M6.5 12 L17.5 12"/>
+        <path android:fillColor="#00000000" android:strokeColor="#245C43" android:strokeWidth="2.1" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12 6.5 L12 17.5"/>
     </group>
 </vector>
