@@ -27,12 +27,17 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Repeat
+import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.NotificationsOff
@@ -44,7 +49,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -65,6 +69,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -80,6 +85,7 @@ import com.horivya.app.HorivyaApp
 import com.horivya.app.R
 import com.horivya.app.data.db.TaskRow
 import com.horivya.app.reminders.Notifications
+import com.horivya.app.ui.availability.GoogleEventsSection
 import com.horivya.app.ui.common.EmptyState
 import com.horivya.app.ui.common.fabLabel
 import com.horivya.app.ui.common.Formatters
@@ -111,6 +117,9 @@ fun TodayScreen(nav: AppNavigator) {
         val planned = app.container.database.taskDao().observeWeeklyGoal(weekStart, weekStart.plusDays(6))
         app.container.gamification.observeSummary(planned, state.date, weekStart)
     }.collectAsStateWithLifecycle(null)
+    // Real pending shopping count across every list; null until the first emission so we never flash a fake zero.
+    val shoppingLeft by remember(app) { app.container.shopping.observeLists() }
+        .collectAsStateWithLifecycle(initialValue = null)
     TaskEventsEffect(vm)
 
     var notificationsAllowed by remember { mutableStateOf(true) }
@@ -178,11 +187,32 @@ fun TodayScreen(nav: AppNavigator) {
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "header") { TodayHeader(state) }
-            gamification?.let { points -> item(key = "gamification") { GamificationCard(points, onClick = nav::openInsights) } }
+            // Goals band: only when the user actually wrote goals in onboarding; never invented.
+            val goals = settings.personalGoals.lines()
+                .map { it.trim().trimStart('-', '•', '*').trim() }
+                .filter { it.isNotBlank() }
+            if (goals.isNotEmpty()) {
+                item(key = "goals") { GoalsBand(goals) }
+            }
             item(key = "ai-hero") { AiHeroCard(nav) }
             state.overdue.firstOrNull()?.let { overdue ->
-                item(key = "ai-suggestion") { AiSuggestionCard(overdue.task.title, nav) }
+                item(key = "ai-suggestion") {
+                    var dismissedFor by rememberSaveable { mutableStateOf<Long?>(null) }
+                    if (dismissedFor != overdue.task.id) {
+                        AiSuggestionCard(overdue.task.title, nav, onDismiss = { dismissedFor = overdue.task.id })
+                    }
+                }
             }
+            item(key = "shortcuts") {
+                ShortcutsRow(
+                    shoppingLeft = shoppingLeft?.sumOf { it.remaining },
+                    routinesLeft = state.routinesLeft,
+                    routinesToday = state.routines.size,
+                    onShopping = nav::openShopping,
+                    onRoutines = nav::openRoutines,
+                )
+            }
+            gamification?.let { points -> item(key = "gamification") { GamificationCard(points, onClick = nav::openInsights) } }
 
             if (!notificationsAllowed && state.hasReminders) {
                 item(key = "notif-banner") {
@@ -197,7 +227,7 @@ fun TodayScreen(nav: AppNavigator) {
             if (state.overdue.isNotEmpty()) {
                 item(key = "overdue-h") {
                     SectionHeader(
-                        stringResource(R.string.overdue), count = state.overdue.size, color = LocalHorivyaColors.current.overdue,
+                        stringResource(R.string.today100_overdue_section), count = state.overdue.size, color = LocalHorivyaColors.current.overdue,
                         trailing = {
                             TextButton(onClick = vm::moveOverdueToToday) { Text(stringResource(R.string.today_move_to_today)) }
                         },
@@ -206,22 +236,18 @@ fun TodayScreen(nav: AppNavigator) {
                 items(state.overdue, key = { "o${it.task.id}" }) { row -> TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0, Modifier.animateItem(), ::toggleWithPoints) }
             }
 
+            // Google Calendar events for today (renders nothing when not connected / none).
+            item(key = "gcal") { GoogleEventsSection(app.container.googleCalendar, state.date) }
+
             item(key = "today-h") {
                 SectionHeader(stringResource(R.string.today), count = state.dueToday.size.takeIf { it > 0 })
             }
             if (state.dueToday.isEmpty() && state.overdue.isEmpty()) {
                 item(key = "empty") {
-                    val organizePrompt = stringResource(R.string.today_ai_organize_prompt)
+                    // No action here: the AI hero above already offers organising, and the FAB adds tasks.
                     EmptyState(
                         title = stringResource(if (state.completedToday.isEmpty()) R.string.today_empty_title else R.string.today_all_done_title),
                         message = stringResource(if (state.completedToday.isEmpty()) R.string.today_empty_message else R.string.today_all_done_message),
-                        action = {
-                            FilledTonalButton(onClick = { nav.openAi(organizePrompt) }) {
-                                Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.today_ai_ask))
-                            }
-                        },
                     )
                 }
             } else if (state.dueToday.isEmpty()) {
@@ -329,7 +355,7 @@ private fun AiHeroCard(nav: AppNavigator) {
     Card(
         onClick = { nav.openAi() },
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
     ) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -366,8 +392,8 @@ private fun AiHeroCard(nav: AppNavigator) {
                 }
             }
             // Quick starts, like the prototype hero: each leaves its request in the AI draft.
+            // The big button below is «Organízamelo»; chips are the other quick starts, no duplicates.
             val heroChips = listOf(
-                R.string.today_ai_organize to R.string.today_ai_organize_prompt,
                 R.string.ai_action_organise_week to R.string.ai_action_organise_week_prompt,
                 R.string.ai_example_capture_chip to R.string.ai_example_capture_prompt,
             )
@@ -406,7 +432,7 @@ private fun AiHeroCard(nav: AppNavigator) {
 }
 
 @Composable
-private fun AiSuggestionCard(overdueTitle: String, nav: AppNavigator) {
+private fun AiSuggestionCard(overdueTitle: String, nav: AppNavigator, onDismiss: () -> Unit) {
     val prompt = stringResource(R.string.today_suggestion_prompt, overdueTitle)
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -431,6 +457,111 @@ private fun AiSuggestionCard(overdueTitle: String, nav: AppNavigator) {
             TextButton(onClick = { nav.openAi(prompt) }) {
                 Text(stringResource(R.string.today_suggestion_action))
             }
+            IconButton(onClick = onDismiss) {
+                Icon(
+                    Icons.Outlined.Close,
+                    stringResource(R.string.today100_suggestion_dismiss),
+                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+            }
+        }
+    }
+}
+
+/** The user's own goals from onboarding, as a quiet band. Hidden entirely when there are none. */
+@Composable
+private fun GoalsBand(goals: List<String>) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    ) {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Outlined.Flag, null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.today100_goals_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
+            goals.take(3).forEach { goal ->
+                Text(
+                    goal,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/** Compra / Rutinas shortcuts with real pending counts, two columns like the prototype. */
+@Composable
+private fun ShortcutsRow(
+    shoppingLeft: Int?,
+    routinesLeft: Int,
+    routinesToday: Int,
+    onShopping: () -> Unit,
+    onRoutines: () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        ShortcutCard(
+            icon = Icons.Outlined.ShoppingCart,
+            title = stringResource(R.string.today100_shopping),
+            subtitle = when {
+                shoppingLeft == null -> ""
+                shoppingLeft == 0 -> stringResource(R.string.today100_shopping_clear)
+                else -> pluralStringResource(R.plurals.today100_shopping_left, shoppingLeft, shoppingLeft)
+            },
+            onClick = onShopping,
+            modifier = Modifier.weight(1f),
+        )
+        ShortcutCard(
+            icon = Icons.Outlined.Repeat,
+            title = stringResource(R.string.nav_routines),
+            subtitle = when {
+                routinesToday == 0 -> stringResource(R.string.today100_routines_none)
+                routinesLeft == 0 -> stringResource(R.string.today100_routines_done)
+                else -> pluralStringResource(R.plurals.today100_routines_left, routinesLeft, routinesLeft)
+            },
+            onClick = onRoutines,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun ShortcutCard(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Card(
+        onClick = onClick,
+        modifier = modifier.semantics(mergeDescendants = true) { contentDescription = "$title. $subtitle" },
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                Modifier.size(40.dp).clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(22.dp))
+            }
+            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -504,6 +635,11 @@ private fun TodayHeader(state: TodayState) {
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
+                        stringResource(R.string.today100_your_day),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                    )
+                    Text(
                         if (state.remaining == 0) stringResource(R.string.today_summary_clear)
                         else context.resources.getQuantityString(R.plurals.today_summary_left, state.remaining, state.remaining),
                         style = MaterialTheme.typography.titleLarge,
@@ -547,7 +683,7 @@ private fun RoutineChip(r: RoutineSummary, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.large,
         modifier = Modifier.widthIn(min = 150.dp, max = 220.dp).semantics(mergeDescendants = true) {
             contentDescription = "${r.name}, ${r.done} / ${r.total}" + if (r.streak >= 2) ", $streakText" else ""
         },
@@ -594,7 +730,7 @@ private fun ReminderRow(row: TaskRow, onClick: () -> Unit) {
     val at = row.task.nextReminderAt ?: return
     val time = java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault())
     Row(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onClick)
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(onClick = onClick)
             .background(MaterialTheme.colorScheme.surfaceContainerLow).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
