@@ -2,8 +2,10 @@ package com.horivya.app.ui.focus
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,8 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -41,8 +46,10 @@ import com.horivya.app.ui.common.LocalAnimationsEnabled
 import com.horivya.app.ui.common.rememberAnimationsEnabled
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.abs
 import kotlin.math.sin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** How Tomi, Horivya's tomato, feels right now. One mood per Pomodoro situation. */
 enum class TomatoMood {
@@ -63,7 +70,9 @@ enum class TomatoMood {
 }
 
 /**
- * Tomi, Horivya's own tomato mascot, drawn from scratch in Compose Canvas: a round
+ * Tomi, Horivya's own tomato mascot, drawn from scratch in Compose Canvas as a
+ * pseudo-3D character (sphere shading, specular, rim light, parallax face/leaves;
+ * drag to turn him, he springs back): a round
  * soft pink-red tomato with a green leafy calyx, cheeks and a shine. No image assets
  * and no extra dependencies; the drawing scales to whatever square [modifier] gives
  * it (a `Modifier.size(180.dp)` is a good Pomodoro size), and the fixed palette reads
@@ -110,12 +119,18 @@ fun TomatoMascot(
     mood: TomatoMood,
     modifier: Modifier = Modifier,
     timerText: String? = null,
+    progress: Float? = null,
 ) {
     val animationsEnabled = rememberAnimationsEnabled()
     // One looping 0..1 phase drives every mood; the pose maths lives in the draw
     // phase. A cancellable Animatable (not an infinite transition) so a still Tomi
     // runs no animation clock and Compose tests can always reach idle.
     val phase = remember { Animatable(0f) }
+    // Pseudo-3D orientation: drag turns Tomi (yaw -1..1, pitch -1..1); on release
+    // he springs back with a little overshoot. Read only in the draw phase.
+    val yaw = remember { Animatable(0f) }
+    val pitch = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(mood, animationsEnabled) {
         if (!animationsEnabled || mood == TomatoMood.Paused) {
             phase.snapTo(0f)
@@ -156,9 +171,39 @@ fun TomatoMascot(
             Canvas(
                 Modifier
                     .size(side)
-                    .semantics { contentDescription = description },
+                    .semantics { contentDescription = description }
+                    .pointerInput(animationsEnabled) {
+                        if (!animationsEnabled) return@pointerInput
+                        val tracker = VelocityTracker()
+                        detectDragGestures(
+                            onDragStart = { tracker.resetTracking() },
+                            onDragEnd = {
+                                val velocity = tracker.calculateVelocity()
+                                scope.launch {
+                                    // Inertia: fling a touch further, then spring home.
+                                    val fling = (yaw.value + velocity.x / 4000f).coerceIn(-1f, 1f)
+                                    yaw.animateTo(fling, tween(160))
+                                    yaw.animateTo(0f, spring(dampingRatio = 0.55f, stiffness = 120f))
+                                }
+                                scope.launch {
+                                    pitch.animateTo(0f, spring(dampingRatio = 0.6f, stiffness = 120f))
+                                }
+                            },
+                            onDragCancel = {
+                                scope.launch { yaw.animateTo(0f, spring(dampingRatio = 0.6f)) }
+                                scope.launch { pitch.animateTo(0f, spring(dampingRatio = 0.6f)) }
+                            },
+                        ) { change, drag ->
+                            change.consume()
+                            tracker.addPosition(change.uptimeMillis, change.position)
+                            scope.launch {
+                                yaw.snapTo((yaw.value + drag.x / size.width * 1.6f).coerceIn(-1f, 1f))
+                                pitch.snapTo((pitch.value + drag.y / size.height * 1.2f).coerceIn(-0.7f, 0.7f))
+                            }
+                        }
+                    },
             ) {
-                drawTomato(mood, phase.value)
+                drawTomato(mood, phase.value, yaw.value, pitch.value, progress)
             }
             if (timerText != null) {
                 Spacer(Modifier.height(4.dp))
@@ -197,7 +242,7 @@ private val BubbleInk = Color(0xFF5B7A6F)
  * phase 0, so the static (animations-off / paused) drawing is the same character,
  * just still; animation only adds offsets around that pose.
  */
-private fun DrawScope.drawTomato(mood: TomatoMood, phase: Float) {
+private fun DrawScope.drawTomato(mood: TomatoMood, phase: Float, yaw: Float = 0f, pitch: Float = 0f, progress: Float? = null) {
     val u = size.minDimension
     val cx = size.width / 2f
     val cy = size.height / 2f
@@ -205,19 +250,37 @@ private fun DrawScope.drawTomato(mood: TomatoMood, phase: Float) {
     val hop = if (mood == TomatoMood.Completed) sin(PI.toFloat() * phase) else 0f
 
     // Ground shadow: shrinks and fades as the celebration hop lifts him.
-    drawOval(
-        color = Color.Black.copy(alpha = 0.12f * (1f - 0.45f * hop)),
-        topLeft = Offset(cx - 0.29f * u * (1f - 0.25f * hop), cy + 0.41f * u),
-        size = Size(0.58f * u * (1f - 0.25f * hop), 0.08f * u),
-    )
+    // Layered contact shadow: wide soft penumbra + tight dark core.
+    for ((w, a) in listOf(0.66f to 0.05f, 0.52f to 0.09f, 0.38f to 0.14f)) {
+        val sw = w * u * (1f - 0.25f * hop)
+        drawOval(
+            color = Color.Black.copy(alpha = a * (1f - 0.45f * hop)),
+            topLeft = Offset(cx - sw / 2f + turn * 0.02f * u, cy + 0.415f * u),
+            size = Size(sw, 0.075f * u),
+        )
+    }
 
+    // Slow turntable sway per phase plus the user's drag yaw; pitch nods him.
+    val autoYaw = when (mood) {
+        TomatoMood.Idle -> 0.18f * wave
+        TomatoMood.Focusing -> 0.30f * sin(2f * PI.toFloat() * phase - 0.6f)
+        TomatoMood.Break -> 0.12f * wave
+        TomatoMood.Completed -> 0.35f * wave
+        TomatoMood.Paused -> 0f
+    }
+    val turn = (autoYaw + yaw).coerceIn(-1f, 1f)
+    val nod = pitch + when (mood) {
+        TomatoMood.Focusing -> 0.06f * cos(2f * PI.toFloat() * phase)
+        TomatoMood.Break -> 0.10f + 0.05f * wave
+        else -> 0f
+    }
     val swayDegrees = when (mood) {
         TomatoMood.Idle -> 0.7f * wave
         TomatoMood.Focusing -> 2.2f * wave
         TomatoMood.Break -> 1.1f * wave
         TomatoMood.Completed -> 2f * wave
         TomatoMood.Paused -> 3f // asleep head tilt, held still
-    }
+    } + turn * 3f
     val breath = when (mood) {
         TomatoMood.Idle -> 0.015f * wave
         TomatoMood.Focusing -> 0.008f * wave
@@ -229,11 +292,20 @@ private fun DrawScope.drawTomato(mood: TomatoMood, phase: Float) {
 
     translate(top = -0.07f * u * hop) {
         rotate(degrees = swayDegrees, pivot = ground) {
-            scale(scaleX = 1f - breath * 0.6f, scaleY = 1f + breath, pivot = ground) {
-                drawFeetAndArms(mood, u, cx, cy)
-                drawBody(u, cx, cy)
-                drawLeaves(mood, phase, u, cx, cy)
-                drawFace(mood, phase, u, cx, cy)
+            // Squash on landing, stretch at the top of the celebration hop.
+            val squash = if (mood == TomatoMood.Completed) {
+                val land = (1f - hop).let { it * it } * if (phase < 0.5f) 0f else 1f
+                0.10f * land - 0.06f * hop
+            } else 0f
+            scale(
+                scaleX = (1f - breath * 0.6f + squash) * (1f - 0.10f * abs(turn)),
+                scaleY = 1f + breath - squash,
+                pivot = ground,
+            ) {
+                drawFeetAndArms(mood, u, cx, cy, turn)
+                drawBody(u, cx, cy, turn, nod)
+                drawLeaves(mood, phase, u, cx, cy, turn, nod)
+                drawFace(mood, phase, u, cx, cy, turn, nod, progress)
             }
         }
     }
@@ -251,7 +323,7 @@ private fun DrawScope.drawTomato(mood: TomatoMood, phase: Float) {
     }
 }
 
-private fun DrawScope.drawFeetAndArms(mood: TomatoMood, u: Float, cx: Float, cy: Float) {
+private fun DrawScope.drawFeetAndArms(mood: TomatoMood, u: Float, cx: Float, cy: Float, turn: Float = 0f) {
     // Little feet peeking out under the body.
     for (sideSign in listOf(-1f, 1f)) {
         drawOval(
@@ -280,25 +352,50 @@ private fun DrawScope.drawFeetAndArms(mood: TomatoMood, u: Float, cx: Float, cy:
     }
 }
 
-private fun DrawScope.drawBody(u: Float, cx: Float, cy: Float) {
+private fun DrawScope.drawBody(u: Float, cx: Float, cy: Float, turn: Float = 0f, nod: Float = 0f) {
     val topLeft = Offset(cx - 0.38f * u, cy - 0.28f * u)
     val bodySize = Size(0.76f * u, 0.70f * u)
+    // Sphere shading: highlight stays toward the light while Tomi turns under it.
     drawOval(
         brush = Brush.radialGradient(
-            colors = listOf(BodyLight, BodyMid, BodyDeep),
-            center = Offset(cx - 0.14f * u, cy - 0.12f * u),
-            radius = 0.62f * u,
+            colorStops = arrayOf(
+                0f to Color(0xFFFFC4B2), 0.35f to BodyLight, 0.62f to BodyMid,
+                0.85f to BodyDeep, 1f to BodyShade,
+            ),
+            center = Offset(cx - 0.16f * u - turn * 0.10f * u, cy - 0.14f * u - nod * 0.06f * u),
+            radius = 0.66f * u,
         ),
         topLeft = topLeft,
         size = bodySize,
     )
+    // Ambient occlusion pooling at the base + reflected bounce light above it.
+    drawOval(
+        brush = Brush.verticalGradient(
+            colors = listOf(Color.Transparent, BodyShade.copy(alpha = 0.38f)),
+            startY = cy + 0.10f * u, endY = cy + 0.42f * u,
+        ),
+        topLeft = topLeft, size = bodySize,
+    )
+    drawOval(
+        color = Color(0xFFFFD9C9).copy(alpha = 0.20f),
+        topLeft = Offset(cx - 0.30f * u, cy + 0.28f * u),
+        size = Size(0.60f * u, 0.10f * u),
+    )
+    // Rim light on the side away from the key light, stronger as he turns.
+    drawArc(
+        color = Color.White.copy(alpha = 0.28f + 0.25f * abs(turn)),
+        startAngle = if (turn >= 0f) -55f else 125f, sweepAngle = 95f, useCenter = false,
+        topLeft = Offset(topLeft.x + 0.012f * u, topLeft.y + 0.012f * u),
+        size = Size(bodySize.width - 0.024f * u, bodySize.height - 0.024f * u),
+        style = Stroke(width = 0.016f * u, cap = StrokeCap.Round),
+    )
     // Faint tomato lobes.
     for (sideSign in listOf(-1f, 1f)) {
         val lobe = Path().apply {
-            moveTo(cx + sideSign * 0.16f * u, cy - 0.235f * u)
+            moveTo(cx + (sideSign * 0.16f + turn * 0.07f) * u, cy - 0.235f * u)
             quadraticBezierTo(
-                cx + sideSign * 0.305f * u, cy + 0.05f * u,
-                cx + sideSign * 0.15f * u, cy + 0.355f * u,
+                cx + (sideSign * 0.305f + turn * 0.05f) * u, cy + 0.05f * u,
+                cx + (sideSign * 0.15f + turn * 0.07f) * u, cy + 0.355f * u,
             )
         }
         drawPath(
@@ -320,22 +417,22 @@ private fun DrawScope.drawBody(u: Float, cx: Float, cy: Float) {
         size = Size(0.20f * u, 0.06f * u),
     )
     // Shine.
-    rotate(degrees = -25f, pivot = Offset(cx - 0.19f * u, cy - 0.13f * u)) {
+    rotate(degrees = -25f - turn * 18f, pivot = Offset(cx - 0.19f * u - turn * 0.06f * u, cy - 0.13f * u - nod * 0.04f * u)) {
         drawOval(
             color = Color.White.copy(alpha = 0.45f),
-            topLeft = Offset(cx - 0.27f * u, cy - 0.175f * u),
+            topLeft = Offset(cx - 0.27f * u - turn * 0.06f * u, cy - 0.175f * u - nod * 0.04f * u),
             size = Size(0.16f * u, 0.09f * u),
         )
     }
     drawCircle(
         color = Color.White.copy(alpha = 0.7f),
         radius = 0.022f * u,
-        center = Offset(cx - 0.245f * u, cy - 0.185f * u),
+        center = Offset(cx - 0.245f * u - turn * 0.06f * u, cy - 0.185f * u - nod * 0.04f * u),
     )
 }
 
-private fun DrawScope.drawLeaves(mood: TomatoMood, phase: Float, u: Float, cx: Float, cy: Float) {
-    val base = Offset(cx, cy - 0.26f * u)
+private fun DrawScope.drawLeaves(mood: TomatoMood, phase: Float, u: Float, cx: Float, cy: Float, turn: Float = 0f, nod: Float = 0f) {
+    val base = Offset(cx + turn * 0.045f * u, cy - 0.26f * u + nod * 0.03f * u)
     // Curved stem poking up between the leaves.
     val stem = Path().apply {
         moveTo(base.x, base.y)
@@ -350,6 +447,18 @@ private fun DrawScope.drawLeaves(mood: TomatoMood, phase: Float, u: Float, cx: F
         0f
     }
     rotate(degrees = wiggle, pivot = base) {
+        // Back layer: darker, larger, offset against the turn for depth.
+        for (angle in listOf(-52f, 52f)) {
+            rotate(degrees = angle + turn * 6f, pivot = base) {
+                val back = Path().apply {
+                    moveTo(base.x, base.y)
+                    quadraticBezierTo(base.x - 0.06f * u, base.y - 0.11f * u, base.x, base.y - 0.20f * u)
+                    quadraticBezierTo(base.x + 0.06f * u, base.y - 0.11f * u, base.x, base.y)
+                    close()
+                }
+                drawPath(back, LeafDeep)
+            }
+        }
         // angle, length, colour: a fan of five leaves hugging the top.
         val leaves = listOf(
             Triple(-70f, 0.15f, LeafMid),
@@ -373,13 +482,20 @@ private fun DrawScope.drawLeaves(mood: TomatoMood, phase: Float, u: Float, cx: F
                     close()
                 }
                 drawPath(leaf, color)
+                drawLine(
+                    color = Color.White.copy(alpha = 0.25f),
+                    start = base, end = Offset(base.x, base.y - length * 0.85f * u),
+                    strokeWidth = 0.008f * u, cap = StrokeCap.Round,
+                )
             }
         }
     }
 }
 
-private fun DrawScope.drawFace(mood: TomatoMood, phase: Float, u: Float, cx: Float, cy: Float) {
+private fun DrawScope.drawFace(mood: TomatoMood, phase: Float, u: Float, cx: Float, cy: Float, turn: Float = 0f, nod: Float = 0f, progress: Float? = null) {
     // Cheeks, rosier when resting or celebrating.
+    val fx = turn * 0.085f * u
+    val fy = nod * 0.05f * u
     val cheekAlpha = when (mood) {
         TomatoMood.Break, TomatoMood.Completed -> 0.65f
         else -> 0.5f
@@ -387,12 +503,12 @@ private fun DrawScope.drawFace(mood: TomatoMood, phase: Float, u: Float, cx: Flo
     for (sideSign in listOf(-1f, 1f)) {
         drawOval(
             color = Cheek.copy(alpha = cheekAlpha),
-            topLeft = Offset(cx + sideSign * 0.235f * u - 0.065f * u, cy + 0.095f * u),
+            topLeft = Offset(cx + fx + sideSign * (0.235f - 0.03f * abs(turn)) * u - 0.065f * u, cy + fy + 0.095f * u),
             size = Size(0.13f * u, 0.075f * u),
         )
     }
 
-    val eyeY = cy + 0.02f * u
+    val eyeY = cy + fy + 0.02f * u
     when (mood) {
         TomatoMood.Break, TomatoMood.Paused -> {
             // Closed, contented arcs (∪).
@@ -402,7 +518,7 @@ private fun DrawScope.drawFace(mood: TomatoMood, phase: Float, u: Float, cx: Flo
                     startAngle = 15f,
                     sweepAngle = 150f,
                     useCenter = false,
-                    topLeft = Offset(cx + sideSign * 0.135f * u - 0.05f * u, eyeY - 0.045f * u),
+                    topLeft = Offset(cx + fx + sideSign * (0.135f - 0.025f * abs(turn)) * u - 0.05f * u, eyeY - 0.045f * u),
                     size = Size(0.10f * u, 0.09f * u),
                     style = Stroke(width = 0.018f * u, cap = StrokeCap.Round),
                 )
@@ -416,7 +532,7 @@ private fun DrawScope.drawFace(mood: TomatoMood, phase: Float, u: Float, cx: Flo
                     startAngle = 180f,
                     sweepAngle = 180f,
                     useCenter = false,
-                    topLeft = Offset(cx + sideSign * 0.135f * u - 0.05f * u, eyeY - 0.04f * u),
+                    topLeft = Offset(cx + fx + sideSign * (0.135f - 0.025f * abs(turn)) * u - 0.05f * u, eyeY - 0.04f * u),
                     size = Size(0.10f * u, 0.09f * u),
                     style = Stroke(width = 0.018f * u, cap = StrokeCap.Round),
                 )
@@ -424,18 +540,17 @@ private fun DrawScope.drawFace(mood: TomatoMood, phase: Float, u: Float, cx: Flo
         }
         TomatoMood.Idle, TomatoMood.Focusing -> {
             val blink = blinkAmount(phase)
-            val gazeX = if (mood == TomatoMood.Focusing) {
-                0.02f * u * sin(2f * PI.toFloat() * phase)
-            } else {
-                0f
-            }
-            val gazeY = if (mood == TomatoMood.Focusing) {
-                0.008f * u * cos(2f * PI.toFloat() * phase)
-            } else {
-                0f
-            }
+            val progAngle = (progress?.coerceIn(0f, 1f) ?: 0f) * 2f * PI.toFloat()
+            val gazeX = turn * 0.018f * u + if (mood == TomatoMood.Focusing) {
+                if (progress != null) 0.02f * u * sin(progAngle)
+                else 0.02f * u * sin(2f * PI.toFloat() * phase)
+            } else 0f
+            val gazeY = nod * 0.012f * u + if (mood == TomatoMood.Focusing) {
+                if (progress != null) -0.014f * u * cos(progAngle)
+                else 0.008f * u * cos(2f * PI.toFloat() * phase)
+            } else 0f
             for (sideSign in listOf(-1f, 1f)) {
-                val eyeCenter = Offset(cx + sideSign * 0.135f * u + gazeX, eyeY + gazeY)
+                val eyeCenter = Offset(cx + fx + sideSign * (0.135f - 0.025f * abs(turn)) * u + gazeX, eyeY + gazeY)
                 val eyeHeight = 0.075f * u * (1f - 0.88f * blink)
                 drawOval(
                     color = FaceInk,
@@ -455,8 +570,8 @@ private fun DrawScope.drawFace(mood: TomatoMood, phase: Float, u: Float, cx: Flo
                 for (sideSign in listOf(-1f, 1f)) {
                     drawLine(
                         color = FaceInk.copy(alpha = 0.8f),
-                        start = Offset(cx + sideSign * 0.195f * u, cy - 0.088f * u),
-                        end = Offset(cx + sideSign * 0.085f * u, cy - 0.058f * u),
+                        start = Offset(cx + fx + sideSign * 0.195f * u, cy + fy - 0.088f * u),
+                        end = Offset(cx + fx + sideSign * 0.085f * u, cy + fy - 0.058f * u),
                         strokeWidth = 0.017f * u,
                         cap = StrokeCap.Round,
                     )
@@ -466,27 +581,27 @@ private fun DrawScope.drawFace(mood: TomatoMood, phase: Float, u: Float, cx: Flo
     }
 
     // Mouth per mood.
-    val mouthY = cy + 0.14f * u
+    val mouthY = cy + fy + 0.14f * u
     when (mood) {
         TomatoMood.Idle, TomatoMood.Break -> drawArc(
             color = FaceInk,
             startAngle = 20f,
             sweepAngle = 140f,
             useCenter = false,
-            topLeft = Offset(cx - 0.055f * u, mouthY - 0.05f * u),
+            topLeft = Offset(cx + fx - 0.055f * u, mouthY - 0.05f * u),
             size = Size(0.11f * u, 0.09f * u),
             style = Stroke(width = 0.016f * u, cap = StrokeCap.Round),
         )
         TomatoMood.Focusing -> drawOval(
             // Small concentrating "o".
             color = FaceInk.copy(alpha = 0.85f),
-            topLeft = Offset(cx - 0.018f * u, mouthY - 0.012f * u),
+            topLeft = Offset(cx + fx - 0.018f * u, mouthY - 0.012f * u),
             size = Size(0.036f * u, 0.046f * u),
         )
         TomatoMood.Paused -> drawLine(
             color = FaceInk.copy(alpha = 0.8f),
-            start = Offset(cx - 0.03f * u, mouthY + 0.01f * u),
-            end = Offset(cx + 0.03f * u, mouthY + 0.01f * u),
+            start = Offset(cx + fx - 0.03f * u, mouthY + 0.01f * u),
+            end = Offset(cx + fx + 0.03f * u, mouthY + 0.01f * u),
             strokeWidth = 0.015f * u,
             cap = StrokeCap.Round,
         )
@@ -497,12 +612,12 @@ private fun DrawScope.drawFace(mood: TomatoMood, phase: Float, u: Float, cx: Flo
                 startAngle = 0f,
                 sweepAngle = 180f,
                 useCenter = true,
-                topLeft = Offset(cx - 0.065f * u, mouthY - 0.055f * u),
+                topLeft = Offset(cx + fx - 0.065f * u, mouthY - 0.055f * u),
                 size = Size(0.13f * u, 0.115f * u),
             )
             drawOval(
                 color = Cheek,
-                topLeft = Offset(cx - 0.035f * u, mouthY + 0.012f * u),
+                topLeft = Offset(cx + fx - 0.035f * u, mouthY + 0.012f * u),
                 size = Size(0.07f * u, 0.04f * u),
             )
         }
@@ -556,6 +671,19 @@ private fun DrawScope.drawSparkles(phase: Float, u: Float, cx: Float, cy: Float)
         }
         star.close()
         drawPath(star, Sparkle.copy(alpha = 0.65f + 0.35f * pulse))
+    }
+    // Little leaves flutter down around him while he celebrates.
+    for (i in 0 until 6) {
+        val fall = (phase * 1.4f + i * 0.23f) % 1f
+        val lx = cx + (-0.42f + i * 0.17f + 0.05f * sin(2f * PI.toFloat() * (phase + i * 0.31f))) * u
+        val ly = cy + (-0.48f + fall * 0.95f) * u
+        rotate(degrees = fall * 300f + i * 60f, pivot = Offset(lx, ly)) {
+            drawOval(
+                color = (if (i % 2 == 0) LeafLight else LeafMid).copy(alpha = 0.85f * (1f - fall * 0.5f)),
+                topLeft = Offset(lx - 0.028f * u, ly - 0.014f * u),
+                size = Size(0.056f * u, 0.028f * u),
+            )
+        }
     }
 }
 
