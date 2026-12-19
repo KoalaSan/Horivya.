@@ -46,6 +46,41 @@ Pull requests and other branches run [CI](../.github/workflows/ci.yml) without a
   default to 1 and 0). If the workflow file is ever renamed or recreated (run numbers restart at 1), set
   `VERSION_CODE_OFFSET` to the last published versionCode so codes keep increasing.
 
+## Alpha releases and the 1.0.0 scheme
+
+The builds Koala actually installs come from the
+[Alpha release workflow](../.github/workflows/alpha-release.yml) on `master`: a debug APK signed with the
+persistent alpha key, published as a GitHub pre-release. Publishing one is: bump the three `HORIVYA_*` values in
+that workflow, add `docs/releases/<tag>.md`, push to `master`.
+
+Until 0.0.52 the display version and the tag were the same string (`0.0.52-alpha`, tag `v0.0.52-alpha`,
+versionCode 52). That cannot express 1.0.0: the update check reads the tag's last number as the versionCode, so a
+`v1.0.0` tag would be code 0 and never offered over 0.0.52. Since 1.0.0 the two are separate:
+
+| | Value | 1.0.0 example |
+| --- | --- | --- |
+| `HORIVYA_VERSION_NAME` | Display version: Android `versionName`, APK name, release title | `1.0.0` |
+| `HORIVYA_VERSION_CODE` | Android `versionCode`; must grow with every release | `100` |
+| `HORIVYA_RELEASE_TAG` | Git tag; its last number **is** the versionCode | `v1.0.100-alpha` |
+| Release title | Exactly `Horivya <versionName>` | `Horivya 1.0.0` |
+| APK | `Horivya-v<versionName>-debug.apk` (+ `.sha256`) | `Horivya-v1.0.0-debug.apk` |
+| Notes | `docs/releases/<tag>.md`, in Spanish | `docs/releases/v1.0.100-alpha.md` |
+
+Rules that keep updates working:
+
+- **The tag's last number must equal `HORIVYA_VERSION_CODE`** and be higher than every previous release
+  (52 → 100 → 101 → …). The first two numbers of the tag stay `1.0` while the display version is `1.0.x`.
+- **The title must stay exactly `Horivya X.Y.Z`.** Installed apps take the version they *show* in the update
+  popup from the release title when it matches that shape (`ReleaseParser.displayName`), so users see 1.0.0,
+  never 1.0.100-alpha. A title that does not match falls back to the tag, as old releases (`Horivya
+  v0.0.52-alpha`) still do.
+- Next alpha after 1.0.0, for example 1.0.1: `HORIVYA_VERSION_NAME: 1.0.1`, `HORIVYA_VERSION_CODE: '101'`,
+  `HORIVYA_RELEASE_TAG: v1.0.101-alpha`, notes in `docs/releases/v1.0.101-alpha.md`. A display 1.1.0 would be
+  code 110, tag `v1.0.110-alpha`, title `Horivya 1.1.0` — the tag's first numbers do not need to follow the
+  display version, only its last number matters.
+- The release stays a **pre-release** with the `-alpha` tag suffix: debug (alpha) builds list recent releases and
+  offer `-alpha` pre-releases; the suffix is what marks a pre-release as offerable to them.
+
 ## Signing
 
 Required repository secrets (Settings → Secrets and variables → Actions):
@@ -89,8 +124,10 @@ Installed apps with the update check turned on read the releases of `KoalaSan/Ho
 version once; tapping it opens the app and the popup). Release builds read `/releases/latest` and only offer stable releases;
 alpha (debug) builds list recent releases and also offer `-alpha` pre-releases. They offer a release when its tag's
 last number (the versionCode) is higher than their own, show its release notes in the popup, and link **Download**
-to the first `.apk` asset (falling back to the release page). Alpha release notes live in
-`docs/releases/vX.Y.Z-alpha.md`; the alpha workflow publishes them with the release so the popup shows them.
+to the first `.apk` asset (falling back to the release page). The version named in the popup comes from the
+release title when it is exactly `Horivya X.Y.Z` (so 1.0.0, not the `v1.0.100-alpha` tag that encodes code 100),
+falling back to the tag for older releases. Alpha release notes live in `docs/releases/<tag>.md`; the alpha
+workflow publishes them with the release so the popup shows them.
 Forks set `-Phorivya.updateRepo=owner/name` (or `horivya.updateRepo` in `gradle.properties`) to check their own
 releases.
 
