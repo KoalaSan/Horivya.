@@ -104,7 +104,7 @@ android {
         versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
-        buildConfigField("String", "REPO_URL", "\"https://github.com/horivya-org/Horivya\"")
+        buildConfigField("String", "REPO_URL", "\"https://github.com/KoalaSan/Horivya.\"")
         buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
     }
 
