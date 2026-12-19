@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SettingsBackupRestore
@@ -182,6 +183,7 @@ fun MoreScreen(nav: AppNavigator) {
             MoreEntry(stringResource(R.string.nav_routines), routinesSubtitle, Icons.Outlined.Spa, nav::openRoutines),
             MoreEntry(stringResource(R.string.more101_focus), focusSubtitle, Icons.Outlined.Timer) { nav.openFocus(0) },
             MoreEntry(stringResource(R.string.insights_title), pointsSubtitle, Icons.Outlined.Insights, nav::openInsights),
+            MoreEntry(stringResource(R.string.rep102_title), stringResource(R.string.rep102_subtitle), Icons.Outlined.Assessment, nav::openReports),
         ),
         R.string.more101_section_organise to listOf(
             MoreEntry(
@@ -270,13 +272,13 @@ private fun AiHeroCard(nav: AppNavigator) {
         onClick = { nav.openAi() },
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
     ) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(48.dp).clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f)),
+                        .background(MaterialTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -290,20 +292,20 @@ private fun AiHeroCard(nav: AppNavigator) {
                     Text(
                         stringResource(R.string.today_ai_title),
                         style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                     Text(
                         stringResource(R.string.today_ai_subtitle),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
                     )
                 }
                 FilledIconButton(
                     onClick = { nav.openAi(voice = true) },
                     modifier = Modifier.size(52.dp),
                     colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.onPrimary,
-                        contentColor = MaterialTheme.colorScheme.primary,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
                     ),
                 ) {
                     Icon(
@@ -317,8 +319,8 @@ private fun AiHeroCard(nav: AppNavigator) {
             Button(
                 onClick = { nav.openAi(organisePrompt) },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.onPrimary,
-                    contentColor = MaterialTheme.colorScheme.primary,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
                 modifier = Modifier.fillMaxWidth().height(52.dp),
             ) {
