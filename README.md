@@ -185,6 +185,12 @@ Month and week views with due-task dots and outlined dots for upcoming repeats, 
 move a task to another day, and a + button that adds a task on the selected date. Export open dated tasks as an
 `.ics` file to import into any calendar app.
 
+**Google Calendar (optional):** connect it in *Availability* and Horivya reads the Google calendars Android already
+syncs to your phone — events show in Today and Calendar and block time for the planner and the AI — and publishes your
+dated tasks to the Google calendar you choose, keeping them in sync as tasks are created, changed, completed or
+deleted. No Google sign-in inside the app and no server: everything goes through Android's on-device calendar
+provider, and you pick which calendars are read and which one is written to.
+
 <p align="center">
   <img src="docs/screenshots/08-calendar.png" width="220" alt="Month calendar">
   <img src="docs/screenshots/15-calendar-dark.png" width="220" alt="Calendar in dark theme">
@@ -317,10 +323,15 @@ unsigned or debug-signed APK, and it verifies the signature, application id and 
 
 *Settings → Backup & restore*:
 
-- **Export backup** writes one JSON file (tasks, lists, shopping, routines, templates, focus history and settings) to
-  a place you choose.
-- **Restore** shows what the file contains, then **Merge** (adds what is new and skips what is already there) or
-  **Replace** (after confirmation, makes this phone match the backup exactly).
+- **Create backup now** saves a copy inside Horivya; **Export backup** writes one JSON file (tasks, lists,
+  shopping with aisles, routines, templates, points, availability, focus history, profile, goals and settings —
+  never your Gemini API key) to a place you choose, and local copies can be shared from the same screen.
+- **Automatic backups** can run daily or weekly inside the app, keeping the newest N copies, with a gentle
+  reminder if you go a long time without one. They stay on this phone, so still export one somewhere safe.
+- **Restore** shows what the file contains (date, version and counts), then **Merge** (adds what is new and skips
+  what is already there, points included) or **Replace** (after confirmation, makes this phone match the backup
+  exactly). Either way a safety copy of the current data is saved first, so the restore can be undone. Backups
+  from older Horivya versions still restore.
 - **Export to calendar (.ics)** for use in calendar apps.
 
 Keep a recent backup somewhere safe: if you lose your phone, uninstall the app or move to a new phone, the backup is
