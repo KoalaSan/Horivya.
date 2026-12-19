@@ -448,6 +448,7 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
         val interruption = remember(context) { FocusInterruptionController(context) }
         AlertDialog(
             onDismissRequest = { startDialog = false },
+            shape = MaterialTheme.shapes.extraLarge,
             title = { Text(stringResource(R.string.focus_options_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
