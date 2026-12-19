@@ -3,7 +3,9 @@ package com.horivya.app.ui.theme
 import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -95,6 +97,9 @@ val HorivyaShapes = Shapes(
     medium = RoundedCornerShape(18.dp),
     large = RoundedCornerShape(24.dp),
     extraLarge = RoundedCornerShape(32.dp),
+    largeIncreased = RoundedCornerShape(28.dp),
+    extraLargeIncreased = RoundedCornerShape(40.dp),
+    extraExtraLarge = RoundedCornerShape(48.dp),
 )
 
 /** Small text used for metadata (due labels, counts). */
@@ -152,6 +157,12 @@ fun HorivyaTheme(
         LocalHorivyaColors provides semantic,
         androidx.compose.ui.platform.LocalDensity provides scaledDensity,
     ) {
-        MaterialTheme(colorScheme = scheme, typography = HorivyaTypography, shapes = HorivyaShapes, content = content)
+        MaterialExpressiveTheme(
+            colorScheme = scheme,
+            motionScheme = MotionScheme.expressive(),
+            typography = HorivyaTypography,
+            shapes = HorivyaShapes,
+            content = content,
+        )
     }
 }

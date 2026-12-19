@@ -857,7 +857,7 @@ private fun Hero(
                     )
                     Text(
                         time,
-                        style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
+                        style = MaterialTheme.typography.displayLargeEmphasized.copy(fontFeatureSettings = "tnum"),
                         fontWeight = FontWeight.Bold,
                         fontSize = 64.sp,
                         lineHeight = 64.sp,

@@ -33,3 +33,17 @@
   no Drive SDK and no other new dependency. Without Play services the feature
   degrades with a clear message and the rest of Horivya is unaffected. No access
   or refresh token is stored.
+
+## Material 3 Expressive oficial (1.0.8, 2026-12-19)
+
+- Compose BOM `2026.12.00` (antes 2025.10.00); `material3` deja de estar
+  fijado a 1.3.2 y lo manda el BOM: **1.5.0 estable** (2026-11-18, incluye
+  Material 3 Expressive estable). La alpha 1.6.0-alpha03 no se usa.
+- `compileSdk` 37.1 (`release(37) { minorApiLevel = 1 }`), exigido por
+  Compose 1.13; `targetSdk` sigue en 36 y `minSdk` en 26, sin cambio de
+  comportamiento en runtime. Kotlin 2.4.21 ya cumple el mínimo (2.2).
+- Tema: `MaterialExpressiveTheme` + `MotionScheme.expressive()`, formas
+  Expressive (`largeIncreased`, `extraLargeIncreased`, `extraExtraLarge`)
+  y tipografía emphasized en Habilidades de la IA y el temporizador Foco.
+- Verificado en local contra SDK 37.1 y librerías del BOM nuevo
+  (kotlinc main/tests, unit tests, aapt2); CI sigue siendo la puerta final.

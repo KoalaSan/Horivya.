@@ -95,7 +95,11 @@ val updateRepo: String = providers.gradleProperty("horivya.updateRepo").orNull?.
 
 android {
     namespace = "com.horivya.app"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.horivya.app"

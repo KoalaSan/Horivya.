@@ -120,7 +120,7 @@ fun AiSkillsSection(
     Column(modifier.fillMaxWidth().padding(top = 16.dp)) {
         Text(
             stringResource(R.string.skill106_title),
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleLargeEmphasized,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.semantics { heading() },
         )
