@@ -60,12 +60,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.horivya.app.HorivyaApp
 import com.horivya.app.R
 import com.horivya.app.data.db.TaskEntity
 import com.horivya.app.data.db.TaskRow
 import com.horivya.app.data.prefs.SettingsRepository
 import com.horivya.app.data.repo.TaskRepository
 import com.horivya.app.domain.recurrence.RecurrenceEngine
+import com.horivya.app.ui.availability.GoogleEventsSection
+import com.horivya.app.ui.availability.rememberGoogleEvents
 import com.horivya.app.ui.common.AiQuickActions
 import com.horivya.app.ui.common.DatePickerSheet
 import com.horivya.app.ui.common.EmptyState
@@ -174,7 +177,9 @@ class CalendarViewModel(tasks: TaskRepository, settings: SettingsRepository) : T
 @Composable
 fun CalendarScreen(nav: AppNavigator) {
     val vm = horivyaViewModel { c, _ -> CalendarViewModel(c.tasks, c.settings) }
+    val app = LocalContext.current.applicationContext as HorivyaApp
     val state by vm.state.collectAsStateWithLifecycle()
+    val gcalEvents by rememberGoogleEvents(app.container.googleCalendar, state.selected, state.selected.plusDays(1))
     val mode by vm.mode.collectAsStateWithLifecycle()
     val streaks by vm.streaks.collectAsStateWithLifecycle()
     var rescheduling by remember { mutableStateOf<TaskRow?>(null) }
@@ -244,14 +249,19 @@ fun CalendarScreen(nav: AppNavigator) {
             item(key = "day-h") {
                 SectionHeader(Formatters.longDate(state.selected), count = (state.dayRows.size + state.dayProjections.size).takeIf { it > 0 })
             }
-            if (state.dayRows.isEmpty() && state.dayProjections.isEmpty()) {
+            // Google Calendar events that day (renders nothing when not connected / none).
+            item(key = "gcal") { GoogleEventsSection(app.container.googleCalendar, state.selected) }
+            if (state.dayRows.isEmpty() && state.dayProjections.isEmpty() && gcalEvents.isEmpty()) {
                 item(key = "empty") {
+                    val askAiPrompt = stringResource(R.string.calendar_ask_ai_prompt)
                     EmptyState(
                         title = stringResource(R.string.calendar_day_empty_title),
                         message = stringResource(R.string.calendar_day_empty_message),
+                        // The FAB already adds a task on this day; the empty state offers the AI instead
+                        // of duplicating it (same fix as Hoy in 0.0.51).
                         action = {
-                            Button(onClick = { nav.quickAdd(dueDate = state.selected) }) {
-                                Text(stringResource(R.string.action_add_task))
+                            Button(onClick = { nav.openAi(askAiPrompt) }) {
+                                Text(stringResource(R.string.calendar_ask_ai))
                             }
                         },
                     )
