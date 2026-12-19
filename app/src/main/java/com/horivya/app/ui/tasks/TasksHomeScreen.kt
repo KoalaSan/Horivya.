@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,6 +21,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items as lazyItems
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -30,6 +33,7 @@ import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.CalendarViewMonth
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.EventBusy
@@ -53,12 +57,16 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -75,23 +83,27 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.horivya.app.R
 import com.horivya.app.data.db.TaskListEntity
 import com.horivya.app.data.db.TaskListWithCount
+import com.horivya.app.data.db.TaskRow
+import com.horivya.app.data.prefs.TaskSort
 import com.horivya.app.data.prefs.SettingsRepository
 import com.horivya.app.data.repo.TaskRepository
 import com.horivya.app.ui.common.AiQuickActions
+import com.horivya.app.ui.common.TaskItem
 import com.horivya.app.ui.common.listColor
 import com.horivya.app.ui.common.horivyaViewModel
 import com.horivya.app.ui.navigation.AppNavigator
@@ -102,7 +114,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
+import java.text.Normalizer
 
 data class SmartViewInfo(val key: String, val label: Int, val icon: ImageVector)
 
@@ -128,18 +140,23 @@ fun smartViewLabel(key: String): Int? = when (key) {
 }
 
 data class TasksHomeState(
+    val loaded: Boolean = false,
     val counts: Map<String, Int> = emptyMap(),
     val lists: List<TaskListWithCount> = emptyList(),
     val tags: List<String> = emptyList(),
+    /** Every open task, for the live search + list chips + grouping below. */
+    val open: List<TaskRow> = emptyList(),
 )
 
-class TasksHomeViewModel(private val tasks: TaskRepository, settings: SettingsRepository) : ViewModel() {
+class TasksHomeViewModel(tasks: TaskRepository, settings: SettingsRepository) : TaskActionsViewModel(tasks) {
     val state: StateFlow<TasksHomeState> = combine(
         tasks.observeOpenRows(), tasks.observeListsWithCounts(), tasks.observeTags(), settings.settings,
     ) { open, lists, tags, s ->
         val today = LogicalDay.today()
         val recentSince = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
         TasksHomeState(
+            loaded = true,
+            open = TaskFilters.sort(open, TaskSort.SMART),
             counts = smartViews.associate { v ->
                 v.key to TaskFilters.filter(v.key, open, today, s.weekStartsMonday, recentSinceMillis = recentSince).size
             },
@@ -158,6 +175,10 @@ fun TasksHomeScreen(nav: AppNavigator) {
     val vm = horivyaViewModel { c, _ -> TasksHomeViewModel(c.tasks, c.settings) }
     val state by vm.state.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    TaskEventsEffect(vm)
+    var query by rememberSaveable { mutableStateOf("") }
+    // null = «Todas»; otherwise the selected list id.
+    var selectedListId by rememberSaveable { mutableStateOf<Long?>(null) }
     var editing by remember { mutableStateOf<TaskListEntity?>(null) }
     var creating by rememberSaveable { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<TaskListEntity?>(null) }
@@ -195,6 +216,77 @@ fun TasksHomeScreen(nav: AppNavigator) {
                     onAsk = { nav.openAi(it) },
                 )
             }
+            item(span = { GridItemSpan(maxLineSpan) }, key = "search") {
+                SearchPill(query = query, onQuery = { query = it })
+            }
+            item(span = { GridItemSpan(maxLineSpan) }, key = "list-chips") {
+                ListChips(
+                    lists = state.lists,
+                    selectedListId = selectedListId,
+                    onSelect = { selectedListId = it },
+                )
+            }
+            // Grouped open tasks: live title search + chip filter, grouped by real list.
+            val foldedQuery = foldForSearch(query.trim())
+            val visible = state.open.filter { row ->
+                (selectedListId == null || row.task.listId == selectedListId) &&
+                    (foldedQuery.isEmpty() || foldForSearch(row.task.title).contains(foldedQuery))
+            }
+            val groups: List<Pair<TaskListWithCount?, List<TaskRow>>> = buildList {
+                state.lists.forEach { l ->
+                    val rows = visible.filter { it.task.listId == l.list.id }
+                    if (rows.isNotEmpty()) add(l to rows)
+                }
+                val unlisted = visible.filter { row -> state.lists.none { it.list.id == row.task.listId } }
+                if (unlisted.isNotEmpty()) add(null to unlisted)
+            }
+            if (state.loaded && visible.isEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "tasks-empty") {
+                    when {
+                        query.isNotBlank() -> TasksEmptyCard(
+                            title = stringResource(R.string.tasks100_search_empty_title, query.trim()),
+                            message = stringResource(R.string.tasks100_search_empty_message),
+                            actionLabel = stringResource(R.string.tasks100_search_clear),
+                            onAction = { query = "" },
+                        )
+                        selectedListId != null -> TasksEmptyCard(
+                            title = stringResource(R.string.tasks100_list_empty_title),
+                            message = stringResource(R.string.tasks100_list_empty_message),
+                            actionLabel = stringResource(R.string.action_add_task),
+                            onAction = { nav.quickAdd(listId = selectedListId) },
+                        )
+                        else -> TasksEmptyCard(
+                            title = stringResource(R.string.tasks100_all_empty_title),
+                            message = stringResource(R.string.tasks100_all_empty_message),
+                            actionLabel = stringResource(R.string.action_add_task),
+                            onAction = { nav.quickAdd() },
+                        )
+                    }
+                }
+            }
+            groups.forEach { (list, rows) ->
+                item(span = { GridItemSpan(maxLineSpan) }, key = "group-${list?.list?.id ?: 0}") {
+                    GroupHeader(
+                        name = list?.list?.name ?: stringResource(R.string.tasks100_no_list),
+                        colorIndex = list?.list?.color,
+                        pending = rows.size,
+                        onClick = list?.let { l -> { nav.openTaskList(SmartViewKey.LIST, l.list.id) } },
+                    )
+                }
+                items(rows, key = { "task-${it.task.id}" }, span = { GridItemSpan(maxLineSpan) }) { row ->
+                    TaskItem(
+                        row = row,
+                        modifier = Modifier.animateItem(),
+                        showList = false,
+                        onToggle = { vm.toggle(row) },
+                        onClick = { nav.openTask(row.task.id) },
+                        onSwipeComplete = { vm.toggle(row) },
+                        onSwipeDelete = { vm.delete(listOf(row.task.id)) },
+                        subtasks = vm,
+                    )
+                }
+            }
+
             items(smartViews, key = { it.key }) { v ->
                 SmartViewTile(
                     label = stringResource(v.label),
@@ -272,6 +364,125 @@ fun TasksHomeScreen(nav: AppNavigator) {
     }
 }
 
+/** Accent- and case-insensitive folding so «camion» finds «Camión». */
+private val combiningMarks = Regex("\\p{Mn}+")
+
+private fun foldForSearch(text: String): String =
+    Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD).replace(combiningMarks, "")
+
+@Composable
+private fun SearchPill(query: String, onQuery: (String) -> Unit) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQuery,
+        singleLine = true,
+        shape = CircleShape,
+        placeholder = { Text(stringResource(R.string.tasks100_search_hint)) },
+        leadingIcon = { Icon(Icons.Outlined.Search, null) },
+        trailingIcon = if (query.isNotEmpty()) {
+            {
+                IconButton(onClick = { onQuery("") }) {
+                    Icon(Icons.Outlined.Close, stringResource(R.string.tasks100_search_clear))
+                }
+            }
+        } else null,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Search),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+        ),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+    )
+}
+
+@Composable
+private fun ListChips(lists: List<TaskListWithCount>, selectedListId: Long?, onSelect: (Long?) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 2.dp)) {
+        item(key = "chip-all") {
+            FilterChip(
+                selected = selectedListId == null,
+                onClick = { onSelect(null) },
+                label = { Text(stringResource(R.string.tasks100_all)) },
+                modifier = Modifier.heightIn(min = 48.dp),
+            )
+        }
+        lazyItems(lists, key = { "chip-${it.list.id}" }) { l ->
+            val colour = listColor(l.list.color)
+            FilterChip(
+                selected = selectedListId == l.list.id,
+                onClick = { onSelect(if (selectedListId == l.list.id) null else l.list.id) },
+                label = { Text(l.list.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                leadingIcon = {
+                    Box(Modifier.size(12.dp).clip(CircleShape).background(colour))
+                },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = colour.copy(alpha = 0.22f),
+                ),
+                modifier = Modifier.heightIn(min = 48.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun GroupHeader(name: String, colorIndex: Int?, pending: Int, onClick: (() -> Unit)?) {
+    Row(
+        Modifier.fillMaxWidth()
+            .then(if (onClick != null) Modifier.clip(CircleShape).clickable(onClick = onClick) else Modifier)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(12.dp).clip(CircleShape).background(listColor(colorIndex)))
+        Spacer(Modifier.width(10.dp))
+        Text(
+            name,
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Box(
+            Modifier.clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+        ) {
+            Text(
+                pluralStringResource(R.plurals.tasks100_pending, pending, pending),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TasksEmptyCard(title: String, message: String, actionLabel: String, onAction: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(4.dp))
+            FilledTonalButton(onClick = onAction, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(actionLabel)
+            }
+        }
+    }
+}
+
 @Composable
 private fun SmartViewTile(label: String, icon: ImageVector, count: Int, tint: Color, onClick: () -> Unit) {
     Card(
@@ -298,7 +509,7 @@ private fun ListRow(l: TaskListWithCount, onClick: () -> Unit, onEdit: () -> Uni
     Card(
         onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.large,
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(14.dp).clip(CircleShape).background(listColor(l.list.color)))
