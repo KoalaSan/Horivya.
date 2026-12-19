@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="f101_phase_work">Focus</string>
+    <string name="f101_phase_short_break">Short break</string>
+    <string name="f101_phase_long_break">Long break</string>
+    <string name="f101_cycle">Cycle %1$d of %2$d</string>
+    <string name="f101_status_break">Rest</string>
+    <string name="f101_status_pending">Ready when you are</string>
+    <string name="f101_start_break">Start break</string>
+    <string name="f101_start_next_focus">Start next focus</string>
+    <string name="f101_skip">Skip</string>
+    <string name="f101_finish">Finish</string>
+    <string name="f101_pending_break">Your %1$d min break is ready.</string>
+    <string name="f101_pending_work">Your next %1$d min focus session is ready.</string>
+    <string name="f101_link_task">Link a task (optional)</string>
+    <string name="f101_change_task">Change task</string>
+    <string name="f101_choose_task">Choose a pending task</string>
+    <string name="f101_no_task">No task, just focus</string>
+    <string name="f101_no_pending_tasks">You have no pending tasks right now.</string>
+    <string name="f101_config_title">Cycles and alerts</string>
+    <string name="f101_short_break_label">Short break</string>
+    <string name="f101_long_break_label">Long break</string>
+    <string name="f101_cycles_label">Cycles before long break</string>
+    <string name="f101_auto_advance">Move on automatically</string>
+    <string name="f101_auto_advance_desc">Start breaks and the next focus session on their own.</string>
+    <string name="f101_alert_sound">Sound when a phase ends</string>
+    <string name="f101_alert_vibration">Vibrate when a phase ends</string>
+    <string name="f101_keep_screen">Keep the screen on here</string>
+    <string name="f101_decrease">Decrease</string>
+    <string name="f101_increase">Increase</string>
+    <string name="f101_points_hint">Finish a session of at least 10 minutes without ending early and you earn 1 extra point.</string>
+    <string name="f101_points_earned">You earned 1 extra point for this session.</string>
+    <string name="f101_notif_work">Focusing</string>
+    <string name="f101_notif_break">On a break</string>
+    <string name="f101_notif_paused">Focus paused</string>
+    <string name="f101_break_done_title">Break over</string>
+    <string name="f101_break_done_text">Time for your next %1$d min focus session.</string>
+    <string name="f101_insights_title">Focus</string>
+    <string name="f101_insights_today">Today</string>
+    <string name="f101_insights_week">This week</string>
+    <string name="f101_insights_total">Total</string>
+    <string name="f101_insights_empty">Your finished focus sessions will add up here.</string>
+    <plurals name="f101_sessions">
+        <item quantity="one">%d session</item>
+        <item quantity="other">%d sessions</item>
+    </plurals>
+    <plurals name="f101_minutes">
+        <item quantity="one">%d min</item>
+        <item quantity="other">%d min</item>
+    </plurals>
+</resources>

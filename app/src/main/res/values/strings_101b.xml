@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- More (1.0.1): AI leads, the rest supports, with real counts. -->
+    <string name="more101_header_subtitle">Ask the AI to organise it all for you; everything else is here for when you need it.</string>
+    <string name="more101_section_day">Your day</string>
+    <string name="more101_section_organise">Organise your way</string>
+    <string name="more101_section_yours">Your Horivya</string>
+    <string name="more101_focus">Focus</string>
+
+    <plurals name="more101_shopping_pending">
+        <item quantity="one">%d item still to buy</item>
+        <item quantity="other">%d items still to buy</item>
+    </plurals>
+    <string name="more101_shopping_clear">All bought. Your list is at peace.</string>
+    <string name="more101_shopping_empty">Your lists are empty; add whatever you need.</string>
+    <string name="more101_shopping_none">No lists yet; create your first one whenever you like.</string>
+
+    <plurals name="more101_routines_active">
+        <item quantity="one">%d active</item>
+        <item quantity="other">%d active</item>
+    </plurals>
+    <plurals name="more101_routines_today">
+        <item quantity="one">%d today</item>
+        <item quantity="other">%d today</item>
+    </plurals>
+    <string name="more101_routines_none">No routines yet; create your first one whenever you like.</string>
+    <string name="more101_routines_paused">All paused; switch back on whichever you like.</string>
+
+    <plurals name="more101_focus_today">
+        <item quantity="one">%d minute of focus today. Keep going.</item>
+        <item quantity="other">%d minutes of focus today. Keep going.</item>
+    </plurals>
+    <string name="more101_focus_none">No focus yet today; start with just a few minutes.</string>
+
+    <plurals name="more101_points_today">
+        <item quantity="one">%d point today</item>
+        <item quantity="other">%d points today</item>
+    </plurals>
+    <string name="more101_points_total">%1$d in total</string>
+    <string name="more101_points_none">No points yet; your first step counts.</string>
+
+    <plurals name="more101_templates_count">
+        <item quantity="one">%d template ready to reuse</item>
+        <item quantity="other">%d templates ready to reuse</item>
+    </plurals>
+    <string name="more101_templates_none">No templates yet; save one and reuse it in a tap.</string>
+
+    <string name="more101_backup_last">Last backup: %1$s</string>
+    <string name="more101_backup_never">No backup yet; make your first one and breathe easy.</string>
+</resources>

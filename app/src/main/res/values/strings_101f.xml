@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.0.1 tomato mascot (Tomi): his name and the screen-reader description for each
+         mood, so the state is never conveyed by the drawing alone. -->
+    <string name="tomato_mascot_name">Tomi</string>
+    <string name="tomato_mascot_idle">%1$s, Horivya\'s tomato, is waiting calmly</string>
+    <string name="tomato_mascot_focusing">%1$s, Horivya\'s tomato, is focusing with you</string>
+    <string name="tomato_mascot_break">%1$s, Horivya\'s tomato, is resting with his eyes closed</string>
+    <string name="tomato_mascot_completed">%1$s, Horivya\'s tomato, is celebrating: session complete</string>
+    <string name="tomato_mascot_paused">%1$s, Horivya\'s tomato, is asleep while the timer is paused</string>
+</resources>

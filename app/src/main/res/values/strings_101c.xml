@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.0.1 widgets: Horivya AI and Points/Progress. Button texts reuse today_ai_* where they already exist. -->
+
+    <!-- AI widget -->
+    <string name="widget_ai_label">Horivya AI</string>
+    <string name="widget_ai_picker_description">Ask Horivya AI, organise your day or dictate by voice, right from your home screen</string>
+    <string name="widget_ai_ask_description">Ask Horivya AI: opens the AI chat so you can type your request</string>
+    <string name="widget_ai_organize_description">Organise it for me: opens Horivya AI with the request ready for you to review and send</string>
+    <string name="widget_ai_voice_description">Ask by voice: opens Horivya AI with the microphone ready</string>
+
+    <!-- Points / Progress widget -->
+    <string name="widget_points_label">Points and progress</string>
+    <string name="widget_points_picker_description">Your points today, weekly goal, streak and total. Tap to open Progress</string>
+    <string name="widget_points_title">Points</string>
+    <plurals name="widget_points_today">
+        <item quantity="one">point today</item>
+        <item quantity="other">points today</item>
+    </plurals>
+    <string name="widget_points_week_goal">Weekly goal</string>
+    <string name="widget_points_goal_done">Weekly goal reached. Well done!</string>
+    <plurals name="widget_points_streak">
+        <item quantity="one">%d-day streak</item>
+        <item quantity="other">%d-day streak</item>
+    </plurals>
+    <string name="widget_points_no_streak">No streak yet</string>
+    <plurals name="widget_points_total">
+        <item quantity="one">%d point in total</item>
+        <item quantity="other">%d points in total</item>
+    </plurals>
+    <string name="widget_points_empty">Complete your first task and earn your first point.</string>
+    <string name="widget_points_open_description">Open Progress. %1$s. %2$s. %3$s.</string>
+
+    <!-- Picker previews (static sample content) -->
+    <string name="widget_preview_points_today">3 points today</string>
+    <string name="widget_preview_points_meta">Weekly goal · 5 of 8 this week</string>
+    <string name="widget_preview_points_footer">🔥 4-day streak · 42 points in total</string>
+</resources>

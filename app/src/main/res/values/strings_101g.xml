@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="perm101_section">Permissions</string>
+    <string name="perm101_section_summary">These are the only permissions Horivya uses. You can grant or revoke each one whenever you like; nothing here is required to use the app.</string>
+    <string name="perm101_kw">permissions privacy allow access microphone calendar notifications alarms install updates</string>
+    <string name="perm101_onboarding_title">Permissions, your call</string>
+    <string name="perm101_onboarding_intro">Horivya works without any of these. Grant only the ones you want: you can change your mind later in Settings, in the Permissions section.</string>
+    <string name="perm101_notifications_title">Notifications</string>
+    <string name="perm101_notifications_desc">So your reminders, routine nudges and focus alerts can actually reach you. Without it, everything still works inside the app, but nothing pops up.</string>
+    <string name="perm101_exact_title">Exact alarms</string>
+    <string name="perm101_exact_desc">So your reminders ring at the exact minute you set. Without it, Android may deliver them a few minutes late to save battery.</string>
+    <string name="perm101_calendar_title">Calendar</string>
+    <string name="perm101_calendar_desc">So Horivya can read your phone calendar to avoid clashes and, if you ask it to, write your tasks there. It never touches your events without you asking.</string>
+    <string name="perm101_mic_title">Microphone</string>
+    <string name="perm101_mic_desc">Only so you can dictate tasks and talk to the AI by voice. Horivya never listens in the background: the microphone opens only while you are dictating.</string>
+    <string name="perm101_install_title">Install updates</string>
+    <string name="perm101_install_desc">So Horivya can hand a downloaded update to Android\'s installer when you tap Install. Android still asks you to confirm every single update.</string>
+    <string name="perm101_granted">✓ Granted</string>
+    <string name="perm101_pending">Pending</string>
+    <string name="perm101_partial">Partly granted</string>
+    <string name="perm101_grant">Grant</string>
+    <string name="perm101_not_now">Not now</string>
+    <string name="perm101_later">You\'ll do it later</string>
+    <string name="perm101_open_settings">Open system settings</string>
+    <string name="perm101_denied_hint">Android won\'t ask again here, so grant it from system settings if you change your mind.</string>
+    <string name="perm101_denied">Permission not granted. You can grant it later in Settings, in the Permissions section.</string>
+    <string name="perm101_skip_all">Skip all and continue</string>
+    <string name="perm101_all_granted">All set: you have granted everything.</string>
+</resources>

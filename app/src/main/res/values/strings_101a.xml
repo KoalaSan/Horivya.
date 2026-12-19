@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings 1.0.1: search, profile and real states -->
+    <string name="settings101_search_hint">Search settings</string>
+    <string name="settings101_search_clear">Clear search</string>
+    <string name="settings101_search_no_results_title">No results for “%1$s”</string>
+    <string name="settings101_search_no_results_summary">Try another word, for example “theme”, “backup” or “notifications”.</string>
+
+    <string name="settings101_section_profile">Profile &amp; goals</string>
+    <string name="settings101_section_ai">AI &amp; Gemini</string>
+    <string name="settings101_section_shopping_focus">Shopping &amp; focus</string>
+
+    <string name="settings101_goals_empty">You haven’t written your goals yet. Tap to add them.</string>
+
+    <string name="settings101_ai_key_on">Key configured</string>
+    <string name="settings101_ai_key_on_summary">Saved securely on this phone. Tap to manage Gemini.</string>
+    <string name="settings101_ai_key_off">No key configured</string>
+    <string name="settings101_ai_key_off_summary">Horivya works without AI, but with your free key it can organise your day. Tap to set it up.</string>
+    <string name="settings101_ai_model">Model: %1$s</string>
+    <string name="settings101_ai_free_key_summary">Create it for free in Google AI Studio, then paste it in AI settings.</string>
+    <string name="settings101_ai_manage_summary">Behaviour, voice, memory, limits and privacy</string>
+
+    <string name="settings101_calendar_on">Connected</string>
+    <string name="settings101_calendar_on_summary">Your events block time when planning and your dated tasks are published to Google Calendar.</string>
+    <string name="settings101_calendar_off">Not connected</string>
+    <string name="settings101_calendar_off_summary">Connect it to see your events and publish your dated tasks. Tap to start.</string>
+    <string name="settings101_calendar_no_permission">Connected, but no permission</string>
+    <string name="settings101_calendar_no_permission_summary">Android has withdrawn the calendar permission. Tap to review it.</string>
+    <string name="settings101_calendar_last_sync">Last synced %1$s</string>
+
+    <string name="settings101_backup_last_summary">Last backup %1$s · Automatic: %2$s</string>
+    <string name="settings101_backup_never_summary">You haven’t made a backup yet · Automatic: %1$s</string>
+
+    <string name="settings101_about_summary">Version %1$s (%2$d) · Privacy and licences</string>
+
+    <!-- Extra words so settings search can find every section -->
+    <string name="settings101_kw_profile">profile name goals greeting</string>
+    <string name="settings101_kw_appearance">theme dark light colour color language amoled accent</string>
+    <string name="settings101_kw_ai">ai artificial intelligence gemini key api model assistant</string>
+    <string name="settings101_kw_calendar">google calendar sync events</string>
+    <string name="settings101_kw_notifications">notifications reminders alarms battery agenda alerts permissions</string>
+    <string name="settings101_kw_tasks">tasks week trash completed day</string>
+    <string name="settings101_kw_shopping_focus">shopping prices currency focus timer</string>
+    <string name="settings101_kw_widgets">widgets home screen</string>
+    <string name="settings101_kw_backup">backup export restore copy</string>
+    <string name="settings101_kw_data">data availability planning templates archived deleted insights statistics</string>
+    <string name="settings101_kw_updates">updates version github releases</string>
+    <string name="settings101_kw_about">about version privacy licences licenses</string>
+</resources>

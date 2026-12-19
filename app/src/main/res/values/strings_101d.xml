@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.0.1 motion: the animations toggle (Appearance) and the AI orb state labels.
+         The orb label is announced instead of relying on the pulse alone. -->
+
+    <string name="settings_animations">Animations</string>
+    <string name="settings_animations_summary">Subtle transitions and entrances across the app. Your system “remove animations” setting always takes priority.</string>
+
+    <string name="ai_orb_thinking">Horivya AI is thinking</string>
+    <string name="ai_orb_listening">Horivya AI is listening</string>
+    <string name="ai_orb_idle">Horivya AI</string>
+</resources>
