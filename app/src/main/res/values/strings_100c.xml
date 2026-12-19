@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.0.0, front C: day-grouped AI plan proposals with breaks, visible free gaps and per-item exclude. -->
+    <string name="ai_plan_edit_hint">Adjust each block by 15 minutes or exclude what you do not want; the rest is replanned with no overlaps.</string>
+    <string name="ai_plan_day_summary">%1$d blocks · %2$d min planned · %3$d min free between blocks</string>
+    <string name="ai_plan_break">%1$d min break</string>
+    <string name="ai_plan_free_gap">Free gap %1$s–%2$s (%3$d min)</string>
+    <string name="ai_plan_no_day">No day assigned</string>
+    <string name="ai_plan_exclude">Exclude</string>
+    <string name="ai_plan_include">Include again</string>
+    <string name="ai_plan_excluded">Excluded from this plan</string>
+    <string name="ai_plan_all_excluded">Everything is excluded, so there is nothing to apply. Include something again or cancel.</string>
+</resources>

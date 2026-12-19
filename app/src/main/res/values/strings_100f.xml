@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Free Gemini key (1.0.0): button opens Google AI Studio; the key itself is never stored in resources. -->
+    <string name="gemini_key_get_free">Get a free Gemini key</string>
+    <string name="gemini_key_steps_intro">It is free and takes a minute:</string>
+    <string name="gemini_key_step_sign_in">1. Sign in with your Google account.</string>
+    <string name="gemini_key_step_create">2. Create an API key.</string>
+    <string name="gemini_key_step_copy">3. Copy the key.</string>
+    <string name="gemini_key_step_paste">4. Come back here and paste it into Horivya.</string>
+    <string name="gemini_key_open_failed">We could not open your browser. Open aistudio.google.com/apikey in your browser and follow the steps above.</string>
+</resources>

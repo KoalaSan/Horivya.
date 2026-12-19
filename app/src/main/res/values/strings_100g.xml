@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_backups">Backups</string>
+    <string name="channel_backups_desc">A gentle nudge when you haven’t backed up for a while</string>
+    <string name="backup_reminder_title">Time for a backup?</string>
+    <string name="backup_reminder_never">You haven’t made a backup yet. It takes one tap and keeps your data safe.</string>
+    <string name="backup_reminder_stale">Your last backup was %1$d days ago. Make a fresh one to keep everything safe.</string>
+
+    <string name="backup_last_title">Last backup</string>
+    <string name="backup_last_never">You haven’t made a backup yet.</string>
+    <string name="backup_last_detail">%1$s · %2$s</string>
+    <string name="backup_last_stale">That was a while ago — make a fresh one.</string>
+    <string name="backup_current_data">Right now you have: %1$s.</string>
+    <string name="backup_create_now">Create backup now</string>
+    <string name="backup_create_now_summary">Saves a copy inside Horivya, ready to restore or share whenever you want.</string>
+    <string name="backup_created">Backup created inside Horivya.</string>
+    <string name="backup_share">Share</string>
+    <string name="backup_share_title">Share Horivya backup</string>
+    <string name="backup_no_key">Your Gemini API key is never included in a backup. On a new phone you’ll paste it again in AI settings.</string>
+
+    <string name="backup_section_auto">Automatic backups</string>
+    <string name="backup_auto_summary">Horivya saves a copy inside the app on its own. It never leaves your phone unless you share it.</string>
+    <string name="backup_auto_off">Off</string>
+    <string name="backup_auto_daily">Daily</string>
+    <string name="backup_auto_weekly">Weekly</string>
+    <string name="backup_retention">Keep the newest</string>
+    <plurals name="backup_retention_copies">
+        <item quantity="one">%d copy</item>
+        <item quantity="other">%d copies</item>
+    </plurals>
+
+    <string name="backup_section_local">Backups in Horivya</string>
+    <string name="backup_local_empty">No local backups yet. Create one above or turn on automatic backups.</string>
+    <string name="backup_kind_auto">Automatic</string>
+    <string name="backup_kind_manual">Manual</string>
+    <string name="backup_kind_pre_import">Before restoring</string>
+    <string name="backup_local_detail">%1$s · %2$s · %3$s</string>
+    <string name="backup_restore_local">Restore</string>
+    <string name="backup_delete_local">Delete</string>
+    <string name="backup_delete_local_title">Delete this backup?</string>
+    <string name="backup_delete_local_message">The copy from %1$s will be deleted from Horivya. Your current data won’t change.</string>
+    <string name="backup_deleted">Backup deleted.</string>
+
+    <string name="backup_preview_version">Backup format version %1$d</string>
+    <string name="backup_preview_current">On this phone now: %1$s.</string>
+    <string name="backup_safety_note">Before restoring, Horivya saves a safety copy of what you have now, so you can undo.</string>
+    <string name="backup_undo_import">Undo restore</string>
+    <string name="backup_undone_title">Restore undone</string>
+    <string name="backup_undone">Your data is back to how it was before the restore.</string>
+    <string name="backup_working_create">Creating backup…</string>
+
+    <plurals name="backup_count_points">
+        <item quantity="one">%d point</item>
+        <item quantity="other">%d points</item>
+    </plurals>
+    <plurals name="backup_count_availability">
+        <item quantity="one">%d availability block</item>
+        <item quantity="other">%d availability blocks</item>
+    </plurals>
+</resources>

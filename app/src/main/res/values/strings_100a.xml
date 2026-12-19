@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.0.0 front A: Today + Tasks -->
+    <string name="today100_goals_title">Your goals</string>
+    <string name="today100_your_day">Your day</string>
+    <string name="today100_overdue_section">Overdue</string>
+    <string name="today100_shopping">Shopping</string>
+    <string name="today100_shopping_clear">Nothing to buy</string>
+    <plurals name="today100_shopping_left">
+        <item quantity="one">%d item to buy</item>
+        <item quantity="other">%d items to buy</item>
+    </plurals>
+    <string name="today100_routines_done">Today\'s routines done</string>
+    <string name="today100_routines_none">No routines today</string>
+    <plurals name="today100_routines_left">
+        <item quantity="one">%d of today\'s routines left</item>
+        <item quantity="other">%d of today\'s routines left</item>
+    </plurals>
+    <string name="today100_suggestion_dismiss">Dismiss suggestion</string>
+
+    <string name="tasks100_search_hint">Search by title</string>
+    <string name="tasks100_search_clear">Clear search</string>
+    <string name="tasks100_all">All</string>
+    <string name="tasks100_no_list">No list</string>
+    <plurals name="tasks100_pending">
+        <item quantity="one">%d pending</item>
+        <item quantity="other">%d pending</item>
+    </plurals>
+    <string name="tasks100_search_empty_title">No results for “%1$s”</string>
+    <string name="tasks100_search_empty_message">Try another word, or clear the search to see all your tasks.</string>
+    <string name="tasks100_list_empty_title">This list is empty</string>
+    <string name="tasks100_list_empty_message">Add your first task and you will see it here.</string>
+    <string name="tasks100_all_empty_title">You have no pending tasks</string>
+    <string name="tasks100_all_empty_message">Add a task, or ask the AI to organise your day.</string>
+</resources>

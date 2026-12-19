@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Google Calendar link (1.0.0): device CalendarProvider only, no OAuth, no server. -->
+    <string name="gcal_privacy">Horivya only talks to the calendars Android already syncs on this phone. No Google sign-in, no servers: nothing leaves the device through Horivya.</string>
+    <string name="gcal_connect_explain">Connecting asks Android for calendar read and write permission. Read lets Horivya show your Google events and keep planning clear of them; write lets it publish your dated tasks to the Google calendar you choose. You can disconnect any time.</string>
+    <string name="gcal_permission_denied">Calendar permission was not granted, so Google Calendar stays disconnected. You can allow it in Android settings.</string>
+    <string name="gcal_open_app_settings">Open Android app settings</string>
+    <string name="gcal_grant_read">Allow calendar reading</string>
+    <string name="gcal_grant_write">Allow calendar writing</string>
+    <string name="gcal_read_only_note">Reading is on, writing is off: events are shown and respected when planning, but tasks are not published to Google Calendar.</string>
+    <string name="gcal_no_calendars">No Google calendars were found on this phone. Add a Google account in Android settings and make sure calendar sync is on for it, then come back.</string>
+    <string name="gcal_no_writable">None of your Google calendars can be edited from this phone, so tasks cannot be published. Events can still be shown and respected when planning.</string>
+    <string name="gcal_read_section">Calendars Horivya reads</string>
+    <string name="gcal_read_section_info">Checked calendars appear in Today and Calendar and block time when Horivya plans. Uncheck one to ignore it everywhere.</string>
+    <string name="gcal_write_here">Publish tasks here</string>
+    <string name="gcal_calendar_read_only">Read-only</string>
+    <string name="gcal_calendar_hidden">Hidden in Android</string>
+    <string name="gcal_calendar_not_synced">Not synced to Google</string>
+    <string name="gcal_auto_sync">Sync tasks automatically</string>
+    <string name="gcal_auto_sync_info">When a dated task is created, changed, completed or deleted, its Google Calendar event follows right away.</string>
+    <string name="gcal_remove_on_done">Remove from Google Calendar when done</string>
+    <string name="gcal_remove_on_done_info">Completing, archiving or deleting a task also deletes its event. Turn this off to keep completed tasks as a record in Google Calendar.</string>
+    <string name="gcal_sync_now">Sync now</string>
+    <string name="gcal_syncing">Syncing…</string>
+    <string name="gcal_last_sync">Last synced %1$s</string>
+    <string name="gcal_never_synced">Not synced yet</string>
+    <string name="gcal_synced_detail">Published or updated %1$d tasks, removed %2$d events, skipped %3$d.</string>
+    <string name="gcal_disconnect_note">Disconnecting stops reading and syncing. Events Horivya already published stay in Google Calendar until you delete them there.</string>
+    <string name="gcal_events_title">Google Calendar</string>
+    <string name="gcal_event_all_day">All day</string>
+    <string name="gcal_event_free">Free</string>
+    <string name="gcal_event_no_title">(No title)</string>
+</resources>

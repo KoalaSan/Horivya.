@@ -6,7 +6,7 @@
     <string name="backup_section_restore">Restore</string>
 
     <string name="backup_export">Export backup</string>
-    <string name="backup_export_summary">Tasks, lists, shopping, routines, templates, focus history and your settings in a single JSON file.</string>
+    <string name="backup_export_summary">Tasks, lists, shopping with aisles, routines, templates, points, availability, focus history and your settings in a single JSON file.</string>
     <string name="backup_export_button">Export</string>
     <string name="backup_calendar">Export to calendar (.ics)</string>
     <string name="backup_calendar_summary">Open tasks with a due date as calendar events, for importing into a calendar app. Repeating tasks repeat there too when the rule has an exact match.</string>
@@ -29,9 +29,9 @@
     <string name="backup_merge_explain">Merge keeps everything you have and adds what’s new. Lists, shopping lists and routines with the same name are combined; tasks with the same title and creation time are skipped.</string>
     <string name="backup_replace_explain">Replace deletes the current data on this phone and restores the backup exactly.</string>
     <string name="backup_replace_title">Replace all data?</string>
-    <string name="backup_replace_message">This deletes everything currently in Horivya on this phone (%1$s) and replaces it with the backup. This can’t be undone.</string>
+    <string name="backup_replace_message">This deletes everything currently in Horivya on this phone (%1$s) and replaces it with the backup. A safety copy of the current data is saved first, so you can undo.</string>
     <string name="backup_replace_nothing">There’s no data on this phone yet, so nothing will be lost.</string>
-    <string name="backup_replace_hint">Home-screen widgets are kept. If you’re unsure, export a backup of the current data first.</string>
+    <string name="backup_replace_hint">Home-screen widgets are kept.</string>
     <string name="backup_replace_confirm">Delete and replace</string>
 
     <string name="backup_exported_title">Backup saved</string>
