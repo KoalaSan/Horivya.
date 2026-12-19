@@ -26,6 +26,8 @@ data class Settings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val amoledBlack: Boolean = false,
     val dynamicColor: Boolean = true,
+    /** Subtle UI animations (transitions, entrances, press feedback). The system "remove animations" setting always wins over this. */
+    val animationsEnabled: Boolean = true,
     val accent: Accent = Accent.FERN,
     val userName: String = "",
     /** Time used for reminders on tasks that have a date but no time, minutes after midnight. */
@@ -111,6 +113,7 @@ class SettingsRepository(private val context: Context) {
         val themeMode = stringPreferencesKey("theme_mode")
         val amoled = booleanPreferencesKey("amoled_black")
         val dynamic = booleanPreferencesKey("dynamic_color")
+        val animations = booleanPreferencesKey("animations_enabled")
         val accent = stringPreferencesKey("accent")
         val userName = stringPreferencesKey("user_name")
         val defaultReminder = intPreferencesKey("default_reminder_minutes")
@@ -177,6 +180,7 @@ class SettingsRepository(private val context: Context) {
             themeMode = p[Keys.themeMode]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: d.themeMode,
             amoledBlack = p[Keys.amoled] ?: d.amoledBlack,
             dynamicColor = p[Keys.dynamic] ?: d.dynamicColor,
+            animationsEnabled = p[Keys.animations] ?: d.animationsEnabled,
             accent = p[Keys.accent]?.let { runCatching { Accent.valueOf(it) }.getOrNull() } ?: d.accent,
             userName = p[Keys.userName] ?: d.userName,
             defaultReminderMinutes = p[Keys.defaultReminder] ?: d.defaultReminderMinutes,
@@ -243,6 +247,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setThemeMode(mode: ThemeMode) = context.dataStore.edit { it[Keys.themeMode] = mode.name }
     suspend fun setAmoledBlack(value: Boolean) = context.dataStore.edit { it[Keys.amoled] = value }
     suspend fun setDynamicColor(value: Boolean) = context.dataStore.edit { it[Keys.dynamic] = value }
+    suspend fun setAnimationsEnabled(value: Boolean) = context.dataStore.edit { it[Keys.animations] = value }
     suspend fun setAccent(accent: Accent) = context.dataStore.edit { it[Keys.accent] = accent.name }
     suspend fun setUserName(name: String) = context.dataStore.edit { it[Keys.userName] = name.trim().take(40) }
     suspend fun setDefaultReminderMinutes(minutes: Int) =
