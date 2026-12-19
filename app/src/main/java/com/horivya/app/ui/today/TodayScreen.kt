@@ -1,6 +1,10 @@
 package com.horivya.app.ui.today
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -25,6 +29,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -36,6 +43,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -110,6 +120,14 @@ fun TodayScreen(nav: AppNavigator) {
         onPauseOrDispose {}
     }
 
+    var pointsPop by remember { mutableStateOf(0) }
+    LaunchedEffect(pointsPop) {
+        if (pointsPop > 0) { kotlinx.coroutines.delay(1400); pointsPop = 0 }
+    }
+    fun toggleWithPoints(row: TaskRow) {
+        if (row.task.completedAt == null) pointsPop++
+        vm.toggle(row)
+    }
     val listState = rememberLazyListState()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val selecting = selection.isNotEmpty()
@@ -150,6 +168,7 @@ fun TodayScreen(nav: AppNavigator) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             return@Scaffold
         }
+        Box(Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(
@@ -159,7 +178,11 @@ fun TodayScreen(nav: AppNavigator) {
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "header") { TodayHeader(state) }
-            gamification?.let { points -> item(key = "gamification") { GamificationCard(points) } }
+            gamification?.let { points -> item(key = "gamification") { GamificationCard(points, onClick = nav::openInsights) } }
+            item(key = "ai-hero") { AiHeroCard(nav) }
+            state.overdue.firstOrNull()?.let { overdue ->
+                item(key = "ai-suggestion") { AiSuggestionCard(overdue.task.title, nav) }
+            }
 
             if (!notificationsAllowed && state.hasReminders) {
                 item(key = "notif-banner") {
@@ -180,7 +203,7 @@ fun TodayScreen(nav: AppNavigator) {
                         },
                     )
                 }
-                items(state.overdue, key = { "o${it.task.id}" }) { row -> TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0, Modifier.animateItem()) }
+                items(state.overdue, key = { "o${it.task.id}" }) { row -> TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0, Modifier.animateItem(), ::toggleWithPoints) }
             }
 
             item(key = "today-h") {
@@ -192,8 +215,10 @@ fun TodayScreen(nav: AppNavigator) {
                         title = stringResource(if (state.completedToday.isEmpty()) R.string.today_empty_title else R.string.today_all_done_title),
                         message = stringResource(if (state.completedToday.isEmpty()) R.string.today_empty_message else R.string.today_all_done_message),
                         action = {
-                            Button(onClick = { nav.quickAdd(dueToday = true) }) {
-                                Text(stringResource(R.string.action_add_task))
+                            FilledTonalButton(onClick = { nav.openAi(stringResource(R.string.today_ai_organize_prompt)) }) {
+                                Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.today_ai_ask))
                             }
                         },
                     )
@@ -208,7 +233,7 @@ fun TodayScreen(nav: AppNavigator) {
                     )
                 }
             }
-            items(state.dueToday, key = { "t${it.task.id}" }) { row -> TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0, Modifier.animateItem()) }
+            items(state.dueToday, key = { "t${it.task.id}" }) { row -> TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0, Modifier.animateItem(), ::toggleWithPoints) }
 
             if (state.routines.isNotEmpty()) {
                 item(key = "routines-h") {
@@ -228,7 +253,7 @@ fun TodayScreen(nav: AppNavigator) {
                     })
                 }
                 items(state.plans.take(5), key = { "p${it.task.id}" }) { row ->
-                    TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0, Modifier.animateItem())
+                    TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0, Modifier.animateItem(), ::toggleWithPoints)
                 }
             }
 
@@ -245,7 +270,7 @@ fun TodayScreen(nav: AppNavigator) {
                         TextButton(onClick = { nav.openTaskList(SmartViewKey.IMPORTANT) }) { Text(stringResource(R.string.today_see_all)) }
                     })
                 }
-                items(state.important, key = { "i${it.task.id}" }) { row -> TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0, Modifier.animateItem()) }
+                items(state.important, key = { "i${it.task.id}" }) { row -> TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0, Modifier.animateItem(), ::toggleWithPoints) }
             }
 
             if (state.showCompleted && state.completedToday.isNotEmpty()) {
@@ -275,21 +300,155 @@ fun TodayScreen(nav: AppNavigator) {
                 }
             }
         }
+        // Floating "+1 punto" reward, like the prototype: points only ever go up.
+        AnimatedVisibility(
+            visible = pointsPop > 0,
+            enter = fadeIn() + slideInVertically { it / 2 },
+            exit = fadeOut() + slideOutVertically { -it / 2 },
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = padding.calculateBottomPadding() + 96.dp),
+        ) {
+            Box(
+                Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primary)
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+            ) {
+                Text(
+                    stringResource(R.string.gamification_plus_one, 1),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
+        }
+        }
     }
 }
 
 @Composable
-private fun TodayTask(row: TaskRow, vm: TodayViewModel, nav: AppNavigator, selection: Set<Long>, streak: Int, modifier: Modifier = Modifier) {
+private fun AiHeroCard(nav: AppNavigator) {
+    val organizePrompt = stringResource(R.string.today_ai_organize_prompt)
+    Card(
+        onClick = { nav.openAi() },
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
+    ) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(44.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Filled.AutoAwesome, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(24.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.today_ai_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                    Text(
+                        stringResource(R.string.today_ai_subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
+                    )
+                }
+                FilledIconButton(
+                    onClick = { nav.openAi(voice = true) },
+                    modifier = Modifier.size(52.dp),
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.onPrimary,
+                        contentColor = MaterialTheme.colorScheme.primary,
+                    ),
+                ) {
+                    Icon(Icons.Filled.Mic, stringResource(R.string.today_ai_voice), modifier = Modifier.size(26.dp))
+                }
+            }
+            // Quick starts, like the prototype hero: each leaves its request in the AI draft.
+            val heroChips = listOf(
+                R.string.today_ai_organize to R.string.today_ai_organize_prompt,
+                R.string.ai_action_organise_week to R.string.ai_action_organise_week_prompt,
+                R.string.ai_example_capture_chip to R.string.ai_example_capture_prompt,
+            )
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                heroChips.forEach { (label, prompt) ->
+                    val promptText = stringResource(prompt)
+                    androidx.compose.material3.AssistChip(
+                        onClick = { nav.openAi(promptText) },
+                        label = { Text(stringResource(label)) },
+                        colors = androidx.compose.material3.AssistChipDefaults.assistChipColors(
+                            containerColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.16f),
+                            labelColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                        border = null,
+                    )
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Button(
+                onClick = { nav.openAi(organizePrompt) },
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.onPrimary,
+                    contentColor = MaterialTheme.colorScheme.primary,
+                ),
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+            ) {
+                Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.today_ai_organize), style = MaterialTheme.typography.titleSmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiSuggestionCard(overdueTitle: String, nav: AppNavigator) {
+    val prompt = stringResource(R.string.today_suggestion_prompt, overdueTitle)
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Lightbulb, null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.today_suggestion_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+                Text(
+                    stringResource(R.string.today_suggestion_overdue, overdueTitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+            }
+            TextButton(onClick = { nav.openAi(prompt) }) {
+                Text(stringResource(R.string.today_suggestion_action))
+            }
+        }
+    }
+}
+
+@Composable
+private fun TodayTask(
+    row: TaskRow, vm: TodayViewModel, nav: AppNavigator, selection: Set<Long>, streak: Int,
+    modifier: Modifier = Modifier, onToggle: (TaskRow) -> Unit = vm::toggle,
+) {
     val selecting = selection.isNotEmpty()
     TaskItem(
         row = row,
         modifier = modifier,
         selected = row.task.id in selection,
         selectionMode = selecting,
-        onToggle = { vm.toggle(row) },
+        onToggle = { onToggle(row) },
         onClick = { if (selecting) vm.toggleSelection(row.task.id) else nav.openTask(row.task.id) },
         onLongClick = { vm.toggleSelection(row.task.id) },
-        onSwipeComplete = { vm.toggle(row) },
+        onSwipeComplete = { onToggle(row) },
         onSwipeDelete = { vm.delete(listOf(row.task.id)) },
         streak = streak,
         subtasks = vm,
@@ -359,6 +518,19 @@ private fun TodayHeader(state: TodayState) {
                             parts.joinToString(" · "),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                        )
+                    }
+                    val next = state.overdue.firstOrNull() ?: state.dueToday.firstOrNull()
+                    if (next != null) {
+                        Text(
+                            stringResource(
+                                if (state.overdue.isNotEmpty()) R.string.today_urgent_overdue else R.string.today_next_up,
+                                next.task.title,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -437,24 +609,49 @@ private fun ReminderRow(row: TaskRow, onClick: () -> Unit) {
 }
 
 @Composable
-private fun GamificationCard(points: com.horivya.app.data.repo.GamificationSummary) {
+private fun GamificationCard(points: com.horivya.app.data.repo.GamificationSummary, onClick: () -> Unit) {
+    // Compact and theme-integrated (surface tones, not a foreign navy block): one row of
+    // headline numbers, the weekly goal as a bar, one quiet detail line. Tapping opens progress.
     Card(
+        onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.gamification_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.gamification_points, points.totalPoints), style = MaterialTheme.typography.headlineSmall)
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.gamification_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        stringResource(R.string.gamification_points, points.totalPoints),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                Text(
+                    stringResource(R.string.gamification_week_goal_progress, points.weekPoints, points.weeklyGoal),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             LinearProgressIndicator(
                 progress = { (points.weekPoints.toFloat() / points.weeklyGoal.coerceAtLeast(1)).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 drawStopIndicator = {},
             )
-            Text(stringResource(R.string.gamification_breakdown, points.basePoints, points.bonusPoints), style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(R.string.gamification_periods, points.todayPoints, points.weekPoints, points.monthPoints), style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(R.string.gamification_goal, points.weeklyGoal), style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(R.string.gamification_record, points.recordDay), style = MaterialTheme.typography.bodySmall)
+            Text(
+                stringResource(R.string.gamification_periods, points.todayPoints, points.weekPoints, points.monthPoints) +
+                    " · " + stringResource(R.string.gamification_breakdown, points.basePoints, points.bonusPoints) +
+                    " · " + stringResource(R.string.gamification_record, points.recordDay),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
