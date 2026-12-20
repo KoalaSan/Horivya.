@@ -143,9 +143,14 @@ fun AiScreen(
     }
     val chatList = rememberLazyListState()
     LaunchedEffect(conversationId, messages.lastOrNull()?.id, liveAnswer, streaming) {
-        // +1 por la sección Habilidades, primer item de la lista cuando no se está generando.
-        val count = messages.size + (if (streaming) 0 else 1) + if (streaming && pending == null || liveAnswer.isNotBlank()) 1 else 0
-        if (count > 0) chatList.scrollToItem(count - 1)
+        if (messages.isEmpty() && !streaming) {
+            chatList.scrollToItem(0)
+        } else {
+            val skillCount = if (streaming) 0 else 1
+            val streamCount = if ((streaming && pending == null) || liveAnswer.isNotBlank()) 1 else 0
+            val count = messages.size + skillCount + streamCount
+            if (count > 0) chatList.scrollToItem(count - 1)
+        }
     }
     val secure = remember { GeminiSecureStore(context) }
     val gateway = remember { GeminiGateway(secure) }
@@ -423,58 +428,60 @@ fun AiScreen(
               }
             }
             if (diagnostic.isNotBlank()) Text(diagnostic, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
-            if (messages.isEmpty() && !streaming) {
-                Card(
-                    Modifier.fillMaxWidth().staggeredEntrance(0).padding(top = 16.dp),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    colors = androidx.compose.material3.CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    ),
-                ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(
-                            stringResource(R.string.ai_welcome),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            stringResource(R.string.ai_privacy),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        // Example chips from the prototype: one tap leaves the request
-                        // written in the draft, ready to review and send.
-                        val examples = listOf(
-                            R.string.today_ai_organize to R.string.today_ai_organize_prompt,
-                            R.string.ai_action_organise_week to R.string.ai_action_organise_week_prompt,
-                            R.string.ai_example_capture_chip to R.string.ai_example_capture_prompt,
-                            R.string.ai_example_shopping_chip to R.string.ai_example_shopping_prompt,
-                            R.string.ai_example_chip to R.string.ai_example_prompt,
-                            R.string.ai102_example_report_chip to R.string.ai102_example_report_prompt,
-                            R.string.ai102_example_unfinished_chip to R.string.ai102_example_unfinished_prompt,
-                            R.string.ai104_example_delete_chip to R.string.ai104_example_delete_prompt,
-                            R.string.ai104_example_pause_chip to R.string.ai104_example_pause_prompt,
-                        )
-                        androidx.compose.foundation.layout.FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp), state = chatList, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (messages.isEmpty() && !streaming) {
+                    item(key = "welcome") {
+                        Card(
+                            Modifier.fillMaxWidth().staggeredEntrance(0),
+                            shape = MaterialTheme.shapes.extraLarge,
+                            colors = androidx.compose.material3.CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            ),
                         ) {
-                            examples.forEachIndexed { index, (label, prompt) ->
-                                val chipInteraction = remember { MutableInteractionSource() }
-                                AssistChip(
-                                    onClick = { draft = resources.getString(prompt) },
-                                    label = { Text(stringResource(label)) },
-                                    interactionSource = chipInteraction,
-                                    modifier = Modifier.heightIn(min = 48.dp).staggeredEntrance(index + 1).pressScale(chipInteraction),
+                            Column(Modifier.padding(16.dp)) {
+                                Text(
+                                    stringResource(R.string.ai_welcome),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 )
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    stringResource(R.string.ai_privacy),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                                Spacer(Modifier.height(16.dp))
+                                // Example chips from the prototype: one tap leaves the request
+                                // written in the draft, ready to review and send.
+                                val examples = listOf(
+                                    R.string.today_ai_organize to R.string.today_ai_organize_prompt,
+                                    R.string.ai_action_organise_week to R.string.ai_action_organise_week_prompt,
+                                    R.string.ai_example_capture_chip to R.string.ai_example_capture_prompt,
+                                    R.string.ai_example_shopping_chip to R.string.ai_example_shopping_prompt,
+                                    R.string.ai_example_chip to R.string.ai_example_prompt,
+                                    R.string.ai102_example_report_chip to R.string.ai102_example_report_prompt,
+                                    R.string.ai102_example_unfinished_chip to R.string.ai102_example_unfinished_prompt,
+                                    R.string.ai104_example_delete_chip to R.string.ai104_example_delete_prompt,
+                                    R.string.ai104_example_pause_chip to R.string.ai104_example_pause_prompt,
+                                )
+                                androidx.compose.foundation.layout.FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    examples.forEachIndexed { index, (label, prompt) ->
+                                        val chipInteraction = remember { MutableInteractionSource() }
+                                        AssistChip(
+                                            onClick = { draft = resources.getString(prompt) },
+                                            label = { Text(stringResource(label)) },
+                                            interactionSource = chipInteraction,
+                                            modifier = Modifier.heightIn(min = 48.dp).staggeredEntrance(index + 1).pressScale(chipInteraction),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
-            }
-            LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp), state = chatList, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!streaming) {
                     item(key = "skills106") {
                         AiSkillsSection(
