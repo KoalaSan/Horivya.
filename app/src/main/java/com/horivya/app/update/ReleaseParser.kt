@@ -23,6 +23,8 @@ data class ReleaseInfo(
     val downloadUrl: String,
     /** The release page on GitHub. */
     val pageUrl: String,
+    /** Optional HTTPS link to the released APK's SHA-256 checksum. */
+    val checksumUrl: String? = null,
 )
 
 /** What the "latest release" response contains, before comparing it with the installed version. */
@@ -72,11 +74,17 @@ object ReleaseParser {
         val page = root.text("html_url")?.takeIf(::isHttps)
         val apk = (root["assets"] as? JsonArray).orEmpty()
             .mapNotNull { it as? JsonObject }
-            .firstOrNull { asset ->
-                asset.text("name")?.endsWith(".apk", ignoreCase = true) == true &&
-                    asset.text("browser_download_url")?.let(::isHttps) == true
+            .let { assets ->
+                assets.firstOrNull { asset ->
+                    asset.text("name")?.endsWith(".apk", ignoreCase = true) == true &&
+                        asset.text("browser_download_url")?.let(::isHttps) == true
+                }?.text("browser_download_url")
             }
-            ?.text("browser_download_url")
+        val assets = (root["assets"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+        val checksum = assets.firstOrNull { asset ->
+            asset.text("name")?.endsWith(".apk.sha256", ignoreCase = true) == true &&
+                asset.text("browser_download_url")?.let(::isHttps) == true
+        }?.text("browser_download_url")
         val download = apk ?: page ?: return ParsedRelease.Malformed("release has no download link")
         return ParsedRelease.Stable(
             ReleaseInfo(
@@ -85,6 +93,7 @@ object ReleaseParser {
                 notes = plainNotes(root.text("body")),
                 downloadUrl = download,
                 pageUrl = page ?: download,
+                checksumUrl = checksum,
             ),
         )
     }

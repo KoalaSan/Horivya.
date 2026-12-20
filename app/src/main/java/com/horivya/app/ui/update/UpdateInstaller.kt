@@ -10,6 +10,7 @@ import androidx.core.content.FileProvider
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -38,7 +39,9 @@ object UpdateInstaller {
      * re-download. A partial file left by an interrupted download is not a valid APK and is ignored.
      */
     fun cachedApk(context: Context, versionCode: Int): File? =
-        apkFile(context, versionCode).takeIf { it.isFile && it.length() > 0L && isHorivyaApk(context, it) }
+        apkFile(context, versionCode).takeIf {
+            it.isFile && it.length() > 0L && isHorivyaApk(context, it, versionCode)
+        }
 
     /** Intent that opens Android's installer for [file]; the caller still has to start it and handle failures. */
     fun installIntent(context: Context, file: File): Intent {
@@ -54,11 +57,17 @@ object UpdateInstaller {
      * temporary file first and is only moved into place once complete and verified as a Horivya APK, so a failed
      * or interrupted download never leaves a broken file that a later retry would mistake for a ready update.
      */
-    suspend fun download(context: Context, url: String, versionCode: Int): Result<File> =
+    suspend fun download(
+        context: Context,
+        url: String,
+        versionCode: Int,
+        checksumUrl: String? = null,
+    ): Result<File> =
         withContext(Dispatchers.IO) {
             try {
                 cachedApk(context, versionCode)?.let { return@withContext Result.success(it) }
                 require(url.startsWith("https://")) { "Update download URL must be HTTPS" }
+                checksumUrl?.let { require(it.startsWith("https://")) { "Checksum URL must be HTTPS" } }
                 val target = apkFile(context, versionCode)
                 val partial = File(context.cacheDir, "horivya-update-$versionCode.apk.part")
                 val connection = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -76,8 +85,15 @@ object UpdateInstaller {
                 } finally {
                     connection.disconnect()
                 }
-                require(partial.length() > 0L && isHorivyaApk(context, partial)) {
+                require(partial.length() > 0L && isHorivyaApk(context, partial, versionCode)) {
                     "Downloaded file is not a valid Horivya APK"
+                }
+                if (checksumUrl != null) {
+                    val expected = downloadChecksum(checksumUrl)
+                    val actual = sha256(partial)
+                    require(actual.equals(expected, ignoreCase = true)) {
+                        "Downloaded update failed its SHA-256 verification"
+                    }
                 }
                 if (target.exists()) target.delete()
                 require(partial.renameTo(target)) { "Could not store the downloaded update" }
@@ -94,7 +110,7 @@ object UpdateInstaller {
         File(context.cacheDir, "horivya-update-$versionCode.apk")
 
     /** A readable APK whose package is this app, so the installer can only ever be offered a Horivya update. */
-    private fun isHorivyaApk(context: Context, file: File): Boolean = try {
+    private fun isHorivyaApk(context: Context, file: File, versionCode: Int): Boolean = try {
         val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             context.packageManager.getPackageArchiveInfo(
                 file.absolutePath,
@@ -104,8 +120,46 @@ object UpdateInstaller {
             @Suppress("DEPRECATION")
             context.packageManager.getPackageArchiveInfo(file.absolutePath, 0)
         }
-        info?.packageName == context.packageName
+        val archiveInfo = info ?: return false
+        if (archiveInfo.packageName != context.packageName) return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            archiveInfo.longVersionCode == versionCode.toLong()
+        } else {
+            @Suppress("DEPRECATION")
+            archiveInfo.versionCode == versionCode
+        }
     } catch (e: Exception) {
         false
+    }
+
+    private fun downloadChecksum(url: String): String {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15_000
+            readTimeout = 15_000
+            instanceFollowRedirects = true
+        }
+        try {
+            require(connection.responseCode in 200..299) {
+                "Checksum download failed with HTTP ${connection.responseCode}"
+            }
+            val text = connection.inputStream.bufferedReader().use { it.readText() }
+            return Regex("""(?i)\b[0-9a-f]{64}\b""").find(text)?.value
+                ?: throw IllegalStateException("Release checksum is missing")
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(8 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 }

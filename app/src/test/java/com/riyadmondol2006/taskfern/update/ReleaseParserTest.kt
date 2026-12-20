@@ -52,6 +52,7 @@ class ReleaseParserTest {
         assertEquals("1.0.42", info.versionName)
         assertEquals(42, info.versionCode)
         assertEquals("https://github.com/o/r/releases/download/v1.0.42/Horivya-v1.0.42-release.apk", info.downloadUrl)
+        assertEquals("https://github.com/o/r/releases/download/v1.0.42/Horivya-v1.0.42-release.apk.sha256", info.checksumUrl)
         assertEquals("https://github.com/o/r/releases/tag/v1.0.42", info.pageUrl)
         assertEquals("Changes since v1.0.41\n\n• Streaks for routines\n• Faster widgets", info.notes)
     }

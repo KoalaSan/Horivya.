@@ -165,7 +165,12 @@ fun UpdatePrompts() {
         }
         downloading = true
         scope.launch {
-            UpdateInstaller.download(context, info.downloadUrl, info.versionCode)
+            UpdateInstaller.download(
+                context = context,
+                url = info.downloadUrl,
+                versionCode = info.versionCode,
+                checksumUrl = info.checksumUrl,
+            )
                 .onSuccess { file ->
                     if (UpdateInstaller.canInstallPackages(context)) {
                         launchInstaller(file)
