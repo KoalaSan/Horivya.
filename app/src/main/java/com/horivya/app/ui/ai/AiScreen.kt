@@ -118,6 +118,7 @@ fun AiScreen(
     // la nota de voz lleva su prompt delante de la transcripción.
     var activeSkillId by rememberSaveable { mutableStateOf<String?>(null) }
     var voicePromptPrefix by rememberSaveable { mutableStateOf("") }
+    var showAllExamples by rememberSaveable { mutableStateOf(false) }
     var speakingId by remember { mutableStateOf<Long?>(null) }
     val tts = remember {
         TextToSpeech(context) { status -> if (status == TextToSpeech.ERROR) speakingId = null }.apply {
@@ -468,7 +469,7 @@ fun AiScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    examples.forEachIndexed { index, (label, prompt) ->
+                                    (if (showAllExamples) examples else examples.take(3)).forEachIndexed { index, (label, prompt) ->
                                         val chipInteraction = remember { MutableInteractionSource() }
                                         AssistChip(
                                             onClick = { draft = resources.getString(prompt) },
@@ -477,6 +478,9 @@ fun AiScreen(
                                             modifier = Modifier.heightIn(min = 48.dp).staggeredEntrance(index + 1).pressScale(chipInteraction),
                                         )
                                     }
+                                }
+                                TextButton(onClick = { showAllExamples = !showAllExamples }) {
+                                    Text(stringResource(if (showAllExamples) R.string.ai_fewer_examples else R.string.ai_more_examples))
                                 }
                             }
                         }

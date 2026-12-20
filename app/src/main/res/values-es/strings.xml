@@ -65,4 +65,6 @@
     <string name="ai_auto_model_verify">Probar y activar selección automática</string>
     <string name="ai_auto_model_verify_summary">Realiza hasta dos solicitudes por modelo autorizado: generación de texto y una herramienta de diagnóstico. Consumen cuota, pueden tener coste según tu proyecto y cuentan para los límites locales. La selección automática solo utiliza modelos que superen ambas pruebas. No se crean tareas ni compras.</string>
     <string name="ai_auto_model_required">El modo automático necesita un modelo verificado recientemente. Abre Ajustes de IA → Gemini, carga el catálogo, autoriza modelos y ejecuta sus pruebas. También puedes elegir un modelo manualmente. Las pruebas de acceso no garantizan cuota restante ni gratuidad.</string>
+    <string name="ai_more_examples">Más ejemplos</string>
+    <string name="ai_fewer_examples">Menos ejemplos</string>
 </resources>

@@ -274,4 +274,6 @@
     <string name="ai_auto_model_verify">Test and enable automatic selection</string>
     <string name="ai_auto_model_verify_summary">Run up to two requests per authorized model: text generation and a harmless tool call. These requests consume quota, may incur charges under your project settings, and count toward local limits. Enable automatic selection only for models that pass both tests. No tasks or purchases will be created.</string>
     <string name="ai_auto_model_required">Automatic selection needs a recently verified model. Open AI settings → Gemini, load the catalog, authorize models and run their tests. You can also select a model manually. Access tests do not guarantee remaining quota or free usage.</string>
+    <string name="ai_more_examples">More examples</string>
+    <string name="ai_fewer_examples">Fewer examples</string>
 </resources>
