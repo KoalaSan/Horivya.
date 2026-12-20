@@ -279,17 +279,18 @@ class AiExecutionTest {
         val children = listOf(
             AiActionRequest("create_tasks", JSONObject().put("date", date.toString()).put("afternoon", true)
                 .put("tasks", JSONArray().put(JSONObject().put("title", "Sibling audit maths")
-                    .put("estimatedMinutes", 60).put("priority", 3).put("notes", "Tema 4")))),
+                    .put("estimatedMinutes", 20).put("priority", 3).put("notes", "Tema 4")))),
             AiActionRequest("create_task", JSONObject().put("title", "Sibling audit fixed")
-                .put("dueDate", date.toString()).put("startTime", "15:00").put("endTime", "17:00")),
+                .put("dueDate", date.toString()).put("startTime", "15:00").put("endTime", "16:00")),
             AiActionRequest("create_tasks", JSONObject().put("date", date.toString()).put("afternoon", true)
                 .put("tasks", JSONArray().put(JSONObject().put("title", "Sibling audit english")
-                    .put("estimatedMinutes", 60).put("priority", 2).put("notes", "Vocabulario"))))
+                    .put("estimatedMinutes", 20).put("priority", 2).put("notes", "Vocabulario"))))
         )
         val prepared = executor.prepare(AiActionRequest("compound_actions", JSONObject(), children = children))
         val planned = requireNotNull(prepared.plan).filter { it.scheduled && !it.duplicate }
+        assertEquals(setOf("Sibling audit maths", "Sibling audit english"), planned.map { it.title }.toSet())
         planned.forEach { item ->
-            assertTrue(item.endMinute!! <= 15 * 60 || item.startMinute!! >= 17 * 60)
+            assertTrue(item.endMinute!! <= 15 * 60 || item.startMinute!! >= 16 * 60)
         }
         val sorted = planned.sortedBy { it.startMinute }
         for (i in 1 until sorted.size) assertTrue(sorted[i - 1].endMinute!! <= sorted[i].startMinute!!)
