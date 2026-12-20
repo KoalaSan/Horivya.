@@ -192,8 +192,6 @@ fun AiSettingsScreen(nav: AppNavigator) {
                 }
                 AiSettingsPage.LIMITS -> item {
                     SettingsGroup(stringResource(R.string.ai_settings_limits)) {
-                        SettingsItem(stringResource(R.string.ai_settings_requests, settings.aiRequestLimit), null, HorivyaGlyphs.Outlined.DataUsage, onClick = { write { setAiRequestLimit(if (settings.aiRequestLimit >= 100) 10 else settings.aiRequestLimit + 10) } })
-                        SettingsItem(stringResource(R.string.ai_settings_tokens, settings.aiTokenLimit), null, HorivyaGlyphs.Outlined.DataUsage, onClick = { write { setAiTokenLimit(if (settings.aiTokenLimit >= 100000) 10000 else settings.aiTokenLimit + 10000) } })
                         Text(stringResource(R.string.ai_settings_usage, settings.aiCompletedCalls, settings.aiReportedTokens), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         TextButton(onClick = { write { resetAiUsage() } }, Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.ai_settings_reset_usage)) }
                     }
@@ -260,7 +258,7 @@ fun AiSettingsScreen(nav: AppNavigator) {
             scope.launch {
                 try {
                     val results = AutomaticModelSelection.verify(authorizedModels, models,
-                        beforeRequest = { val current = app.container.settings.current(); current.aiCompletedCalls < current.aiRequestLimit && current.aiReportedTokens < current.aiTokenLimit },
+                        beforeRequest = { true },
                         invalidate = secure::invalidateAutomaticModel,
                         probe = { model, tools ->
                             if (tools) gateway.testFunctionCalling(model, com.horivya.app.ui.common.savedAppLanguage(context), app.container.settings::recordAiUsage)

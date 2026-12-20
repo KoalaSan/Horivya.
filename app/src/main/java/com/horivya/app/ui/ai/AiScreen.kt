@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -191,7 +192,7 @@ fun AiScreen(
 
     fun newConversation() { undoAction = null; focusTask = null; pendingError = null; liveAnswer = ""; scope.launch { conversationId = repo.create() } }
     fun send(recognizedText: String? = null) {
-        val text = (recognizedText ?: draft).trim().take(4000)
+        val text = (recognizedText ?: draft).trim()
         if (text.isBlank() || streaming || conversationId == 0L) return
         val skill = com.horivya.app.domain.AiSkill.byId(activeSkillId.orEmpty())
         activeSkillId = null
@@ -221,7 +222,6 @@ fun AiScreen(
                     !settings.geminiEnabled || secure.read().isNullOrBlank() -> GeminiResult.Error("MISSING_KEY")
                     settings.aiAutomaticModel && model.isBlank() -> GeminiResult.Error("AUTO_MODEL_REQUIRED")
                     !GeminiGateway.isChatCapableModel(model) -> GeminiResult.Error("INVALID_MODEL")
-                    settings.aiCompletedCalls >= settings.aiRequestLimit || settings.aiReportedTokens >= settings.aiTokenLimit -> GeminiResult.Error("LOCAL_LIMIT")
                     else -> AiOrchestrator(gateway).run(model, savedAppLanguage(context),
                         previous + GeminiChatMessage("user", scopedCurrentRequest(text, memory, savedAppLanguage(context))),
                         text, mode, onUsage = { app.container.settings.recordAiUsage(it) },
@@ -264,9 +264,6 @@ fun AiScreen(
                                 else -> R.string.ai_thinking
                             }
                             if (settings.aiErrorLogging) android.util.Log.i("HorivyaAI", "stage=$stage")
-                        }, beforeRequest = {
-                            val current = app.container.settings.current()
-                            current.aiCompletedCalls < current.aiRequestLimit && current.aiReportedTokens < current.aiTokenLimit
                         })
                 }
                 when (result) {
@@ -380,7 +377,7 @@ fun AiScreen(
             },
         )
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding).imePadding().padding(horizontal = 16.dp)) {
             TextButton(enabled = !streaming, onClick = { showOptions = !showOptions }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(preferences?.geminiModel?.removePrefix("models/")?.takeIf { it.isNotBlank() } ?: stringResource(R.string.ai_model_options))
             }
@@ -574,7 +571,7 @@ fun AiScreen(
                 OutlinedTextField(
                     draft, { draft = it }, Modifier.weight(1f).heightIn(min = 56.dp),
                     placeholder = { Text(stringResource(R.string.ai_input_hint)) },
-                    maxLines = 4, enabled = !streaming, shape = MaterialTheme.shapes.large,
+                    maxLines = 6, enabled = !streaming, shape = MaterialTheme.shapes.large,
                 )
                 val micInteraction = remember { MutableInteractionSource() }
                 val micPulse = rememberPulseScale(active = voiceInputOpen, minScale = 0.97f, maxScale = 1.07f)

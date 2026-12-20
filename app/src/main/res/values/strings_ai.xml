@@ -114,8 +114,8 @@
     <string name="ai_settings_memory_summary">Local memory, context turns and data sharing</string>
     <string name="ai_settings_planning">Smart planning</string>
     <string name="ai_settings_planning_summary">Durations, breaks, protected hours and replanning</string>
-    <string name="ai_settings_limits">Usage and limits</string>
-    <string name="ai_settings_limits_summary">Requests, tokens and measured local usage</string>
+    <string name="ai_settings_limits">AI usage</string>
+    <string name="ai_settings_limits_summary">Measured requests and tokens</string>
     <string name="ai_settings_tools">Tools and autonomy</string>
     <string name="ai_settings_tools_summary">Autonomy level, confirmations and individual tools</string>
     <string name="ai_settings_privacy">Privacy and diagnostics</string>

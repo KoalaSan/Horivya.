@@ -114,8 +114,8 @@
     <string name="ai_settings_memory_summary">Memoria local, turnos de contexto y datos compartidos</string>
     <string name="ai_settings_planning">Planificación inteligente</string>
     <string name="ai_settings_planning_summary">Duraciones, descansos, horas protegidas y replanificación</string>
-    <string name="ai_settings_limits">Consumo y límites</string>
-    <string name="ai_settings_limits_summary">Solicitudes, tokens y consumo medido localmente</string>
+    <string name="ai_settings_limits">Consumo de IA</string>
+    <string name="ai_settings_limits_summary">Solicitudes y tokens medidos</string>
     <string name="ai_settings_tools">Herramientas y autonomía</string>
     <string name="ai_settings_tools_summary">Nivel de autonomía, confirmaciones y herramientas individuales</string>
     <string name="ai_settings_privacy">Privacidad y diagnóstico</string>

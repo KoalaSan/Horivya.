@@ -8,6 +8,10 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.view.WindowManager
+import androidx.activity.compose.BackHandler
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -317,6 +321,22 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
     var immersive by rememberSaveable { mutableStateOf(false) }
     var configExpanded by rememberSaveable { mutableStateOf(false) }
 
+    BackHandler(enabled = immersive) { immersive = false }
+    DisposableEffect(immersive, context) {
+        val window = context.findActivity()?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+        if (immersive) {
+            controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller?.hide(WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose {
+            if (immersive) {
+                controller?.show(WindowInsetsCompat.Type.systemBars())
+                controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+            }
+        }
+    }
+
     val selectedTask = pendingTasks?.firstOrNull { it.id == selectedTaskId }
         ?: linked?.takeIf { it.id == selectedTaskId && !it.completed }
     val minutes = chosen ?: selectedTask?.estimatedMinutes?.takeIf { it in 1..180 } ?: defaultMinutes ?: 25
@@ -383,7 +403,7 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
     val mascotMessage = stringResource(mascotMessageRes(character, moment))
     val taskTitle = if (focus.isActive || focus.hasPending) focus.taskTitle else selectedTask?.title.orEmpty()
 
-    SettingsScaffold(title = stringResource(R.string.focus_title), onBack = nav::back) { padding ->
+    val focusContent: @Composable (PaddingValues) -> Unit = { padding ->
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
@@ -614,6 +634,11 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
                 items(items.take(10), key = { it.session.id }) { HistoryRow(it) }
             }
         }
+    }
+    if (immersive) {
+        focusContent(PaddingValues(top = 16.dp))
+    } else {
+        SettingsScaffold(title = stringResource(R.string.focus_title), onBack = nav::back, content = focusContent)
     }
 
     if (customDialog) {
