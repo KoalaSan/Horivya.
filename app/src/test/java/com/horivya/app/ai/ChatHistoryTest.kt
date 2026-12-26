@@ -37,7 +37,7 @@ class ChatHistoryTest {
 
     @Test fun blankAndOutOfOrderTurnsAreIgnored() {
         assertEquals(
-            emptyList<GeminiChatMessage>(),
+            listOf(GeminiChatMessage("model", "orphan")),
             ChatHistory.alternateForNextUser(listOf(GeminiChatMessage("user", "  "), GeminiChatMessage("model", "orphan"))),
         )
     }

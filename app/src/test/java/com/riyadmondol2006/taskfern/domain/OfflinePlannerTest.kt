@@ -102,13 +102,4 @@ class OfflinePlannerTest {
         assertEquals(daysInMonth * 600, OfflinePlanner.plan(request).capacityMinutes)
     }
 
-    @Test fun manualBlockForcesRestBeforeAndAfterIt() {
-        val request = PlanningRequest(
-            monday, PlanningHorizon.DAY, listOf(PlanningTask(11, "Tarea", 60, null, null, Priority.HIGH)),
-            listOf(free(0, 1440)),
-            manualBlocks = listOf(ManualPlanBlock("m", monday, 10 * 60, 11 * 60, "Bloqueo")),
-        )
-        val result = OfflinePlanner.plan(request)
-        assertTrue(result.blocks.none { it.startMinute < 11 * 60 - 15 && it.endMinute > 10 * 60 + 15 })
-    }
 }

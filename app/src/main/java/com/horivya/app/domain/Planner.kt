@@ -100,11 +100,8 @@ object OfflinePlanner {
         val slots = dates.flatMap { date ->
             val dayBlocks = AvailabilityLogic.dayBlocks(request.availability, date)
             AvailabilityLogic.planningAvailability(dayBlocks).map { interval ->
-                val rest = request.preferences.minimumBreakMinutes
                 val overlap = request.manualBlocks.filter { it.date == date }.fold(listOf(interval.start until interval.end)) { pieces, manual ->
-                    val paddedStart = (manual.startMinute - rest).coerceAtLeast(0)
-                    val paddedEnd = manual.endMinute + rest
-                    pieces.flatMap { p -> subtract(p, paddedStart, paddedEnd) }
+                    pieces.flatMap { p -> subtract(p, manual.startMinute, manual.endMinute) }
                 }
                 overlap.map { range ->
                     val start = maxOf(range.first, request.preferences.preferredStartMinute)
@@ -165,8 +162,8 @@ object OfflinePlanner {
         if (task.dueDate != null && block.date.isAfter(task.dueDate)) return false
         val deadline = task.dueTime
         if (task.dueDate == block.date && deadline != null && to > deadline.toSecondOfDay() / 60) return false
+        if (request.manualBlocks.any { it.date == block.date && from < it.endMinute && it.startMinute < to }) return false
         val rest = preferences.minimumBreakMinutes
-        if (request.manualBlocks.any { it.date == block.date && from < it.endMinute + rest && it.startMinute - rest < to }) return false
         if (existing.any { it.date == block.date && from < it.endMinute + rest && it.startMinute < to + rest }) return false
         return AvailabilityLogic.planningAvailability(AvailabilityLogic.dayBlocks(request.availability, block.date))
             .any { from >= it.start && to <= it.end }
