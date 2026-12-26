@@ -6,6 +6,7 @@ import com.horivya.app.data.db.Priority
 import com.horivya.app.data.db.TaskEntity
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.temporal.TemporalAdjusters
 
 /** Planning horizons supported by the offline planner. */
 enum class PlanningHorizon(val days: Int) { DAY(1), WEEK(7), MONTH(31) }
@@ -87,7 +88,10 @@ object OfflinePlanner {
     private data class Slot(val date: LocalDate, var start: Int, val end: Int, val energy: Int, val focus: Int)
 
     fun plan(request: PlanningRequest): PlanningResult {
-        val endDate = request.startDate.plusDays(request.horizon.days - 1L)
+        val endDate = when (request.horizon) {
+            PlanningHorizon.DAY, PlanningHorizon.WEEK -> request.startDate.plusDays(request.horizon.days - 1L)
+            PlanningHorizon.MONTH -> request.startDate.with(TemporalAdjusters.lastDayOfMonth())
+        }
         val dates = generateSequence(request.startDate) { d -> d.plusDays(1).takeIf { !it.isAfter(endDate) } }.toList()
         val conflicts = request.manualBlocks.groupBy { it.date }.flatMap { (date, blocks) ->
             blocks.sortedBy { it.startMinute }.zipWithNext().filter { it.first.endMinute > it.second.startMinute }
@@ -96,8 +100,11 @@ object OfflinePlanner {
         val slots = dates.flatMap { date ->
             val dayBlocks = AvailabilityLogic.dayBlocks(request.availability, date)
             AvailabilityLogic.planningAvailability(dayBlocks).map { interval ->
+                val rest = request.preferences.minimumBreakMinutes
                 val overlap = request.manualBlocks.filter { it.date == date }.fold(listOf(interval.start until interval.end)) { pieces, manual ->
-                    pieces.flatMap { p -> subtract(p, manual.startMinute, manual.endMinute) }
+                    val paddedStart = (manual.startMinute - rest).coerceAtLeast(0)
+                    val paddedEnd = manual.endMinute + rest
+                    pieces.flatMap { p -> subtract(p, paddedStart, paddedEnd) }
                 }
                 overlap.map { range ->
                     val start = maxOf(range.first, request.preferences.preferredStartMinute)
@@ -117,7 +124,7 @@ object OfflinePlanner {
             var remaining = task.durationMinutes
             var part = 0
             val eligible = slots.filter { slot -> task.dueDate == null || !slot.date.isAfter(task.dueDate) }
-                .sortedWith(compareBy<Slot> { if (task.dueDate == null) 0 else if (it.date == task.dueDate) 0 else 1 }.thenByDescending { it.energy + it.focus }.thenBy { it.date }.thenBy { it.start })
+                .sortedWith(compareBy<Slot> { if (task.dueDate == null || it.date != task.dueDate) 0 else 1 }.thenByDescending { it.energy + it.focus }.thenBy { it.date }.thenBy { it.start })
             for (slot in eligible) {
                 if (remaining <= 0) break
                 val deadline = task.dueTime?.takeIf { task.dueDate == slot.date }?.toSecondOfDay()?.div(60) ?: 1440
@@ -155,10 +162,11 @@ object OfflinePlanner {
         val preferences = request.preferences
         if (from < preferences.preferredStartMinute || to > preferences.preferredEndMinute || from >= to) return false
         val task = request.tasks.firstOrNull { it.id == block.taskId } ?: return false
+        if (task.dueDate != null && block.date.isAfter(task.dueDate)) return false
         val deadline = task.dueTime
         if (task.dueDate == block.date && deadline != null && to > deadline.toSecondOfDay() / 60) return false
-        if (request.manualBlocks.any { it.date == block.date && from < it.endMinute && it.startMinute < to }) return false
         val rest = preferences.minimumBreakMinutes
+        if (request.manualBlocks.any { it.date == block.date && from < it.endMinute + rest && it.startMinute - rest < to }) return false
         if (existing.any { it.date == block.date && from < it.endMinute + rest && it.startMinute < to + rest }) return false
         return AvailabilityLogic.planningAvailability(AvailabilityLogic.dayBlocks(request.availability, block.date))
             .any { from >= it.start && to <= it.end }

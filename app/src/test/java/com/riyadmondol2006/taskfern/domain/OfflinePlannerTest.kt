@@ -71,4 +71,44 @@ class OfflinePlannerTest {
             listOf(study, free(480, 660, 2), free(630, 720, 2)))
         assertEquals(120, OfflinePlanner.plan(request).capacityMinutes)
     }
+
+    @Test fun dueTaskPrefersEarlierFreeDayBeforeItsDueDate() {
+        val tuesday = monday.plusDays(1)
+        val request = PlanningRequest(
+            monday, PlanningHorizon.DAY,
+            listOf(PlanningTask(9, "Estudio", 60, tuesday, null, Priority.HIGH)),
+            listOf(free(9 * 60, 10 * 60), free(9 * 60, 10 * 60, 2)),
+        )
+        val blocks = OfflinePlanner.plan(request).blocks
+        assertEquals(1, blocks.size)
+        assertEquals(monday, blocks.single().date)
+    }
+
+    @Test fun canMoveRejectsBlocksAfterTheDueDate() {
+        val tuesday = monday.plusDays(1)
+        val task = PlanningTask(10, "Tarea", 30, monday, null, Priority.HIGH)
+        val block = PlannedBlock(task.id, task.title, tuesday, 9 * 60, 9 * 60 + 30)
+        val request = PlanningRequest(monday, PlanningHorizon.DAY, listOf(task), listOf(free(9 * 60, 10 * 60)))
+        assertTrue(!OfflinePlanner.canMove(block, listOf(), request))
+    }
+
+    @Test fun monthHorizonCoversOnlyTheCurrentCalendarMonth() {
+        val firstOfMonth = LocalDate.of(2026, 1, 1)
+        val request = PlanningRequest(
+            firstOfMonth, PlanningHorizon.MONTH, emptyList(),
+            (1..7).map { free(480, 1080, it) },
+        )
+        val daysInMonth = java.time.YearMonth.of(2026, 1).lengthOfMonth()
+        assertEquals(daysInMonth * 600, OfflinePlanner.plan(request).capacityMinutes)
+    }
+
+    @Test fun manualBlockForcesRestBeforeAndAfterIt() {
+        val request = PlanningRequest(
+            monday, PlanningHorizon.DAY, listOf(PlanningTask(11, "Tarea", 60, null, null, Priority.HIGH)),
+            listOf(free(0, 1440)),
+            manualBlocks = listOf(ManualPlanBlock("m", monday, 10 * 60, 11 * 60, "Bloqueo")),
+        )
+        val result = OfflinePlanner.plan(request)
+        assertTrue(result.blocks.none { it.startMinute < 11 * 60 - 15 && it.endMinute > 10 * 60 + 15 })
+    }
 }

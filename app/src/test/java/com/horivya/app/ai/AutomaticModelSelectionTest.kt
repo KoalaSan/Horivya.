@@ -59,4 +59,15 @@ class AutomaticModelSelectionTest {
         assertEquals(listOf(flash), verified)
         assertTrue(AutomaticModelSelection.invalidatesAccess(GeminiResult.Error("SERVER")))
     }
+
+    @Test fun onlyTheFailingModelIsInvalidated() = runBlocking {
+        val invalidated = mutableListOf<String>()
+        val verified = mutableListOf<String>()
+        AutomaticModelSelection.verify(setOf(lite, flash), catalog, { true }, { invalidated += it },
+            { name, _ -> if (name == lite) GeminiResult.Error("REQUEST") else GeminiResult.Ok(name) }, { verified += it })
+        assertEquals(listOf(lite), invalidated)
+        assertEquals(listOf(flash), verified)
+        assertTrue(AutomaticModelSelection.invalidatesAccess(GeminiResult.Error("REQUEST")))
+        assertTrue(AutomaticModelSelection.invalidatesAccess(GeminiResult.Error("PROTOCOL")))
+    }
 }

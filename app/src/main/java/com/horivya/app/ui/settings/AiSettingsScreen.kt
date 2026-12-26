@@ -272,7 +272,7 @@ fun AiSettingsScreen(nav: AppNavigator) {
                         app.container.settings.setGeminiModel(model)
                         app.container.settings.setGeminiEnabled(true)
                         app.container.settings.setAiAutomaticModel(true)
-                    }
+                    } ?: app.container.settings.setAiAutomaticModel(false)
                 } finally { busy = false }
             }
         }) { Text(stringResource(R.string.action_confirm)) } }, dismissButton = { TextButton(onClick = { verifyModels = false }) { Text(stringResource(R.string.action_cancel)) } })

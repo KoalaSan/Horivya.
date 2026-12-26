@@ -144,7 +144,8 @@ fun AiScreen(
             message.toolName == "compound_actions" || com.horivya.app.ai.ToolRegistry.get(message.toolName.orEmpty())?.writes == true)
     }
     val chatList = rememberLazyListState()
-    LaunchedEffect(conversationId, messages.lastOrNull()?.id, liveAnswer, streaming) {
+    // Follow the stream only while the user is near the bottom; reading older messages must not be hijacked.
+    LaunchedEffect(conversationId, messages.lastOrNull()?.id, streaming) {
         if (messages.isEmpty() && !streaming) {
             chatList.scrollToItem(0)
         } else {
@@ -152,6 +153,13 @@ fun AiScreen(
             val streamCount = if ((streaming && pending == null) || liveAnswer.isNotBlank()) 1 else 0
             val count = messages.size + skillCount + streamCount
             if (count > 0) chatList.scrollToItem(count - 1)
+        }
+    }
+    LaunchedEffect(liveAnswer) {
+        if (liveAnswer.isBlank()) return@LaunchedEffect
+        val visible = chatList.layoutInfo.visibleItemsInfo.lastOrNull()?.index
+        if (visible == null || visible >= chatList.layoutInfo.totalItemsCount - 2) {
+            chatList.animateScrollToItem(maxOf(0, chatList.layoutInfo.totalItemsCount - 1))
         }
     }
     val secure = remember { GeminiSecureStore(context) }
@@ -209,9 +217,12 @@ fun AiScreen(
                 var currentTurnUndo: (suspend () -> Unit)? = null
                 val settings = app.container.settings.current()
                 val mode = com.horivya.app.ai.AiMode.entries.firstOrNull { it.name == settings.aiMode } ?: com.horivya.app.ai.AiMode.BALANCED
-                val previous = if (settings.aiMemoryEnabled) repo.recent(id).filter { it.status == "complete" && (it.role == "user" || it.role == "model") }
-                    .takeLast(settings.aiContextTurns.coerceAtMost(mode.historySize)).dropWhile { it.role != "user" }
-                    .map { GeminiChatMessage(it.role, it.content) } else emptyList()
+                val previous = if (settings.aiMemoryEnabled) {
+                    val stored = repo.recent(id).filter { it.status == "complete" && (it.role == "user" || it.role == "model") }
+                        .takeLast(settings.aiContextTurns.coerceAtMost(mode.historySize))
+                        .map { GeminiChatMessage(it.role, it.content) }
+                    com.horivya.app.ai.ChatHistory.alternateForNextUser(stored)
+                } else emptyList()
                 val turnId = repo.addMessage(id, "user", text)
                 interruptedTurn = turnId
                 repo.touch(id, text.lineSequence().first().take(60))
@@ -256,7 +267,7 @@ fun AiScreen(
                         maxRounds = 5,
                         outputLimit = (mode.outputLimit * settings.aiResponseLength.coerceIn(1, 3) / 2).coerceIn(256, 4096),
                         onProgress = { stage ->
-                            if (stage == "incomplete") liveAnswer = ""
+                            if (stage == "incomplete" || stage.startsWith("request:")) liveAnswer = ""
                             processingLabel = when {
                                 stage.startsWith("reading") -> R.string.ai_reading_local
                                 stage == "preparing" -> R.string.ai_preparing_plan
@@ -277,12 +288,23 @@ fun AiScreen(
                             android.util.Log.w("HorivyaAI", "code=$code http=${result.httpStatus ?: 0}")
                         }
                         val visibleError = result.localized(context)
-                        pendingError = visibleError.takeUnless { result.message == "CANCELLED" }
+                        val committedReceipt = latestActionReceipt?.takeUnless { it.isBlank() }
+                        val isCancellation = result.message == "CANCELLED"
+                        // A cancelled turn without committed writes keeps no error bubble; other
+                        // tool-limit/error turns still surface the failure.
+                        if (committedReceipt == null && !isCancellation) pendingError = visibleError
                         liveAnswer = ""
                         // Keep failures in the conversation. A transient Compose state alone
                         // disappears when the screen is recreated or the conversation reorders.
                         try {
-                            repo.addMessage(id, "model", visibleError, status = if (result.message == "CANCELLED") "cancelled" else "error")
+                            if (committedReceipt != null) {
+                                repo.addMessage(id, "model", committedReceipt)
+                                if (isCancellation) {
+                                    repo.addMessage(id, "model", visibleError, status = "cancelled")
+                                }
+                            } else {
+                                repo.addMessage(id, "model", visibleError, status = if (isCancellation) "cancelled" else "error")
+                            }
                         } catch (_: Exception) {
                             // Keep the original Gemini error visible even if persistence fails.
                         }

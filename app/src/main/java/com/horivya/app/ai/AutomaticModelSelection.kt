@@ -10,7 +10,8 @@ object AutomaticModelSelection {
     )?.name
 
     fun invalidatesAccess(error: GeminiResult.Error) = error.message in setOf(
-        "INVALID_MODEL", "FUNCTION_CALL", "SERVER", "TIMEOUT", "EMPTY", "EMPTY_TEXT", "INCOMPLETE")
+        "INVALID_MODEL", "FUNCTION_CALL", "SERVER", "TIMEOUT", "EMPTY", "EMPTY_TEXT", "INCOMPLETE",
+        "REQUEST", "PROTOCOL")
 
     /** Explicit setup: at most three authorized models and two requests each; no production writes.
      * Quota/auth/network failures stop the batch instead of switching accounts or evading limits. */
@@ -21,7 +22,6 @@ object AutomaticModelSelection {
         probe: suspend (String, Boolean) -> GeminiResult<String>,
         verified: (String) -> Unit,
     ): List<Pair<String, GeminiResult<String>>> {
-        authorized.forEach(invalidate)
         val candidates = catalog.filter { it.name in authorized && it.supportsGenerateContent && GeminiGateway.isChatCapableModel(it.name) }
             .distinctBy { it.name }.take(3)
         val results = mutableListOf<Pair<String, GeminiResult<String>>>()
@@ -34,9 +34,9 @@ object AutomaticModelSelection {
                 }
             }
             if (result is GeminiResult.Ok) verified(model.name)
+            else if (invalidatesAccess(result)) invalidate(model.name)
             results += model.name to result
-            if (result is GeminiResult.Error && result.message !in setOf(
-                    "INVALID_MODEL", "FUNCTION_CALL", "SERVER", "TIMEOUT", "EMPTY", "EMPTY_TEXT", "INCOMPLETE", "REQUEST")) break
+            if (result is GeminiResult.Error && !invalidatesAccess(result)) break
         }
         return results
     }
