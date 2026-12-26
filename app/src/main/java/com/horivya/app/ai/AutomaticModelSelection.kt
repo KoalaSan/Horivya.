@@ -34,7 +34,7 @@ object AutomaticModelSelection {
                 }
             }
             if (result is GeminiResult.Ok) verified(model.name)
-            else if (invalidatesAccess(result)) invalidate(model.name)
+            else if (result is GeminiResult.Error && invalidatesAccess(result)) invalidate(model.name)
             results += model.name to result
             if (result is GeminiResult.Error && !invalidatesAccess(result)) break
         }
