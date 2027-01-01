@@ -71,19 +71,19 @@ object ReleaseParser {
         val tag = root.text("tag_name")?.trim() ?: return ParsedRelease.Malformed("release has no tag")
         if (root.flag("prerelease") && !tag.endsWith("-alpha")) return ParsedRelease.NotStable
         val code = versionCodeOf(tag, allowAlpha) ?: return ParsedRelease.Malformed("unrecognised tag '${tag.take(40)}'")
-        val page = root.text("html_url")?.takeIf(::isHttps)
+        val page = root.text("html_url")?.takeIf { it == "https://github.com/KoalaSan/Horivya./releases/tag/$tag" }
         val apk = (root["assets"] as? JsonArray).orEmpty()
             .mapNotNull { it as? JsonObject }
             .let { assets ->
                 assets.firstOrNull { asset ->
                     asset.text("name")?.endsWith(".apk", ignoreCase = true) == true &&
-                        asset.text("browser_download_url")?.let(::isHttps) == true
+                        asset.text("browser_download_url")?.let { trustedAsset(it, tag, asset.text("name")) } == true
                 }?.text("browser_download_url")
             }
         val assets = (root["assets"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
         val checksum = assets.firstOrNull { asset ->
             asset.text("name")?.endsWith(".apk.sha256", ignoreCase = true) == true &&
-                asset.text("browser_download_url")?.let(::isHttps) == true
+                asset.text("browser_download_url")?.let { trustedAsset(it, tag, asset.text("name")) } == true
         }?.text("browser_download_url")
         val download = apk ?: page ?: return ParsedRelease.Malformed("release has no download link")
         return ParsedRelease.Stable(
@@ -129,7 +129,9 @@ object ReleaseParser {
         return (if (boundary > max / 2) cut.take(boundary) else cut).trimEnd() + "…"
     }
 
-    private fun isHttps(url: String): Boolean = url.startsWith("https://", ignoreCase = true) && url.length > "https://".length
+    private fun trustedAsset(url: String, tag: String, name: String?): Boolean =
+        name != null && Regex("[A-Za-z0-9._-]+\\.apk(?:\\.sha256)?").matches(name) &&
+            url == "https://github.com/KoalaSan/Horivya./releases/download/$tag/$name"
 
     private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 

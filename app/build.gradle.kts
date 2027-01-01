@@ -83,15 +83,9 @@ abstract class VerifyOfflineManifestTask : DefaultTask() {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Update check. The app asks GitHub for the latest release of this repository (owner/name). Forks can point it at their
-// own repository with -Phorivya.updateRepo=owner/name.
+// Update distribution is exclusively the owner's GitHub repository.
 // ---------------------------------------------------------------------------------------------------------------------
-val updateRepo: String = providers.gradleProperty("horivya.updateRepo").orNull?.trim()?.takeIf { it.isNotEmpty() }
-    ?.also {
-        if (!Regex("[A-Za-z0-9-]+/[A-Za-z0-9._-]+").matches(it)) {
-            throw GradleException("horivya.updateRepo '$it' must look like owner/repository")
-        }
-    } ?: "KoalaSan/Horivya."
+val updateRepo = "KoalaSan/Horivya."
 
 android {
     namespace = "com.horivya.app"

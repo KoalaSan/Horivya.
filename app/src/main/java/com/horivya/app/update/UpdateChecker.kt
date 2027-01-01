@@ -21,7 +21,7 @@ class UpdateChecker(
     private val installedCode: Int = BuildConfig.VERSION_CODE,
     private val userAgent: String = "Horivya/${BuildConfig.VERSION_NAME}",
 ) {
-    val endpoint: String get() = "https://api.github.com/repos/$repo/releases" + if (BuildConfig.ALPHA_UPDATES) "?per_page=30" else "/latest"
+    val endpoint: String get() = "https://api.github.com/repos/KoalaSan/Horivya./releases" + if (BuildConfig.ALPHA_UPDATES) "?per_page=30" else "/latest"
 
     suspend fun check(): UpdateResult = withContext(Dispatchers.IO) {
         var connection: HttpURLConnection? = null
@@ -31,7 +31,7 @@ class UpdateChecker(
                 connectTimeout = TIMEOUT_MILLIS
                 readTimeout = TIMEOUT_MILLIS
                 useCaches = false
-                instanceFollowRedirects = true
+                instanceFollowRedirects = false
                 setRequestProperty("Accept", "application/vnd.github+json")
                 setRequestProperty("User-Agent", userAgent)
             }

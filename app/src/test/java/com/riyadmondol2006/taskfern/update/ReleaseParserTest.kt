@@ -22,20 +22,20 @@ class ReleaseParserTest {
         body: String? = "## Changes since v1.0.41\n\n- Streaks for routines\n- **Faster** widgets",
         assets: String = """
             [
-              {"name": "Horivya-v1.0.42-release.apk.sha256", "browser_download_url": "https://github.com/o/r/releases/download/v1.0.42/Horivya-v1.0.42-release.apk.sha256"},
-              {"name": "Horivya-v1.0.42-release.apk", "browser_download_url": "https://github.com/o/r/releases/download/v1.0.42/Horivya-v1.0.42-release.apk"}
+              {"name": "Horivya-v1.0.42-release.apk.sha256", "browser_download_url": "https://github.com/KoalaSan/Horivya./releases/download/v1.0.42/Horivya-v1.0.42-release.apk.sha256"},
+              {"name": "Horivya-v1.0.42-release.apk", "browser_download_url": "https://github.com/KoalaSan/Horivya./releases/download/v1.0.42/Horivya-v1.0.42-release.apk"}
             ]
         """,
     ) = """
         {
-          "url": "https://api.github.com/repos/o/r/releases/1",
-          "html_url": "https://github.com/o/r/releases/tag/$tag",
+          "url": "https://api.github.com/repos/KoalaSan/Horivya./releases/1",
+          "html_url": "https://github.com/KoalaSan/Horivya./releases/tag/$tag",
           "tag_name": "$tag",
           "name": "${name ?: "Horivya $tag"}",
           "draft": $draft,
           "prerelease": $prerelease,
           "body": ${body?.let { "\"" + it.replace("\n", "\\n") + "\"" } ?: "null"},
-          "assets": $assets,
+          "assets": ${assets.replace("/download/v1.0.42/", "/download/$tag/")},
           "author": {"login": "o", "id": 1}
         }
     """.trimIndent()
@@ -51,9 +51,9 @@ class ReleaseParserTest {
         val info = stable(release())
         assertEquals("1.0.42", info.versionName)
         assertEquals(42, info.versionCode)
-        assertEquals("https://github.com/o/r/releases/download/v1.0.42/Horivya-v1.0.42-release.apk", info.downloadUrl)
-        assertEquals("https://github.com/o/r/releases/download/v1.0.42/Horivya-v1.0.42-release.apk.sha256", info.checksumUrl)
-        assertEquals("https://github.com/o/r/releases/tag/v1.0.42", info.pageUrl)
+        assertEquals("https://github.com/KoalaSan/Horivya./releases/download/v1.0.42/Horivya-v1.0.42-release.apk", info.downloadUrl)
+        assertEquals("https://github.com/KoalaSan/Horivya./releases/download/v1.0.42/Horivya-v1.0.42-release.apk.sha256", info.checksumUrl)
+        assertEquals("https://github.com/KoalaSan/Horivya./releases/tag/v1.0.42", info.pageUrl)
         assertEquals("Changes since v1.0.41\n\n• Streaks for routines\n• Faster widgets", info.notes)
     }
 
@@ -93,16 +93,21 @@ class ReleaseParserTest {
 
     @Test
     fun withoutAnApkAssetDownloadOpensTheReleasePage() {
-        val noApk = release(assets = """[{"name": "notes.txt", "browser_download_url": "https://github.com/o/r/notes.txt"}]""")
-        assertEquals("https://github.com/o/r/releases/tag/v1.0.42", stable(noApk).downloadUrl)
-        assertEquals("https://github.com/o/r/releases/tag/v1.0.42", stable(release(assets = "[]")).downloadUrl)
-        assertEquals("https://github.com/o/r/releases/tag/v1.0.42", stable(release(assets = "null")).downloadUrl)
+        val noApk = release(assets = """[{"name": "notes.txt", "browser_download_url": "https://github.com/KoalaSan/Horivya./notes.txt"}]""")
+        assertEquals("https://github.com/KoalaSan/Horivya./releases/tag/v1.0.42", stable(noApk).downloadUrl)
+        assertEquals("https://github.com/KoalaSan/Horivya./releases/tag/v1.0.42", stable(release(assets = "[]")).downloadUrl)
+        assertEquals("https://github.com/KoalaSan/Horivya./releases/tag/v1.0.42", stable(release(assets = "null")).downloadUrl)
     }
 
     @Test
     fun anApkLinkThatIsNotHttpsIsIgnored() {
         val plain = release(assets = """[{"name": "a.apk", "browser_download_url": "http://example.com/a.apk"}]""")
-        assertEquals("https://github.com/o/r/releases/tag/v1.0.42", stable(plain).downloadUrl)
+        assertEquals("https://github.com/KoalaSan/Horivya./releases/tag/v1.0.42", stable(plain).downloadUrl)
+    }
+
+    @Test fun foreignHttpsAssetIsNeverOffered() {
+        val foreign = release(assets = """[{"name":"a.apk","browser_download_url":"https://github.com/other/project/releases/download/v1.0.42/a.apk"}]""")
+        assertEquals("https://github.com/KoalaSan/Horivya./releases/tag/v1.0.42", stable(foreign).downloadUrl)
     }
 
     @Test

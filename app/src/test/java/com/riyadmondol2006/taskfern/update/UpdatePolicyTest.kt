@@ -33,7 +33,7 @@ class UpdatePolicyTest {
 
     @Test
     fun parsedJsonEndToEnd() {
-        val json = """{"tag_name": "v1.0.9", "html_url": "https://github.com/o/r/releases/tag/v1.0.9", "draft": false, "prerelease": false}"""
+        val json = """{"tag_name": "v1.0.9", "html_url": "https://github.com/KoalaSan/Horivya./releases/tag/v1.0.9", "draft": false, "prerelease": false}"""
         assertTrue(UpdatePolicy.evaluate(ReleaseParser.parse(json), installedCode = 8) is UpdateResult.Available)
         assertEquals(UpdateResult.UpToDate, UpdatePolicy.evaluate(ReleaseParser.parse(json), installedCode = 9))
         assertEquals(UpdateResult.UpToDate, UpdatePolicy.evaluate(ReleaseParser.parse(json), installedCode = 10))

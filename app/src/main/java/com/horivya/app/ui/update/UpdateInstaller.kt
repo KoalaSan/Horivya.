@@ -2,6 +2,7 @@ package com.horivya.app.ui.update
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -66,21 +67,27 @@ object UpdateInstaller {
         withContext(Dispatchers.IO) {
             try {
                 cachedApk(context, versionCode)?.let { return@withContext Result.success(it) }
-                require(url.startsWith("https://")) { "Update download URL must be HTTPS" }
-                checksumUrl?.let { require(it.startsWith("https://")) { "Checksum URL must be HTTPS" } }
+                require(trustedAsset(url, false)) { "Update must originate in KoalaSan/Horivya." }
+                require(checksumUrl != null && checksumUrl == "$url.sha256" && trustedAsset(checksumUrl, true)) { "Missing trusted checksum" }
                 val target = apkFile(context, versionCode)
                 val partial = File(context.cacheDir, "horivya-update-$versionCode.apk.part")
-                val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 15_000
-                    readTimeout = 60_000
-                    instanceFollowRedirects = true
-                }
+                val connection = openGitHub(url)
                 try {
                     require(connection.responseCode in 200..299) {
                         "Update download failed with HTTP ${connection.responseCode}"
                     }
                     connection.inputStream.use { input ->
-                        partial.outputStream().use { output -> input.copyTo(output) }
+                        partial.outputStream().use { output ->
+                            var total = 0L
+                            val buffer = ByteArray(64 * 1024)
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                total += count
+                                require(total <= 256L * 1024L * 1024L) { "APK exceeds size limit" }
+                                output.write(buffer, 0, count)
+                            }
+                        }
                     }
                 } finally {
                     connection.disconnect()
@@ -88,7 +95,7 @@ object UpdateInstaller {
                 require(partial.length() > 0L && isHorivyaApk(context, partial, versionCode)) {
                     "Downloaded file is not a valid Horivya APK"
                 }
-                if (checksumUrl != null) {
+                run {
                     val expected = downloadChecksum(checksumUrl)
                     val actual = sha256(partial)
                     require(actual.equals(expected, ignoreCase = true)) {
@@ -110,44 +117,67 @@ object UpdateInstaller {
         File(context.cacheDir, "horivya-update-$versionCode.apk")
 
     /** A readable APK whose package is this app, so the installer can only ever be offered a Horivya update. */
-    private fun isHorivyaApk(context: Context, file: File, versionCode: Int): Boolean = try {
-        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.packageManager.getPackageArchiveInfo(
-                file.absolutePath,
-                PackageManager.PackageInfoFlags.of(0),
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            context.packageManager.getPackageArchiveInfo(file.absolutePath, 0)
+    @Suppress("DEPRECATION")
+    private fun isHorivyaApk(context: Context, file: File, versionCode: Int): Boolean {
+        return try {
+            val pm = context.packageManager
+            val flag = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+            val archive = pm.getPackageArchiveInfo(file.absolutePath, flag) ?: return false
+            val current = pm.getPackageInfo(context.packageName, flag)
+            fun code(info: PackageInfo): Long = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+            fun signers(info: PackageInfo): Set<List<Byte>> =
+                (if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners else info.signatures)
+                    ?.map { it.toByteArray().toList() }?.toSet().orEmpty()
+            val installed = signers(current)
+            archive.packageName == context.packageName && code(archive) == versionCode.toLong() &&
+                code(archive) > code(current) && installed.isNotEmpty() && signers(archive) == installed
+        } catch (_: Exception) { false }
+    }
+
+    private fun trustedAsset(value: String, checksum: Boolean): Boolean {
+        val suffix = if (checksum) "\\.apk\\.sha256" else "\\.apk"
+        return Regex("https://github\\.com/KoalaSan/Horivya\\./releases/download/v?[0-9]+\\.[0-9]+\\.[0-9]+(?:-alpha)?/[A-Za-z0-9._-]+$suffix").matches(value)
+    }
+
+    private fun openGitHub(value: String): HttpURLConnection {
+        var next = URL(value)
+        repeat(6) {
+            require(next.protocol == "https" && next.userInfo == null && (next.port == -1 || next.port == 443))
+            require(next.host in setOf("github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com", "github-releases.githubusercontent.com"))
+            if (next.host == "github.com") require(trustedAsset(next.toString(), next.path.endsWith(".sha256")))
+            val connection = (next.openConnection() as HttpURLConnection).apply {
+                connectTimeout = 15_000
+                readTimeout = 60_000
+                instanceFollowRedirects = false
+            }
+            if (connection.responseCode in setOf(301, 302, 303, 307, 308)) {
+                val location = connection.getHeaderField("Location")
+                connection.disconnect()
+                require(location != null)
+                next = URL(next, location)
+            } else return connection
         }
-        val archiveInfo = info ?: return false
-        if (archiveInfo.packageName != context.packageName) return false
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            archiveInfo.longVersionCode == versionCode.toLong()
-        } else {
-            @Suppress("DEPRECATION")
-            archiveInfo.versionCode == versionCode
-        }
-    } catch (e: Exception) {
-        false
+        error("Too many redirects")
     }
 
     private fun downloadChecksum(url: String): String {
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 15_000
-            readTimeout = 15_000
-            instanceFollowRedirects = true
-        }
+        val connection = openGitHub(url)
         try {
-            require(connection.responseCode in 200..299) {
-                "Checksum download failed with HTTP ${connection.responseCode}"
+            require(connection.responseCode in 200..299) { "Checksum download failed" }
+            val bytes = connection.inputStream.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    require(out.size() + count <= 8192)
+                    out.write(buffer, 0, count)
+                }
+                out.toString("UTF-8")
             }
-            val text = connection.inputStream.bufferedReader().use { it.readText() }
-            return Regex("""(?i)\b[0-9a-f]{64}\b""").find(text)?.value
+            return Regex("""(?i)\b[0-9a-f]{64}\b""").find(bytes)?.value
                 ?: throw IllegalStateException("Release checksum is missing")
-        } finally {
-            connection.disconnect()
-        }
+        } finally { connection.disconnect() }
     }
 
     private fun sha256(file: File): String {
