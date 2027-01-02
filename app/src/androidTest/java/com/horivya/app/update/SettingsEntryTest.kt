@@ -49,7 +49,10 @@ class SettingsEntryTest {
             compose.onNodeWithText(settings).assertIsDisplayed().performClick()
             val search = compose.activity.getString(R.string.settings101_search_hint)
             compose.onNodeWithText(search).performTextInput(compose.activity.getString(R.string.about_title))
-            androidx.test.espresso.Espresso.pressBack()
+            compose.activity.runOnUiThread {
+                androidx.core.view.WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView)
+                    .hide(androidx.core.view.WindowInsetsCompat.Type.ime())
+            }
             val aboutName = compose.activity.getString(R.string.about_name)
             compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(aboutName))
             compose.onAllNodesWithText(aboutName).onLast().assertIsDisplayed().performClick()
