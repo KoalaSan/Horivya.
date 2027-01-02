@@ -2,21 +2,11 @@
 
 Horivya is built to keep your plans on your phone.
 
-- **No Horivya account.** There is nothing to register with Horivya. The only sign-in is the optional Google
-  connection for Drive backups below, which you start yourself in the backup settings.
-- **One optional network request: the update check.** Horivya has Android's `INTERNET` permission only to check
-  for new versions. On the first start of a release build it asks whether to check automatically; nothing is sent
-  until you agree. When it is on, the app makes **one HTTPS request to `api.github.com` at most once a day** to read
-  the newest release of https://github.com/horivya-org/Horivya (its version number, release notes and download
-  link). The request carries only standard headers (including a `Horivya/<version>` user agent): no account, no
-  device identifier, nothing about you or your tasks. Like any web request, GitHub sees your IP address and handles it
-  under [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
-  *Settings → Updates → Check now* makes the same request when you tap it. Turn automatic checks off any time in
-  *Settings → Updates*. When you tap **Download and install**, Horivya downloads the update APK from GitHub into its
-  private cache and hands it to Android's installer; Android asks you to allow Horivya to install unknown apps the
-  first time and to confirm every install, and only accepts an update signed with the same key.
-- **No other network use.** A build check fails if any dependency adds network-state, Wi-Fi-state, broad storage or
-  advertising-ID permissions.
+- **No mandatory Horivya account.** There is nothing to register with Horivya. The optional Google connection for Drive backups is initiated by you in backup settings; Calendar uses Android's on-device calendar provider. Gemini is also optional.
+- **Update checks and downloads.** You can choose automatic update checks in Settings. When enabled, Horivya checks on opening or returning to the app (at most once every 15 minutes within the same process, to avoid repeated requests) and approximately every six hours in the background. Timing of background work depends on Android. A manual check in Settings works independently of the automatic setting. The app asks `api.github.com` for the published releases of https://github.com/KoalaSan/Horivya. and reads version metadata, notes and download links. The query contains standard headers including the Horivya version, not your tasks, account or device identifier. GitHub sees normal network information such as your IP under [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
+  Downloading an update retrieves the APK and its checksum from GitHub, verifies the file and signature against the installed package, and stores the valid APK in the app's private cache. You decide whether to install it; Android requires permission to install from Horivya and confirms every installation. You can turn off automatic checks at any time and keep the manual check available.
+- **Restricted network use.** A build check rejects network-state, Wi-Fi-state, broad-storage and advertising-ID permissions. Internet is used by the GitHub updater and by optional Gemini and Google Drive features you configure.
+- **Gemini AI is optional.** Without configuring Gemini, Horivya's local tasks, shopping lists and routines still work. When you use Gemini, your request and the context necessary for the enabled feature may be sent to Google's Gemini API. Horivya stores your configuration locally; the Gemini API key is excluded from backups. The app validates proposed local actions before applying them. Review AI settings before sharing personal task or goal information with the service, and disable Gemini there if you do not want that connection.
 - **No ads, analytics, crash reporters or trackers.** No Firebase is included. Google Play services' auth library
   (`play-services-auth`) is included only so the optional Drive backup can ask Google for access; it is not used
   for ads, analytics or tracking, and on phones without Play services that one feature is unavailable while
@@ -49,7 +39,7 @@ Horivya is built to keep your plans on your phone.
   already in Drive stay until you delete them from the same screen. A backup contains
   your tasks, lists, shopping, routines, templates, points, availability, profile, goals and settings in plain
   text — treat it as private. Your Gemini API key is never included in a backup.
-- **Sharing is explicit.** Sharing a shopping list sends plain text only to the app you choose in Android's share sheet.
+- **Sharing is explicit.** Sharing a shopping list sends plain text only to the app you choose in Android's share sheet. Diagnostic reports show the text before opening a share sheet, email draft or a GitHub issue; the optional crash log and screenshot are included only if selected. Nothing is reported automatically.
 - **Links** in the About screen (GitHub repository, releases, issues) open in your browser; the browser, not
   Horivya, makes that connection.
 
@@ -64,4 +54,4 @@ Permissions Horivya asks for:
 | Install unknown apps (Android asks you first) | Only to hand a downloaded Horivya update to Android's installer; you confirm every install |
 | Calendar read/write (only if you connect Google Calendar) | To show your Google events, keep planning clear of them, and publish dated tasks to the Google calendar you choose — all through Android's on-device calendar provider |
 
-If you have questions, open an issue at https://github.com/horivya-org/Horivya/issues.
+If you have questions, open an issue at https://github.com/KoalaSan/Horivya./issues.

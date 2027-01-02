@@ -566,7 +566,7 @@
     <string name="about_name">Horivya</string>
     <string name="about_version">Versión %1$s (%2$d)</string>
     <string name="about_privacy_title">Privacidad</string>
-    <string name="about_privacy">Horivya trabaja sin conexión. No hay cuenta, ni anuncios ni rastreadores. La única vez que se conecta es la verificación de actualización opcional: si lo activa, le solicita a GitHub el número de versión más reciente como máximo una vez al día y no se envía nada sobre usted o sus tareas. Sus tareas, listas y rutinas permanecen en este teléfono a menos que usted mismo exporte una copia de seguridad.</string>
+    <string name="about_privacy">Tus tareas, listas y rutinas se guardan en el teléfono. Horivya no exige una cuenta propia ni incluye anuncios o rastreadores. Si activas las actualizaciones automáticas, se comprueban al abrir la app y aproximadamente cada seis horas en segundo plano. También puedes comprobarlas manualmente. GitHub recibe la consulta de versiones, la versión de la app y datos normales de red (como la IP), no tus tareas. Gemini, Google Calendar, las copias de seguridad en Google Drive y los informes son opcionales y solo usan los datos necesarios para las acciones que elijas.</string>
     <string name="about_project">Proyecto</string>
     <string name="about_source">código fuente</string>
     <string name="about_releases">Lanzamientos</string>
@@ -824,7 +824,7 @@
         <item quantity="other">%1$d pasos para mantener tu racha de %2$d días</item>
     </plurals>
     <string name="update_consent_title">¿Buscar actualizaciones automáticamente?</string>
-    <string name="update_consent_text">Horivya le pide a GitHub el número de versión más reciente cuando abres la app y cada pocas horas en segundo plano, y te avisa con una notificación cuando sale una versión nueva. No se envía nada sobre ti ni sobre tus tareas.</string>
+    <string name="update_consent_text">Horivya solicita a GitHub el número de versión más reciente cuando abres la app y cada pocas horas en segundo plano, y te avisa con una notificación cuando sale una versión nueva. No se envía nada sobre ti ni sobre tus tareas.</string>
     <string name="update_consent_hint">Puedes cambiar esto en cualquier momento en Ajustes → Actualizaciones.</string>
     <string name="update_consent_on">Activar</string>
     <string name="update_consent_off">No, gracias</string>
@@ -846,7 +846,7 @@
     <string name="update_later">Más tarde</string>
     <string name="update_skip">Saltar esta versión</string>
     <string name="settings_update_auto">Buscar actualizaciones automáticamente</string>
-    <string name="settings_update_auto_summary">Al abrir la app y cada pocas horas en segundo plano, Horivya le pide a GitHub el número de versión más reciente y te avisa con una notificación cuando sale una versión nueva. No se envía nada sobre ti ni sobre tus tareas.</string>
+    <string name="settings_update_auto_summary">Al abrir la app y cada pocas horas en segundo plano, Horivya solicita a GitHub el número de versión más reciente y te avisa con una notificación cuando sale una versión nueva. No se envía nada sobre ti ni sobre tus tareas.</string>
     <string name="settings_update_check_now">Comprobar ahora</string>
     <string name="settings_update_check_now_enable">Activa la búsqueda automática y comprueba al momento</string>
     <string name="settings_update_checking">Comprobando…</string>
