@@ -10,4 +10,5 @@
     <string name="update_panel_bytes">%1$s de %2$s</string>
     <string name="update_panel_retry">Reintentar</string>
     <string name="update_panel_close">Cerrar</string>
+    <string name="suite_update_direct">Buscar actualizaciones</string>
 </resources>

@@ -41,6 +41,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -472,9 +473,9 @@ fun SettingsScreen(nav: AppNavigator) {
         fun sectionShow(vararg keys: String): Boolean = keys.any { show(it) }
 
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
-            if (tokens.isEmpty()) item { SettingsIdentityHeader() }
+            if (tokens.isEmpty()) item(key = "suite-identity") { SettingsIdentityHeader(checkingForUpdate) { checkForUpdate() } }
             // ---- Search ----------------------------------------------------------------------------------------------
-            item {
+            item(key = "settings-search") {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
@@ -2163,26 +2164,35 @@ private fun CharacterDialog(
 }
 
 @Composable
-private fun SettingsIdentityHeader() {
+private fun SettingsIdentityHeader(checking: Boolean, onCheck: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.primaryContainer,
     ) {
-        Row(
-            Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Image(
-                painterResource(R.drawable.horivya_nocturne_art),
-                contentDescription = null,
-                modifier = Modifier.size(72.dp).clip(RoundedCornerShape(20.dp)),
-            )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.about_name), style = MaterialTheme.typography.headlineSmall)
-                Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), style = MaterialTheme.typography.bodyMedium)
-                Text(stringResource(R.string.suite_settings_intro), style = MaterialTheme.typography.bodySmall)
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Image(
+                    painterResource(R.drawable.horivya_nocturne_art),
+                    contentDescription = null,
+                    modifier = Modifier.size(72.dp).clip(RoundedCornerShape(20.dp)),
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.about_name), style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.suite_settings_intro), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            FilledTonalButton(
+                onClick = onCheck,
+                enabled = !checking,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("suite-update-direct"),
+            ) {
+                Icon(HorivyaGlyphs.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(20.dp))
+                Text(stringResource(if (checking) R.string.settings_update_checking else R.string.suite_update_direct), modifier = Modifier.padding(start = 8.dp))
             }
         }
     }
