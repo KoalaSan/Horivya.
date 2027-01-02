@@ -16,6 +16,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -29,6 +31,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material3.Surface
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.HorizontalDivider
@@ -231,14 +238,26 @@ fun OnboardingScreen(initial: Settings, onFinished: () -> Unit) {
             }
             Spacer(Modifier.height(24.dp))
             if (step != 0 && step != 3 && step != 5 && step != 6) OutlinedButton(onClick = { saveProgress(step - 1) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.onboarding_back)) }
-            if (step == 0) Button(onClick = { saveProgress(1) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.onboarding_start)) }
+            if (step == 0) Button(onClick = { saveProgress(1) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.onboarding_start)) }
+            TextButton(onClick = { scope.launch { app.container.settings.setOnboardingDone(true); onFinished() } },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.suite_skip_setup)) }
             if (step in listOf(1, 2)) Button(onClick = { saveProgress(step + 1) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.onboarding_continue)) }
             Spacer(Modifier.height(28.dp))
         }
     }
 }
 
-@Composable private fun WelcomeStep() { Text(stringResource(R.string.onboarding_welcome_title), style = MaterialTheme.typography.headlineSmall); Spacer(Modifier.height(12.dp)); Text(stringResource(R.string.onboarding_welcome_text)) }
+@Composable private fun WelcomeStep() {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Surface(Modifier.size(176.dp), shape = RoundedCornerShape(40.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+            Box(contentAlignment = Alignment.Center) {
+                Image(painterResource(R.drawable.horivya_nocturne_art), null, modifier = Modifier.size(148.dp))
+            }
+        }
+        Text(stringResource(R.string.onboarding_welcome_title), style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.onboarding_welcome_text), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    }
+}
 
 @Composable
 private fun BasicsStep(

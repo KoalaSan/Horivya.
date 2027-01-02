@@ -19,6 +19,33 @@ import org.junit.Test
 class SettingsEntryTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
+    @Test fun setupCanBeSkippedAndDoesNotReappearAfterRecreation() {
+        val repository = (compose.activity.application as HorivyaApp).container.settings
+        val before = runBlocking { repository.current() }
+        try {
+            runBlocking {
+                repository.setUpdateCheck(false)
+                repository.setOnboardingStep(0)
+                repository.setOnboardingDone(false)
+            }
+            val welcome = compose.activity.getString(R.string.onboarding_welcome_title)
+            val skip = compose.activity.getString(R.string.suite_skip_setup)
+            compose.waitUntil(20_000) { compose.onAllNodesWithText(welcome).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText(skip).performScrollTo().assertIsDisplayed().performClick()
+            compose.waitUntil(10_000) { runBlocking { repository.current().onboardingDone } }
+            compose.activityRule.scenario.recreate()
+            val more = compose.activity.getString(R.string.nav_more)
+            compose.waitUntil(20_000) { compose.onAllNodesWithText(more).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText(welcome).assertDoesNotExist()
+        } finally {
+            runBlocking {
+                repository.setOnboardingStep(before.onboardingStep)
+                repository.setOnboardingDone(before.onboardingDone)
+                repository.setUpdateCheck(before.updateCheck == true)
+            }
+        }
+    }
+
     @Test fun ownLauncherAndSettingsAboutEntry() {
         val app = compose.activity.application as HorivyaApp
         val repository = app.container.settings

@@ -33,9 +33,14 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splash = installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        splash.setOnExitAnimationListener { provider ->
+            // Animate only Android's real cold-start splash exit; never hold an already ready app.
+            if (android.os.Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled()) provider.remove()
+            else provider.view.animate().alpha(0f).setDuration(180L).withEndAction { provider.remove() }.start()
+        }
         if (savedInstanceState == null) pendingLink = intent?.data
         val settingsFlow = (application as HorivyaApp).container.settings.settings
         setContent {
