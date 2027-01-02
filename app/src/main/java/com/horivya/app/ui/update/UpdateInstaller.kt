@@ -23,6 +23,13 @@ import kotlinx.coroutines.withContext
  * Declaring REQUEST_INSTALL_PACKAGES is not enough on its own: [canInstallPackages] must be checked and, when it is
  * false, the user has to grant the allowance on the system screen returned by [unknownAppSourcesIntent].
  */
+internal const val MAX_APK_BYTES = 256L * 1024L * 1024L
+
+/** Actual streamed bytes, optional trustworthy total, and separate validation phase. */
+data class DownloadProgress(val bytes: Long, val total: Long?, val verifying: Boolean = false) {
+    val fraction: Float? get() = total?.takeIf { it > 0L }?.let { (bytes.toDouble() / it).coerceIn(0.0, 1.0).toFloat() }
+}
+
 object UpdateInstaller {
 
     /** True when Android will let Horivya open the installer for a downloaded update. */
@@ -63,12 +70,15 @@ object UpdateInstaller {
         url: String,
         versionCode: Int,
         checksumUrl: String? = null,
+        expectedSize: Long? = null,
+        onProgress: (DownloadProgress) -> Unit = {},
     ): Result<File> =
         withContext(Dispatchers.IO) {
             try {
                 cachedApk(context, versionCode)?.let { return@withContext Result.success(it) }
                 require(trustedAsset(url, false)) { "Update must originate in KoalaSan/Horivya." }
                 require(checksumUrl != null && checksumUrl == "$url.sha256" && trustedAsset(checksumUrl, true)) { "Missing trusted checksum" }
+                require(expectedSize == null || expectedSize in 1..MAX_APK_BYTES)
                 val target = apkFile(context, versionCode)
                 val partial = File(context.cacheDir, "horivya-update-$versionCode.apk.part")
                 val connection = openGitHub(url)
@@ -76,6 +86,12 @@ object UpdateInstaller {
                     require(connection.responseCode in 200..299) {
                         "Update download failed with HTTP ${connection.responseCode}"
                     }
+                    val headerSize = connection.contentLengthLong.takeIf { it > 0L }
+                    require(headerSize == null || headerSize <= MAX_APK_BYTES)
+                    require(expectedSize == null || headerSize == null || expectedSize == headerSize)
+                    val size = expectedSize ?: headerSize
+                    var lastProgress = 0L
+                    onProgress(DownloadProgress(0, size))
                     connection.inputStream.use { input ->
                         partial.outputStream().use { output ->
                             var total = 0L
@@ -84,9 +100,16 @@ object UpdateInstaller {
                                 val count = input.read(buffer)
                                 if (count < 0) break
                                 total += count
-                                require(total <= 256L * 1024L * 1024L) { "APK exceeds size limit" }
+                                require(total <= MAX_APK_BYTES && (size == null || total <= size)) { "APK exceeds size limit" }
                                 output.write(buffer, 0, count)
+                                val now = android.os.SystemClock.elapsedRealtime()
+                                if (now - lastProgress >= 100 || total == size) {
+                                    onProgress(DownloadProgress(total, size))
+                                    lastProgress = now
+                                }
                             }
+                            require(size == null || total == size) { "APK download is incomplete" }
+                            onProgress(DownloadProgress(total, size, verifying = true))
                         }
                     }
                 } finally {
@@ -106,6 +129,7 @@ object UpdateInstaller {
                 require(partial.renameTo(target)) { "Could not store the downloaded update" }
                 Result.success(target)
             } catch (e: CancellationException) {
+                File(context.cacheDir, "horivya-update-$versionCode.apk.part").delete()
                 throw e
             } catch (e: Exception) {
                 File(context.cacheDir, "horivya-update-$versionCode.apk.part").delete()

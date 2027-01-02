@@ -47,6 +47,7 @@
 
         <activity
             android:name=".MainActivity"
+            android:icon="@mipmap/horivya_nocturne"
             android:exported="true"
             android:launchMode="singleTask"
             android:theme="@style/Theme.Horivya.Splash"

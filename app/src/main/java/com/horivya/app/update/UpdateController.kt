@@ -28,13 +28,18 @@ class UpdateController(
     private val _checking = MutableStateFlow(false)
     val checking: StateFlow<Boolean> = _checking.asStateFlow()
 
+    private val _manualChecking = MutableStateFlow(false)
+    val manualChecking: StateFlow<Boolean> = _manualChecking.asStateFlow()
+    private val _manualResult = MutableStateFlow<UpdateResult?>(null)
+    val manualResult: StateFlow<UpdateResult?> = _manualResult.asStateFlow()
+
     private val mutex = Mutex()
 
-    /** Set once an automatic check ran in this process, so screen rotations and recreated activities never repeat it. */
-    private var autoCheckedThisProcess = false
+    /** Process-local cooldown avoids repeated checks during rotations or installer activity. */
+    private var lastAutoCheckAt: Long? = null
 
     /**
-     * Checks for an update every time the app opens (once per process), if the user turned automatic checks on.
+     * Checks on opening/returning to the app (at most once per 15 minutes within a process), if the user turned automatic checks on.
      * Shows the popup only for a newer version the user has not skipped. Failures are silent.
      */
     fun checkAutomaticallyIfDue() {
@@ -43,8 +48,9 @@ class UpdateController(
             try {
                 val s = settings.current()
                 val due = mutex.withLock {
-                    val due = !autoCheckedThisProcess && UpdatePolicy.isCheckDue(s.updateCheck)
-                    if (due) autoCheckedThisProcess = true
+                    val due = _offer.value == null && !_manualChecking.value && UpdatePolicy.isCheckDue(s.updateCheck) &&
+                        (lastAutoCheckAt?.let { now() - it >= 15 * 60 * 1000L } ?: true)
+                    if (due) lastAutoCheckAt = now()
                     due
                 }
                 if (!due) return@launch
@@ -60,11 +66,19 @@ class UpdateController(
 
     /** "Check now": always asks, and offers a newer version even if it was skipped before. */
     suspend fun checkNow(): UpdateResult {
-        val result = run()
-        if (result is UpdateResult.Available) _offer.value = result.info
-        return result
+        _manualResult.value = null
+        _manualChecking.value = true
+        try {
+            val result = run()
+            if (result is UpdateResult.Available) _offer.value = result.info
+            else _manualResult.value = result
+            return result
+        } finally {
+            _manualChecking.value = false
+        }
     }
 
+    fun dismissManualResult() { _manualResult.value = null }
     /** "Later": hide the popup; it may come back the next time the app opens. */
     fun dismiss() {
         _offer.value = null

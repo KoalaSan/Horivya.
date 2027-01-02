@@ -20,6 +20,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.material3.Surface
+import android.text.format.Formatter
+import com.horivya.app.update.UpdateResult
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +62,10 @@ import java.io.File
 class UpdatePromptsViewModel(private val c: AppContainer) : ViewModel() {
     val settings = c.settings.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val offer = c.updates.offer
+    val manualChecking = c.updates.manualChecking
+    val manualResult = c.updates.manualResult
+    fun dismissManualResult() = c.updates.dismissManualResult()
+    fun checkNow() { c.appScope.launch { c.updates.checkNow() } }
 
     /** Written in the app scope so the answer is stored even if the activity goes away right after the tap. */
     fun setUpdateCheck(enabled: Boolean) {
@@ -80,7 +89,7 @@ class UpdatePromptsViewModel(private val c: AppContainer) : ViewModel() {
 }
 
 /** Where the download/install flow stands; each state has its own explanation and next action in the dialog. */
-private enum class UpdatePhase { READY, NEEDS_INSTALL_PERMISSION, DOWNLOAD_FAILED, INSTALLER_UNAVAILABLE, BACKUP_FAILED }
+internal enum class UpdatePhase { READY, NEEDS_INSTALL_PERMISSION, DOWNLOAD_FAILED, INSTALLER_UNAVAILABLE, BACKUP_FAILED }
 
 /**
  * Hosted once by the root UI: asks the one-time update question on release builds, runs the automatic check on open
@@ -96,13 +105,16 @@ fun UpdatePrompts() {
     val vm = horivyaViewModel { c, _ -> UpdatePromptsViewModel(c) }
     val settings by vm.settings.collectAsStateWithLifecycle()
     val offer by vm.offer.collectAsStateWithLifecycle()
+    val manualChecking by vm.manualChecking.collectAsStateWithLifecycle()
+    val manualResult by vm.manualResult.collectAsStateWithLifecycle()
     // Back on the question means "not now": it is asked again on the next start, not answered for the user.
     var consentPostponed by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var downloading by rememberSaveable { mutableStateOf(false) }
+    var downloading by remember { mutableStateOf(false) }
+    var downloadProgress by remember { mutableStateOf(DownloadProgress(0, null)) }
     // Pre-update backup state for this release: done once, or explicitly waived after a failure.
-    var backingUp by rememberSaveable { mutableStateOf(false) }
+    var backingUp by remember { mutableStateOf(false) }
     var backupDoneFor by rememberSaveable { mutableStateOf(0) }
     var backupWaivedFor by rememberSaveable { mutableStateOf(0) }
     var phaseName by rememberSaveable { mutableStateOf(UpdatePhase.READY.name) }
@@ -111,8 +123,9 @@ fun UpdatePrompts() {
     var awaitingInstallPermission by rememberSaveable { mutableStateOf(false) }
 
     // Automatic check on every app open (once per process in the controller), as soon as consent is known/on.
-    LaunchedEffect(settings?.updateCheck) {
+    LifecycleResumeEffect(settings?.updateCheck) {
         if (settings?.updateCheck == true) vm.checkAutomaticallyIfDue()
+        onPauseOrDispose { }
     }
     val s = settings ?: return
     val release = offer
@@ -164,20 +177,17 @@ fun UpdatePrompts() {
             return
         }
         downloading = true
+        downloadProgress = DownloadProgress(0, info.sizeBytes)
         scope.launch {
             UpdateInstaller.download(
                 context = context,
                 url = info.downloadUrl,
                 versionCode = info.versionCode,
                 checksumUrl = info.checksumUrl,
+                expectedSize = info.sizeBytes,
+                onProgress = { downloadProgress = it },
             )
-                .onSuccess { file ->
-                    if (UpdateInstaller.canInstallPackages(context)) {
-                        launchInstaller(file)
-                    } else {
-                        phaseName = UpdatePhase.NEEDS_INSTALL_PERMISSION.name
-                    }
-                }
+                .onSuccess { phaseName = UpdatePhase.READY.name }
                 .onFailure { phaseName = UpdatePhase.DOWNLOAD_FAILED.name }
             downloading = false
         }
@@ -218,6 +228,7 @@ fun UpdatePrompts() {
             UpdateAvailableDialog(
                 release = release,
                 downloading = downloading,
+                progress = downloadProgress,
                 backingUp = backingUp,
                 backupDone = backupDoneFor == release.versionCode,
                 phase = phase,
@@ -242,6 +253,12 @@ fun UpdatePrompts() {
                 onSkip = { vm.skip(release) },
             )
         }
+        manualChecking || manualResult != null -> ManualCheckDialog(
+            checking = manualChecking,
+            result = manualResult,
+            onDismiss = vm::dismissManualResult,
+            onRetry = vm::checkNow,
+        )
         s.updateCheck == null && !consentPostponed -> UpdateConsentDialog(
             onAnswer = vm::setUpdateCheck,
             onPostpone = { consentPostponed = true },
@@ -289,9 +306,9 @@ private fun DialogIcon(icon: androidx.compose.ui.graphics.vector.ImageVector) {
  * bullets with a primary dot, and any other line stays as a paragraph.
  */
 @Composable
-private fun ReleaseNotes(notes: String, versionName: String) {
+private fun ReleaseNotes(notes: String) {
     val lines = notes.lineSequence().map { it.trim() }
-        .filter { it.isNotEmpty() && !it.contains(versionName) }
+        .filter { it.isNotEmpty() }
         .toList()
     if (lines.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -319,9 +336,10 @@ private fun ReleaseNotes(notes: String, versionName: String) {
 }
 
 @Composable
-private fun UpdateAvailableDialog(
+internal fun UpdateAvailableDialog(
     release: ReleaseInfo,
     downloading: Boolean,
+    progress: DownloadProgress,
     backingUp: Boolean,
     backupDone: Boolean,
     phase: UpdatePhase,
@@ -332,20 +350,36 @@ private fun UpdateAvailableDialog(
     onSkip: () -> Unit,
 ) {
     AlertDialog(
-        onDismissRequest = onLater,
+        onDismissRequest = { if (!downloading && !backingUp) onLater() },
+        properties = DialogProperties(dismissOnClickOutside = !downloading && !backingUp, dismissOnBackPress = !downloading && !backingUp),
         shape = MaterialTheme.shapes.extraLarge,
         icon = { DialogIcon(HorivyaGlyphs.Outlined.SystemUpdate) },
         title = { Text(stringResource(R.string.update_available_title, release.versionName)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(
-                    stringResource(R.string.update_available_installed, BuildConfig.VERSION_NAME),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            stringResource(R.string.update_panel_versions, BuildConfig.VERSION_NAME, release.versionName),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                        release.sizeBytes?.let {
+                            Text(stringResource(R.string.update_panel_size, Formatter.formatFileSize(LocalContext.current, it)))
+                        }
+                    }
+                }
+                if (downloading) {
+                    Spacer(Modifier.height(16.dp))
+                    DownloadProgressContent(progress)
+                }
                 if (release.notes.isNotBlank()) {
                     Spacer(Modifier.height(16.dp))
-                    ReleaseNotes(release.notes, release.versionName)
+                    ReleaseNotes(release.notes)
                 }
                 Spacer(Modifier.height(16.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
@@ -362,8 +396,8 @@ private fun UpdateAvailableDialog(
                         R.string.update_install_permission_text to false
                     phase == UpdatePhase.DOWNLOAD_FAILED -> R.string.update_download_error to true
                     phase == UpdatePhase.INSTALLER_UNAVAILABLE -> R.string.update_installer_error to true
-                    backupDone -> R.string.c105_preupdate_done to false
                     readyToInstall -> R.string.update_ready_to_install to false
+                    backupDone -> R.string.c105_preupdate_done to false
                     else -> null
                 }
                 if (problem != null) {
@@ -400,7 +434,7 @@ private fun UpdateAvailableDialog(
                     Text(
                         stringResource(
                             if (backingUp) R.string.c105_preupdate_making
-                            else R.string.update_downloading,
+                            else if (progress.verifying) R.string.update_panel_verifying else R.string.update_downloading,
                         ),
                     )
                 } else {
@@ -416,7 +450,7 @@ private fun UpdateAvailableDialog(
                                 UpdatePhase.READY -> if (readyToInstall) {
                                     R.string.update_install
                                 } else {
-                                    R.string.update_download_install
+                                    R.string.update_download
                                 }
                             },
                         ),
@@ -437,4 +471,70 @@ private fun UpdateAvailableDialog(
             }
         },
     )
+}
+
+/** Same status surface for manual checks; automatic checks stay silent until an actual offer. */
+@Composable
+private fun ManualCheckDialog(
+    checking: Boolean,
+    result: UpdateResult?,
+    onDismiss: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    val message = when {
+        checking -> R.string.settings_update_checking
+        result is UpdateResult.Failed -> R.string.update_failed
+        result == UpdateResult.NoReleaseYet -> R.string.update_no_release
+        else -> R.string.update_up_to_date
+    }
+    AlertDialog(
+        onDismissRequest = { if (!checking) onDismiss() },
+        properties = DialogProperties(dismissOnBackPress = !checking, dismissOnClickOutside = !checking),
+        icon = { DialogIcon(HorivyaGlyphs.Outlined.SystemUpdate) },
+        title = { Text(stringResource(R.string.settings_section_updates)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(stringResource(R.string.update_available_installed, BuildConfig.VERSION_NAME))
+                Text(stringResource(message))
+                if (checking) LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        },
+        confirmButton = {
+            if (!checking) {
+                Button(onClick = if (result is UpdateResult.Failed) onRetry else onDismiss) {
+                    Text(stringResource(if (result is UpdateResult.Failed) R.string.update_panel_retry else R.string.update_panel_close))
+                }
+            }
+        },
+        dismissButton = {
+            if (!checking && result is UpdateResult.Failed) {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.update_later)) }
+            }
+        },
+    )
+}
+
+@Composable
+internal fun DownloadProgressContent(progress: DownloadProgress) {
+    val context = LocalContext.current
+    val fraction = progress.fraction
+    val animated by animateFloatAsState(fraction ?: 0f, label = "downloadProgress")
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(if (progress.verifying) R.string.update_panel_verifying else R.string.update_downloading),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        if (progress.verifying || fraction == null) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        } else {
+            LinearProgressIndicator(progress = { animated }, modifier = Modifier.fillMaxWidth())
+            Text(stringResource(R.string.update_panel_percent, (fraction * 100).toInt()))
+        }
+        Text(
+            progress.total?.let {
+                stringResource(R.string.update_panel_bytes, Formatter.formatFileSize(context, progress.bytes), Formatter.formatFileSize(context, it))
+            } ?: stringResource(R.string.update_panel_size, Formatter.formatFileSize(context, progress.bytes)),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
 }

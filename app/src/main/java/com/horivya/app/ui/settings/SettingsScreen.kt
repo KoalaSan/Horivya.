@@ -15,6 +15,7 @@ import android.text.format.DateUtils
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -71,6 +72,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -346,14 +348,7 @@ fun SettingsScreen(nav: AppNavigator) {
     fun checkForUpdate(enableFirst: Boolean = false) {
         if (checkingForUpdate) return
         scope.launch {
-            val result = if (enableFirst) vm.enableUpdateCheckAndCheckNow() else vm.checkForUpdateNow()
-            val message = when (result) {
-                is UpdateResult.Available -> null
-                UpdateResult.UpToDate -> R.string.update_up_to_date
-                UpdateResult.NoReleaseYet -> R.string.update_no_release
-                is UpdateResult.Failed -> R.string.update_failed
-            }
-            if (message != null) showMessage(snackbar, resources.getString(message))
+            if (enableFirst) vm.enableUpdateCheckAndCheckNow() else vm.checkForUpdateNow()
         }
     }
 
@@ -477,6 +472,7 @@ fun SettingsScreen(nav: AppNavigator) {
         fun sectionShow(vararg keys: String): Boolean = keys.any { show(it) }
 
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+            if (tokens.isEmpty()) item { SettingsIdentityHeader() }
             // ---- Search ----------------------------------------------------------------------------------------------
             item {
                 OutlinedTextField(
@@ -538,90 +534,6 @@ fun SettingsScreen(nav: AppNavigator) {
                         FilledTonalButton(onClick = { query = "" }, modifier = Modifier.padding(top = 20.dp)) {
                             Text(stringResource(R.string.settings101_search_clear))
                         }
-                    }
-                }
-            }
-
-            // ---- Profile & goals -------------------------------------------------------------------------------------
-            if (sectionShow("name", "goals", "reopen")) item {
-                SettingsGroup(
-                    stringResource(R.string.settings101_section_profile), icon = HorivyaGlyphs.Filled.Person, toneIndex = 0,
-                    subtitle = stringResource(R.string.set104_sub_profile), collapsible = true,
-                    initiallyExpanded = true, forceExpanded = tokens.isNotEmpty(),
-                ) {
-                    if (show("name")) {
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 64.dp)
-                                .clickable { dialog = SettingsDialog.NAME }
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(
-                                Modifier.size(52.dp).clip(HorivyaLeafShape).background(MaterialTheme.colorScheme.primaryContainer),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                val initial = s.userName.trim().firstOrNull()?.uppercase()
-                                if (initial != null) {
-                                    Text(
-                                        initial,
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    )
-                                } else {
-                                    Icon(
-                                        HorivyaGlyphs.Outlined.Person,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.size(26.dp),
-                                    )
-                                }
-                            }
-                            Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                                Text(
-                                    s.userName.ifEmpty { stringResource(R.string.settings_name) },
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                                Text(
-                                    if (s.userName.isEmpty()) {
-                                        stringResource(R.string.settings_name_empty) + " · " + stringResource(R.string.settings_name_hint)
-                                    } else {
-                                        stringResource(R.string.settings_name_hint)
-                                    },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(top = 2.dp),
-                                )
-                            }
-                            Icon(
-                                HorivyaGlyphs.AutoMirrored.Outlined.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    if (show("goals")) {
-                        val goalLines = s.personalGoals.lines().map { it.trim() }.filter { it.isNotEmpty() }
-                        SettingsItem(
-                            title = stringResource(R.string.onboarding_goals_label),
-                            summary = when {
-                                goalLines.isEmpty() -> stringResource(R.string.settings101_goals_empty)
-                                goalLines.size == 1 -> goalLines.first()
-                                else -> goalLines.first() + " …"
-                            },
-                            icon = HorivyaGlyphs.Outlined.Flag,
-                            onClick = { dialog = SettingsDialog.GOALS },
-                            trailing = { Chevron() },
-                        )
-                    }
-                    if (show("reopen")) {
-                        SettingsItem(
-                            title = stringResource(R.string.onboarding_edit),
-                            summary = stringResource(R.string.onboarding_edit_summary),
-                            icon = HorivyaGlyphs.Outlined.Replay,
-                            onClick = vm::restartOnboarding,
-                        )
                     }
                 }
             }
@@ -768,6 +680,90 @@ fun SettingsScreen(nav: AppNavigator) {
                                 applyAppLanguage(context, code)
                                 activity?.recreate()
                             },
+                        )
+                    }
+                }
+            }
+
+            // ---- Profile & goals -------------------------------------------------------------------------------------
+            if (sectionShow("name", "goals", "reopen")) item {
+                SettingsGroup(
+                    stringResource(R.string.settings101_section_profile), icon = HorivyaGlyphs.Filled.Person, toneIndex = 0,
+                    subtitle = stringResource(R.string.set104_sub_profile), collapsible = true,
+                    initiallyExpanded = true, forceExpanded = tokens.isNotEmpty(),
+                ) {
+                    if (show("name")) {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 64.dp)
+                                .clickable { dialog = SettingsDialog.NAME }
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                Modifier.size(52.dp).clip(HorivyaLeafShape).background(MaterialTheme.colorScheme.primaryContainer),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                val initial = s.userName.trim().firstOrNull()?.uppercase()
+                                if (initial != null) {
+                                    Text(
+                                        initial,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                } else {
+                                    Icon(
+                                        HorivyaGlyphs.Outlined.Person,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.size(26.dp),
+                                    )
+                                }
+                            }
+                            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                                Text(
+                                    s.userName.ifEmpty { stringResource(R.string.settings_name) },
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Text(
+                                    if (s.userName.isEmpty()) {
+                                        stringResource(R.string.settings_name_empty) + " · " + stringResource(R.string.settings_name_hint)
+                                    } else {
+                                        stringResource(R.string.settings_name_hint)
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 2.dp),
+                                )
+                            }
+                            Icon(
+                                HorivyaGlyphs.AutoMirrored.Outlined.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    if (show("goals")) {
+                        val goalLines = s.personalGoals.lines().map { it.trim() }.filter { it.isNotEmpty() }
+                        SettingsItem(
+                            title = stringResource(R.string.onboarding_goals_label),
+                            summary = when {
+                                goalLines.isEmpty() -> stringResource(R.string.settings101_goals_empty)
+                                goalLines.size == 1 -> goalLines.first()
+                                else -> goalLines.first() + " …"
+                            },
+                            icon = HorivyaGlyphs.Outlined.Flag,
+                            onClick = { dialog = SettingsDialog.GOALS },
+                            trailing = { Chevron() },
+                        )
+                    }
+                    if (show("reopen")) {
+                        SettingsItem(
+                            title = stringResource(R.string.onboarding_edit),
+                            summary = stringResource(R.string.onboarding_edit_summary),
+                            icon = HorivyaGlyphs.Outlined.Replay,
+                            onClick = vm::restartOnboarding,
                         )
                     }
                 }
@@ -1445,7 +1441,7 @@ fun SettingsScreen(nav: AppNavigator) {
                 SettingsGroup(
                     stringResource(R.string.settings_section_updates), icon = HorivyaGlyphs.Filled.Update, toneIndex = 11,
                     subtitle = stringResource(R.string.set104_sub_updates), collapsible = true,
-                    initiallyExpanded = false, forceExpanded = tokens.isNotEmpty(),
+                    initiallyExpanded = true, forceExpanded = tokens.isNotEmpty(),
                 ) {
                     if (show("update_auto")) {
                         SettingsSwitch(
@@ -1463,7 +1459,6 @@ fun SettingsScreen(nav: AppNavigator) {
                             title = stringResource(R.string.settings_update_check_now),
                             summary = when {
                                 checkingForUpdate -> stringResource(R.string.settings_update_checking)
-                                s.updateCheck != true -> stringResource(R.string.settings_update_check_now_enable)
                                 s.lastUpdateCheckAt <= 0L -> stringResource(R.string.settings_update_never_checked)
                                 else -> stringResource(
                                     R.string.settings_update_last_checked,
@@ -1472,8 +1467,7 @@ fun SettingsScreen(nav: AppNavigator) {
                             },
                             icon = HorivyaGlyphs.Outlined.Refresh,
                             enabled = !checkingForUpdate,
-                            onClick = { checkForUpdate(enableFirst = s.updateCheck != true) },
-                            trailing = { Chevron() },
+                            onClick = { checkForUpdate() },
                         )
                     }
                     if (show("update_installed")) {
@@ -2166,4 +2160,30 @@ private fun CharacterDialog(
             Button(onClick = onDismiss) { Text(stringResource(R.string.action_done)) }
         },
     )
+}
+
+@Composable
+private fun SettingsIdentityHeader() {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+    ) {
+        Row(
+            Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Image(
+                painterResource(R.drawable.horivya_nocturne_art),
+                contentDescription = null,
+                modifier = Modifier.size(72.dp).clip(RoundedCornerShape(20.dp)),
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.about_name), style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.suite_settings_intro), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
 }

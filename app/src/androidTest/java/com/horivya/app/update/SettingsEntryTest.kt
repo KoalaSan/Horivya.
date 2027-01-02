@@ -1,0 +1,68 @@
+package com.horivya.app.update
+
+import android.content.Context
+import android.content.pm.LauncherApps
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.os.Build
+import android.os.Process
+import androidx.compose.ui.test.*
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import com.horivya.app.HorivyaApp
+import com.horivya.app.MainActivity
+import com.horivya.app.R
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+
+class SettingsEntryTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test fun ownLauncherAndSettingsAboutEntry() {
+        val app = compose.activity.application as HorivyaApp
+        val repository = app.container.settings
+        val before = runBlocking { repository.current() }
+        try {
+            // Disposable test app only. Represent an already configured, existing installation.
+            runBlocking {
+                repository.setUpdateCheck(false)
+                repository.setOnboardingDone(true)
+            }
+
+            val launcher = compose.activity.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+            val entries = launcher.getActivityList(compose.activity.packageName, Process.myUserHandle())
+            assertEquals(1, entries.size)
+            val actual = entries.single()
+            assertEquals(MainActivity::class.java.name, actual.componentName.className)
+            assertEquals(R.mipmap.horivya_nocturne, compose.activity.packageManager.getActivityInfo(actual.componentName, 0).icon)
+            for (density in listOf(160, 240, 320, 480, 640)) {
+                val icon = actual.getIcon(density)
+                assertNotNull(icon)
+                if (Build.VERSION.SDK_INT >= 26) assertTrue(icon is AdaptiveIconDrawable)
+                if (Build.VERSION.SDK_INT >= 33) assertNotNull((icon as AdaptiveIconDrawable).monochrome)
+            }
+            val more = compose.activity.getString(R.string.nav_more)
+            compose.waitUntil(20_000) { compose.onAllNodesWithText(more).fetchSemanticsNodes().isNotEmpty() }
+            compose.onAllNodesWithText(more).onFirst().performClick()
+            val settings = compose.activity.getString(R.string.nav_settings)
+            compose.onNode(hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText(settings))
+            compose.onNodeWithText(settings).assertIsDisplayed().performClick()
+            val search = compose.activity.getString(R.string.settings101_search_hint)
+            compose.onNode(hasSetTextAction() and hasText(search)).performTextInput(compose.activity.getString(R.string.about_title))
+            compose.activity.runOnUiThread {
+                androidx.core.view.WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView)
+                    .hide(androidx.core.view.WindowInsetsCompat.Type.ime())
+            }
+            val aboutName = compose.activity.getString(R.string.about_name)
+            compose.onNode(hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText(aboutName))
+            compose.onAllNodesWithText(aboutName).onLast().assertIsDisplayed().performClick()
+            compose.onNodeWithText(compose.activity.getString(R.string.suite_maintainer)).performScrollTo().assertIsDisplayed()
+        } finally {
+            runBlocking {
+                repository.setOnboardingDone(before.onboardingDone)
+                repository.setUpdateCheck(before.updateCheck == true)
+            }
+        }
+    }
+}
