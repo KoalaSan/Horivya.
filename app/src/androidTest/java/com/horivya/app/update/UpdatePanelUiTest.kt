@@ -41,8 +41,10 @@ class UpdatePanelUiTest {
         compose.onNodeWithText("37%").performScrollTo().assertExists()
         saveHorivyaEvidence("fixture-progress")
         compose.runOnIdle { downloading.value = false; ready.value = true }
+        compose.onNodeWithText(context.getString(R.string.update_install)).performScrollTo().assertIsDisplayed()
+        compose.waitForIdle()
         saveHorivyaEvidence("fixture-ready")
-        compose.onNodeWithText(context.getString(R.string.update_install)).performScrollTo().performClick()
+        compose.onNodeWithText(context.getString(R.string.update_install)).performClick()
         compose.runOnIdle { assertTrue(confirmed) }
     }
 
