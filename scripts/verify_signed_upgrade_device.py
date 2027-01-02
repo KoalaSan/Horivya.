@@ -139,32 +139,42 @@ try:
     tap('Ajustes',True)
     wait_label('Versión 1.1.8 (118)')
     shot('05-settings')
-    # Navigate using the real vertical Settings list; no keyboard/search handling.
-    try:
+    # Use the actual Settings search to expose the update row; fixed-coordinate swipes
+    # were unreliable with the new LazyColumn/header. Verify dismissal does not remove it.
+    def search_settings(text):
+        n=wait_label('Busca en ajustes')
+        click(n)
+        adb('shell','input','keyevent','KEYCODE_MOVE_END')
+        adb('shell','input','keyevent',*(['KEYCODE_DEL']*30))
+        adb('shell','input','text',text)
+        time.sleep(1)
+        if b'mIsInputViewShown=true' in adb('shell','dumpsys','input_method'):
+            adb('shell','input','keyevent','KEYCODE_BACK')
+        time.sleep(.5)
+    search_settings('actualizar')
+    check_result=None
+    for attempt in (1,2):
         tap('Comprobar ahora',True)
-    except RuntimeError:
-        tap('Actualizaciones',True)
-        tap('Comprobar ahora',True)
-    time.sleep(2)
-    shot('07-update-check')
-    deadline=time.monotonic()+35;check_result=None
-    while time.monotonic()<deadline:
+        deadline=time.monotonic()+40; check_result=None
+        while time.monotonic()<deadline:
+            t=ui()
+            if matches(t,'Tienes la versión más nueva'): check_result='up_to_date';break
+            if matches(t,'No se pudieron buscar actualizaciones'): check_result='network_error';break
+            time.sleep(.7)
+        assert check_result is not None,'No result in the manual update panel'
+        shot('08-update-result-'+str(attempt))
         t=ui()
-        if matches(t,'Tienes la versión más nueva'): check_result='up_to_date';break
-        if matches(t,'No se pudieron buscar actualizaciones'): check_result='network_error';break
-        time.sleep(.7)
-    assert check_result is not None,'No result in the manual update panel'
-    shot('08-update-result')
-    t=ui()
-    if matches(t,'Más tarde'): tap('Más tarde')
-    else: tap('Cerrar')
-    tap('Acerca de',True)
-    # The About category expands on tap. Only choose the exact app label, not a bottom tab.
+        if matches(t,'Más tarde'): tap('Más tarde')
+        else: tap('Cerrar')
+    search_settings('acerca')
+    # Search auto-expands matching category, so choose the exact app About row.
+    # The About category is exposed by search. Choose the exact app row, not the header.
     deadline=time.monotonic()+15
     while time.monotonic()<deadline:
         t=ui()
         n=[x for x in t.iter('node') if x.get('package')==PKG and x.get('text','')=='Horivya']
-        if n: click(n[-1]);break
+        if len(n)>1: click(n[-1]);break
+        if len(n)==1 and matches(t,'Acerca de'): click(n[-1]);break
         swipe()
     else: raise RuntimeError('About app row not exposed')
     wait_label('Versión 1.1.8 (118)',True)
