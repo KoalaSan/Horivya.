@@ -1,0 +1,40 @@
+name: Verify actual published Horivya update offer (test only)
+on:
+  push:
+    branches:
+      - suite/horivya-1.1.7-ota-offer-verification
+permissions:
+  contents: read
+jobs:
+  verify-live-offer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Fetch exact prior public alpha APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir previous upgrade-evidence
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 'https://github.com/KoalaSan/Horivya./releases/download/v1.1.116-alpha/Horivya-v1.1.6.apk' -o previous/Horivya-v1.1.6.apk
+          printf '%s  %s\n' 368ae9a9952adb1a0c935d7ae433a200e2c54dc178b3722bc1ec3e77b3d35429 previous/Horivya-v1.1.6.apk | sha256sum --check
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Check official live release from installed old APK
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: python3 scripts/verify_live_ota_offer.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Horivya-1.1.7-live-update-offer-verification
+          path: upgrade-evidence/
+          if-no-files-found: warn
+          retention-days: 7
