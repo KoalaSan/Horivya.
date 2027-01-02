@@ -352,7 +352,7 @@ fun SettingsScreen(nav: AppNavigator) {
         }
     }
 
-    SettingsScaffold(title = stringResource(R.string.nav_settings), onBack = nav::back) { padding ->
+    SettingsScaffold(title = stringResource(R.string.nav_settings), onBack = nav::back, subtitle = stringResource(R.string.suite_settings_description)) { padding ->
         val s = settings ?: return@SettingsScaffold
         val dynamicAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
         val dynamicOn = dynamicAvailable && s.dynamicColor
