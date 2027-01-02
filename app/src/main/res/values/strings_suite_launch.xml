@@ -1,0 +1,8 @@
+<resources>
+    <string name="suite_skip_setup">Skip setup</string>
+    <string name="suite_settings_description">Planning preferences and customization</string>
+    <string name="suite_update_available">New update available</string>
+    <string name="suite_update_no_notes">No release notes were published.</string>
+    <string name="suite_update_network_failed">Check the internet connection and try again.</string>
+    <string name="suite_update_metadata_failed">GitHub did not return verifiable release information. No update was installed.</string>
+</resources>

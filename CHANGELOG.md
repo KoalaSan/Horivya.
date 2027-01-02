@@ -1,5 +1,21 @@
 # Changelog
 
+## Horivya 1.1.8 · alpha (code 118)
+
+### Español
+- Inicio con el icono Nocturne propio de Horivya y una transición breve que respeta la reducción de movimiento.
+- Bienvenida opcional, con reanudación de pasos y opción Omitir. Mantiene los datos, permisos y configuración de instalaciones existentes.
+- Ajustes con estructura común: identidad, secciones agrupadas de 24 dp, búsqueda y preferencias originales.
+- Panel inferior de actualizaciones desde GitHub, con versión instalada y disponible, notas, descarga animada basada en bytes reales, verificación, confirmación de instalación, reintento y aplazamiento.
+- Conserva las comprobaciones de firma, checksum, paquete, copias de seguridad y canal alpha; no se instala automáticamente.
+
+### English
+- Branded Nocturne launch and a brief motion-aware transition.
+- Optional, resumable first-run setup preserving existing data, permissions and preferences.
+- Shared Settings layout with grouped cards, app identity, search and original settings.
+- GitHub update bottom sheet shows installed and available versions, release notes, animated real-byte progress, verification, installation confirmation, retry and later.
+- Existing signature, checksum, package and backup protections and alpha channel are retained; installation is never automatic.
+
 ## 0.0.45-alpha
 
 - Live 0.0.44 testing exposed a mixed proposal that contained both studies and products but omitted the shopping errand. Coverage validation now rejects that incomplete proposal before confirmation or writes and requests a complete replacement; adding products to a list alone does not require an errand.

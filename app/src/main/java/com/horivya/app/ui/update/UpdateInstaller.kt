@@ -26,7 +26,7 @@ import kotlinx.coroutines.withContext
 internal const val MAX_APK_BYTES = 256L * 1024L * 1024L
 
 /** Actual streamed bytes, optional trustworthy total, and separate validation phase. */
-data class DownloadProgress(val bytes: Long, val total: Long?, val verifying: Boolean = false) {
+data class DownloadProgress(val bytes: Long, val total: Long?, val verifying: Boolean = false, val bytesPerSecond: Long = 0) {
     val fraction: Float? get() = total?.takeIf { it > 0L }?.let { (bytes.toDouble() / it).coerceIn(0.0, 1.0).toFloat() }
 }
 
@@ -91,6 +91,7 @@ object UpdateInstaller {
                     require(expectedSize == null || headerSize == null || expectedSize == headerSize)
                     val size = expectedSize ?: headerSize
                     var lastProgress = 0L
+                    val started = android.os.SystemClock.elapsedRealtime()
                     onProgress(DownloadProgress(0, size))
                     connection.inputStream.use { input ->
                         partial.outputStream().use { output ->
@@ -104,7 +105,7 @@ object UpdateInstaller {
                                 output.write(buffer, 0, count)
                                 val now = android.os.SystemClock.elapsedRealtime()
                                 if (now - lastProgress >= 100 || total == size) {
-                                    onProgress(DownloadProgress(total, size))
+                                    onProgress(DownloadProgress(total, size, bytesPerSecond = total * 1000 / (now - started).coerceAtLeast(1L)))
                                     lastProgress = now
                                 }
                             }

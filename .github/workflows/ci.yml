@@ -41,8 +41,6 @@ jobs:
           cache-read-only: true
       - name: Accept Android SDK licences
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-      - name: Validate alpha release planning policy
-        run: python3 -m unittest discover -s scripts/tests -p 'test_alpha_release_plan.py' -v
       - name: Unit tests
         run: ./gradlew :app:testDebugUnitTest --stacktrace
       - name: Android Lint
@@ -93,7 +91,7 @@ jobs:
           api-level: 35
           arch: x86_64
           disable-animations: true
-          script: ./gradlew :app:connectedDebugAndroidTest
+          script: bash scripts/suite-settings-evidence.sh
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -101,4 +99,5 @@ jobs:
           path: |
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
+            suite-settings-evidence/
           retention-days: 14

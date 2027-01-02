@@ -7,6 +7,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import com.horivya.app.ui.update.DownloadProgress
 import com.horivya.app.ui.update.UpdateAvailableDialog
 import com.horivya.app.ui.update.UpdatePhase
+import com.horivya.app.ui.update.ManualCheckDialog
+import com.horivya.app.R
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -31,11 +34,38 @@ class UpdatePanelUiTest {
             }
         }
         compose.onNodeWithText("Complete notes").assertExists()
-        compose.onNodeWithText("Download", ignoreCase = true).assertExists()
+        saveHorivyaEvidence("fixture-offer")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        compose.onNodeWithText(context.getString(R.string.update_download)).assertExists()
         compose.runOnIdle { downloading.value = true }
-        compose.onNodeWithText("37%").assertExists()
+        compose.onNodeWithText("37%").performScrollTo().assertExists()
+        saveHorivyaEvidence("fixture-progress")
         compose.runOnIdle { downloading.value = false; ready.value = true }
-        compose.onNodeWithText("Install", ignoreCase = true).performClick()
+        compose.onNodeWithText(context.getString(R.string.update_install)).performScrollTo().assertIsDisplayed()
+        compose.waitForIdle()
+        saveHorivyaEvidence("fixture-ready")
+        compose.onNodeWithText(context.getString(R.string.update_install)).performClick()
         compose.runOnIdle { assertTrue(confirmed) }
+    }
+
+    @Test fun manualSheetShowsCheckingCurrentAndRetryableError() {
+        val checking = mutableStateOf(true)
+        val result = mutableStateOf<UpdateResult?>(null)
+        var retries = 0
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        compose.setContent {
+            MaterialTheme {
+                ManualCheckDialog(checking.value, result.value, {}, { retries++ })
+            }
+        }
+        compose.onNodeWithText(context.getString(R.string.settings_update_checking)).assertExists()
+        saveHorivyaEvidence("fixture-checking")
+        compose.runOnIdle { checking.value = false; result.value = UpdateResult.UpToDate }
+        compose.onNodeWithText(context.getString(R.string.update_up_to_date)).assertExists()
+        saveHorivyaEvidence("fixture-current")
+        compose.runOnIdle { result.value = UpdateResult.Failed("test", reachedServer = false) }
+        compose.onNodeWithText(context.getString(R.string.update_panel_retry)).performScrollTo().performClick()
+        compose.runOnIdle { assertTrue(retries == 1) }
+        saveHorivyaEvidence("fixture-error")
     }
 }

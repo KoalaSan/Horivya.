@@ -15,9 +15,42 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
+import androidx.test.platform.app.InstrumentationRegistry
+import android.graphics.Bitmap
+import java.io.File
 
 class SettingsEntryTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test fun setupCanBeSkippedAndDoesNotReappearAfterRecreation() {
+        val repository = (compose.activity.application as HorivyaApp).container.settings
+        val before = runBlocking { repository.current() }
+        try {
+            runBlocking {
+                repository.setUpdateCheck(false)
+                repository.setOnboardingStep(0)
+                repository.setOnboardingDone(false)
+            }
+            val welcome = compose.activity.getString(R.string.onboarding_welcome_title)
+            val skip = compose.activity.getString(R.string.suite_skip_setup)
+            compose.waitUntil(20_000) { compose.onAllNodesWithText(welcome).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText(welcome).assertIsDisplayed()
+            compose.waitForIdle()
+            saveHorivyaEvidence("first-run-welcome")
+            compose.onNodeWithText(skip).performScrollTo().assertIsDisplayed().performClick()
+            compose.waitUntil(10_000) { runBlocking { repository.current().onboardingDone } }
+            compose.activityRule.scenario.recreate()
+            val more = compose.activity.getString(R.string.nav_more)
+            compose.waitUntil(20_000) { compose.onAllNodesWithText(more).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText(welcome).assertDoesNotExist()
+        } finally {
+            runBlocking {
+                repository.setOnboardingStep(before.onboardingStep)
+                repository.setOnboardingDone(before.onboardingDone)
+                repository.setUpdateCheck(before.updateCheck == true)
+            }
+        }
+    }
 
     @Test fun ownLauncherAndSettingsAboutEntry() {
         val app = compose.activity.application as HorivyaApp
@@ -48,7 +81,11 @@ class SettingsEntryTest {
             val settings = compose.activity.getString(R.string.nav_settings)
             compose.onNode(hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText(settings))
             compose.onNodeWithText(settings).assertIsDisplayed().performClick()
+            compose.waitForIdle()
             val search = compose.activity.getString(R.string.settings101_search_hint)
+            compose.onNode(hasSetTextAction() and hasText(search)).assertIsDisplayed()
+            compose.waitForIdle()
+            saveHorivyaEvidence("settings")
             compose.onNode(hasSetTextAction() and hasText(search)).performTextInput(compose.activity.getString(R.string.about_title))
             compose.activity.runOnUiThread {
                 androidx.core.view.WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView)
@@ -58,6 +95,7 @@ class SettingsEntryTest {
             compose.onNode(hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText(aboutName))
             compose.onAllNodesWithText(aboutName).onLast().assertIsDisplayed().performClick()
             compose.onNodeWithText(compose.activity.getString(R.string.suite_maintainer)).performScrollTo().assertIsDisplayed()
+            saveHorivyaEvidence("about")
         } finally {
             runBlocking {
                 repository.setOnboardingDone(before.onboardingDone)
@@ -65,4 +103,17 @@ class SettingsEntryTest {
             }
         }
     }
+}
+
+internal fun saveHorivyaEvidence(name: String) {
+    val instrumentation = InstrumentationRegistry.getInstrumentation()
+    val context = instrumentation.targetContext
+    val configuration = context.resources.configuration
+    val prefix = "${configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK}-${(configuration.fontScale * 100).toInt()}"
+    val directory = File(context.getExternalFilesDir(null), "suite-settings-evidence").apply { mkdirs() }
+    // Compose semantics can be updated before SurfaceFlinger presents the frame; wait for rendering.
+    instrumentation.waitForIdleSync()
+    android.os.SystemClock.sleep(600)
+    val screen = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+    File(directory, "$prefix-$name.png").outputStream().use { assertTrue(screen.compress(Bitmap.CompressFormat.PNG, 100, it)) }
 }

@@ -18,6 +18,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
@@ -335,6 +346,24 @@ private fun ReleaseNotes(notes: String) {
     }
 }
 
+/** Unified Velunara-style status hero. The state label is visible even without color or motion. */
+@Composable
+private fun UpdateSheetHero(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, title: String, error: Boolean = false) {
+    val compact = LocalConfiguration.current.screenHeightDp < 500
+    val scheme = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Surface(Modifier.size(if (compact) 56.dp else 96.dp), shape = RoundedCornerShape(if (compact) 20.dp else 32.dp),
+            color = if (error) scheme.errorContainer else scheme.primaryContainer) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = if (error) scheme.onErrorContainer else scheme.onPrimaryContainer, modifier = Modifier.size(if (compact) 28.dp else 48.dp))
+            }
+        }
+        Text(label, style = MaterialTheme.typography.labelLarge, color = if (error) scheme.error else scheme.primary, textAlign = TextAlign.Center)
+        Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun UpdateAvailableDialog(
     release: ReleaseInfo,
@@ -349,169 +378,130 @@ internal fun UpdateAvailableDialog(
     onLater: () -> Unit,
     onSkip: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = { if (!downloading && !backingUp) onLater() },
-        properties = DialogProperties(dismissOnClickOutside = !downloading && !backingUp, dismissOnBackPress = !downloading && !backingUp),
-        shape = MaterialTheme.shapes.extraLarge,
-        icon = { DialogIcon(HorivyaGlyphs.Outlined.SystemUpdate) },
-        title = { Text(stringResource(R.string.update_available_title, release.versionName)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                ) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            stringResource(R.string.update_panel_versions, BuildConfig.VERSION_NAME, release.versionName),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        )
-                        release.sizeBytes?.let {
-                            Text(stringResource(R.string.update_panel_size, Formatter.formatFileSize(LocalContext.current, it)))
-                        }
-                    }
+    val busy = downloading || backingUp
+    val currentBusy by rememberUpdatedState(busy)
+    val error = phase == UpdatePhase.BACKUP_FAILED || phase == UpdatePhase.DOWNLOAD_FAILED || phase == UpdatePhase.INSTALLER_UNAVAILABLE
+    val status = when {
+        backingUp -> R.string.c105_preupdate_making
+        downloading && progress.verifying -> R.string.update_panel_verifying
+        downloading -> R.string.update_downloading
+        phase == UpdatePhase.BACKUP_FAILED -> R.string.c105_preupdate_failed
+        phase == UpdatePhase.NEEDS_INSTALL_PERMISSION -> R.string.update_install_permission_text
+        phase == UpdatePhase.DOWNLOAD_FAILED -> R.string.update_download_error
+        phase == UpdatePhase.INSTALLER_UNAVAILABLE -> R.string.update_installer_error
+        readyToInstall -> R.string.update_ready_to_install
+        else -> R.string.suite_update_available
+    }
+    val icon = when {
+        error -> HorivyaGlyphs.Outlined.ErrorOutline
+        readyToInstall -> HorivyaGlyphs.Outlined.CheckCircle
+        backingUp || progress.verifying -> HorivyaGlyphs.Outlined.ShieldLeaf
+        downloading -> HorivyaGlyphs.Outlined.Download
+        else -> HorivyaGlyphs.Outlined.SystemUpdate
+    }
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true,
+        confirmValueChange = { target -> target != SheetValue.Hidden || !currentBusy })
+    ModalBottomSheet(onDismissRequest = { if (!busy) onLater() }, sheetState = sheet) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            UpdateSheetHero(icon, stringResource(status), stringResource(R.string.update_available_title, release.versionName), error)
+            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.update_panel_versions, BuildConfig.VERSION_NAME, release.versionName), style = MaterialTheme.typography.titleMedium)
+                    release.sizeBytes?.let { Text(stringResource(R.string.update_panel_size, Formatter.formatFileSize(LocalContext.current, it)), style = MaterialTheme.typography.bodyMedium) }
                 }
-                if (downloading) {
-                    Spacer(Modifier.height(16.dp))
-                    DownloadProgressContent(progress)
-                }
-                if (release.notes.isNotBlank()) {
-                    Spacer(Modifier.height(16.dp))
-                    ReleaseNotes(release.notes)
-                }
-                Spacer(Modifier.height(16.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    stringResource(R.string.update_available_install_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                val problem = when {
-                    backingUp -> R.string.c105_preupdate_making to false
-                    phase == UpdatePhase.BACKUP_FAILED -> R.string.c105_preupdate_failed to true
-                    phase == UpdatePhase.NEEDS_INSTALL_PERMISSION ->
-                        R.string.update_install_permission_text to false
-                    phase == UpdatePhase.DOWNLOAD_FAILED -> R.string.update_download_error to true
-                    phase == UpdatePhase.INSTALLER_UNAVAILABLE -> R.string.update_installer_error to true
-                    readyToInstall -> R.string.update_ready_to_install to false
-                    backupDone -> R.string.c105_preupdate_done to false
-                    else -> null
-                }
-                if (problem != null) {
-                    Spacer(Modifier.height(12.dp))
-                    Box(
-                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
-                            .background(
-                                if (problem.second) {
-                                    MaterialTheme.colorScheme.errorContainer
-                                } else {
-                                    MaterialTheme.colorScheme.secondaryContainer
-                                },
-                            )
-                            .padding(12.dp),
-                    ) {
-                        Text(
-                            stringResource(problem.first),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (problem.second) {
-                                MaterialTheme.colorScheme.onErrorContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSecondaryContainer
-                            },
-                        )
+            }
+            if (downloading || backingUp) {
+                Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Column(Modifier.padding(16.dp)) {
+                        if (downloading) DownloadProgressContent(progress)
+                        else LinearProgressIndicator(Modifier.fillMaxWidth().height(10.dp))
                     }
                 }
             }
-        },
-        confirmButton = {
-            Button(onClick = onConfirm, enabled = !downloading && !backingUp) {
-                if (downloading || backingUp) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        stringResource(
-                            if (backingUp) R.string.c105_preupdate_making
-                            else if (progress.verifying) R.string.update_panel_verifying else R.string.update_downloading,
-                        ),
-                    )
-                } else {
-                    Icon(HorivyaGlyphs.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        stringResource(
-                            when (phase) {
-                                UpdatePhase.NEEDS_INSTALL_PERMISSION -> R.string.update_install_permission_button
-                                UpdatePhase.BACKUP_FAILED -> R.string.c105_preupdate_retry
-                                UpdatePhase.DOWNLOAD_FAILED -> R.string.update_retry_download
-                                UpdatePhase.INSTALLER_UNAVAILABLE -> R.string.update_retry_install
-                                UpdatePhase.READY -> if (readyToInstall) {
-                                    R.string.update_install
-                                } else {
-                                    R.string.update_download
-                                }
-                            },
-                        ),
-                    )
+            val problem = when {
+                backingUp -> R.string.c105_preupdate_making to false
+                phase == UpdatePhase.BACKUP_FAILED -> R.string.c105_preupdate_failed to true
+                phase == UpdatePhase.NEEDS_INSTALL_PERMISSION -> R.string.update_install_permission_text to false
+                phase == UpdatePhase.DOWNLOAD_FAILED -> R.string.update_download_error to true
+                phase == UpdatePhase.INSTALLER_UNAVAILABLE -> R.string.update_installer_error to true
+                readyToInstall -> R.string.update_ready_to_install to false
+                backupDone -> R.string.c105_preupdate_done to false
+                else -> null
+            }
+            if (problem != null) {
+                Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
+                    color = if (problem.second) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer) {
+                    Text(stringResource(problem.first), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium,
+                        color = if (problem.second) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer)
                 }
             }
-        },
-        dismissButton = {
-            Row {
+            if (!busy) {
+                Button(onClick = onConfirm, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(when (phase) {
+                        UpdatePhase.NEEDS_INSTALL_PERMISSION -> R.string.update_install_permission_button
+                        UpdatePhase.BACKUP_FAILED -> R.string.c105_preupdate_retry
+                        UpdatePhase.DOWNLOAD_FAILED -> R.string.update_retry_download
+                        UpdatePhase.INSTALLER_UNAVAILABLE -> R.string.update_retry_install
+                        UpdatePhase.READY -> if (readyToInstall) R.string.update_install else R.string.update_download
+                    }))
+                }
                 if (phase == UpdatePhase.BACKUP_FAILED) {
-                    TextButton(onClick = onContinueWithoutBackup, enabled = !backingUp) {
+                    OutlinedButton(onClick = onContinueWithoutBackup, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.c105_preupdate_continue))
                     }
-                } else {
-                    TextButton(onClick = onSkip, enabled = !downloading && !backingUp) { Text(stringResource(R.string.update_skip)) }
-                    TextButton(onClick = onLater, enabled = !downloading && !backingUp) { Text(stringResource(R.string.update_later)) }
+                }
+                OutlinedButton(onClick = onLater, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.update_later))
                 }
             }
-        },
-    )
+            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (release.notes.isNotBlank()) ReleaseNotes(release.notes)
+                    else {
+                        Text(stringResource(R.string.update_whats_new), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.suite_update_no_notes))
+                    }
+                }
+            }
+            Text(stringResource(R.string.update_available_install_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }
 
-/** Same status surface for manual checks; automatic checks stay silent until an actual offer. */
+/** Manual checks use the same anchored sheet; automatic checks stay silent until an actual offer. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ManualCheckDialog(
-    checking: Boolean,
-    result: UpdateResult?,
-    onDismiss: () -> Unit,
-    onRetry: () -> Unit,
-) {
+internal fun ManualCheckDialog(checking: Boolean, result: UpdateResult?, onDismiss: () -> Unit, onRetry: () -> Unit) {
     val message = when {
         checking -> R.string.settings_update_checking
         result is UpdateResult.Failed -> R.string.update_failed
         result == UpdateResult.NoReleaseYet -> R.string.update_no_release
         else -> R.string.update_up_to_date
     }
-    AlertDialog(
-        onDismissRequest = { if (!checking) onDismiss() },
-        properties = DialogProperties(dismissOnBackPress = !checking, dismissOnClickOutside = !checking),
-        icon = { DialogIcon(HorivyaGlyphs.Outlined.SystemUpdate) },
-        title = { Text(stringResource(R.string.settings_section_updates)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(stringResource(R.string.update_available_installed, BuildConfig.VERSION_NAME))
-                Text(stringResource(message))
-                if (checking) LinearProgressIndicator(Modifier.fillMaxWidth())
+    val failed = result is UpdateResult.Failed
+    val busy by rememberUpdatedState(checking)
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { it != SheetValue.Hidden || !busy })
+    ModalBottomSheet(onDismissRequest = { if (!checking) onDismiss() }, sheetState = sheet) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            UpdateSheetHero(if (failed) HorivyaGlyphs.Outlined.ErrorOutline else if (checking) HorivyaGlyphs.Outlined.SystemUpdate else HorivyaGlyphs.Outlined.CheckCircle,
+                stringResource(message), stringResource(R.string.settings_section_updates), failed)
+            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                Text(stringResource(R.string.update_available_installed, BuildConfig.VERSION_NAME), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
             }
-        },
-        confirmButton = {
-            if (!checking) {
-                Button(onClick = if (result is UpdateResult.Failed) onRetry else onDismiss) {
-                    Text(stringResource(if (result is UpdateResult.Failed) R.string.update_panel_retry else R.string.update_panel_close))
+            if (checking) LinearProgressIndicator(Modifier.fillMaxWidth().height(10.dp))
+            else {
+                if (result is UpdateResult.Failed) {
+                    Text(stringResource(if (result.reachedServer) R.string.suite_update_metadata_failed else R.string.suite_update_network_failed), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Button(onClick = onRetry, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.update_panel_retry)) }
                 }
+                OutlinedButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.update_panel_close)) }
             }
-        },
-        dismissButton = {
-            if (!checking && result is UpdateResult.Failed) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.update_later)) }
-            }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -525,11 +515,12 @@ internal fun DownloadProgressContent(progress: DownloadProgress) {
             style = MaterialTheme.typography.titleSmall,
         )
         if (progress.verifying || fraction == null) {
-            LinearProgressIndicator(Modifier.fillMaxWidth())
+            LinearProgressIndicator(Modifier.fillMaxWidth().height(10.dp))
         } else {
-            LinearProgressIndicator(progress = { animated }, modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(progress = { animated }, modifier = Modifier.fillMaxWidth().height(10.dp))
             Text(stringResource(R.string.update_panel_percent, (fraction * 100).toInt()))
         }
+        if (!progress.verifying && progress.bytesPerSecond > 0) Text("${Formatter.formatFileSize(context, progress.bytesPerSecond)}/s", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
             progress.total?.let {
                 stringResource(R.string.update_panel_bytes, Formatter.formatFileSize(context, progress.bytes), Formatter.formatFileSize(context, it))

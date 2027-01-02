@@ -46,6 +46,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -82,13 +83,23 @@ internal fun SettingsScaffold(
     onBack: () -> Unit,
     actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
+    subtitle: String? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
+            if (subtitle != null) {
+                TopAppBar(
+                    title = { Column {
+                        Text(title, style = MaterialTheme.typography.titleLarge)
+                        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } },
+                    navigationIcon = { IconButton(onClick = onBack) { Icon(HorivyaGlyphs.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.action_back)) } },
+                    actions = actions,
+                )
+            } else LargeTopAppBar(
                 title = { Text(title) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -151,7 +162,7 @@ internal fun SettingsGroup(
                 }
             }
             Surface(
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
                 modifier = Modifier.fillMaxWidth(),
@@ -168,7 +179,7 @@ internal fun SettingsGroup(
         if (showContent) com.horivya.app.R.string.set104_collapse else com.horivya.app.R.string.set104_expand,
     )
     Surface(
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
@@ -224,9 +235,9 @@ internal fun SettingsIconTile(icon: ImageVector, enabled: Boolean = true, toneIn
     IconMedallion(
         icon,
         toneIndex = toneIndex,
-        size = 36.dp,
-        iconSize = 20.dp,
-        shape = RoundedCornerShape(12.dp),
+        size = 48.dp,
+        iconSize = 24.dp,
+        shape = RoundedCornerShape(16.dp),
         enabled = enabled,
     )
 }
@@ -315,7 +326,7 @@ internal fun SettingsSwitch(
 @Composable
 internal fun SettingsDivider() {
     HorizontalDivider(
-        Modifier.padding(start = 70.dp, end = 16.dp),
+        Modifier.padding(start = 78.dp, end = 16.dp),
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
     )
 }

@@ -7,8 +7,8 @@
 
     <style name="Theme.Horivya.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_mark</item>
-        <item name="windowSplashScreenIconBackgroundColor">@color/splash_icon_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/horivya_nocturne_art</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/horivya_nocturne_base</item>
         <item name="postSplashScreenTheme">@style/Theme.Horivya</item>
     </style>
 

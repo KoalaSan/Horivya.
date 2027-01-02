@@ -1,0 +1,8 @@
+<resources>
+    <string name="suite_skip_setup">Omitir configuración</string>
+    <string name="suite_settings_description">Preferencias y personalización de la planificación</string>
+    <string name="suite_update_available">Nueva actualización disponible</string>
+    <string name="suite_update_no_notes">No hay notas de versión publicadas.</string>
+    <string name="suite_update_network_failed">Comprueba la conexión a internet e inténtalo de nuevo.</string>
+    <string name="suite_update_metadata_failed">GitHub no devolvió información verificable de la versión. No se instaló ninguna actualización.</string>
+</resources>
