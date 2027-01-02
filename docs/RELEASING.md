@@ -54,7 +54,7 @@ persistent alpha key, keeping the `com.horivya.app.debug` application id so it u
 Google OAuth client keeps working, published as a GitHub pre-release. Publishing one is: bump `version.properties` in the repository root
 (`versionCode`, `versionName`, `releaseTag`), add `docs/releases/<tag>.md`, push to `master`.
 The workflow reads the version from `version.properties` and triggers on changes to it or to
-`docs/releases/**`, so publishing never requires editing a workflow file.
+`docs/releases/**`. For tested signed candidates, prefer publishing the exact candidate APK and checksum first, then reconcile metadata. The read-only release-plan job validates that an existing alpha tag has the expected title, both uploaded assets and their SHA-256 digests; it skips the signing/build/publish job entirely for a complete release. An incomplete tag or an API error fails closed, never overwriting or rebuilding it. Only a verified 404 permits a new build. See [ALPHA-CANDIDATE.md](ALPHA-CANDIDATE.md).
 
 Until 0.0.52 the display version and the tag were the same string (`0.0.52-alpha`, tag `v0.0.52-alpha`,
 versionCode 52). That cannot express 1.0.0: the update check reads the tag's last number as the versionCode, so a

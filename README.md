@@ -308,10 +308,9 @@ the [implementation plan](docs/IMPLEMENTATION_PLAN.md) and the [product research
 
 | versionCode | versionName | Tag | APK |
 | --- | --- | --- | --- |
-| Release workflow run number | `1.0.<versionCode>` | `v1.0.<versionCode>` | `Horivya-v1.0.<versionCode>-release.apk` |
+| `version.properties` (117) | `1.1.7` | `v1.1.117-alpha` | `Horivya-v1.1.7.apk` |
 
-Re-running a workflow produces the same version and does not publish twice; an old run re-run after a newer release
-does not publish a downgrade; nothing is committed back to the repository. Local builds are `1.0.0-dev`. Full details:
+The published alpha candidate is [Horivya 1.1.7](https://github.com/KoalaSan/Horivya./releases/tag/v1.1.117-alpha). Reconciliation of its version metadata checks the existing release before accessing the signing key or building, and does not replicate or replace its APK. Local builds are `1.0.0-dev`. Full details:
 [docs/RELEASING.md](docs/RELEASING.md).
 
 ### Signing configuration
