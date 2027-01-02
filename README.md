@@ -23,9 +23,8 @@
 Horivya is a **free Android task manager** and **daily planner** that keeps everything on your phone. Plan your day
 on a calm Today dashboard, add tasks in a couple of taps, get **reliable reminders**, repeat tasks the way you
 actually need, tick off groceries one-handed, follow daily routines and check things off right from your **home-screen
-widgets**. It is an **open-source Android productivity app** built with Kotlin and Jetpack Compose — no account,
-no ads and no trackers. The only time it goes online is an optional, once-a-day check for a new version that you
-can turn off.
+widgets**. It is an **open-source Android productivity app** built with Kotlin and Jetpack Compose — no mandatory Horivya account,
+no ads and no trackers. It keeps core data local. Optional update checks, Gemini and Google Drive features use the network and can be turned off.
 
 <p align="center">
   <img src="docs/screenshots/01-today.png" width="24%" alt="Today dashboard with progress, overdue and today's tasks">
@@ -354,9 +353,7 @@ how you get your data back.
 
 **Does it sync between devices?** No. Horivya is deliberately offline. Use backup and restore to move data.
 
-**Does Horivya go online?** Only for the optional update check: when you open the app and every few hours in the
-background it asks GitHub for the newest
-release. It sends no data about you or your tasks, and you can turn it off in *Settings → Updates*.
+**Does Horivya go online?** The core app stores tasks locally. If automatic update checks are enabled, it checks on opening and approximately every six hours in the background; you can also check manually. GitHub receives standard request data and the app version, not tasks. Gemini and Google Drive backups are optional connections. See [Privacy](PRIVACY.md) for what they use.
 
 **How do I get updates?** With the update check on, Horivya notifies you and shows a popup when a new version is out; tap
 **Download and install** and confirm in Android's installer (the first time Android asks you to allow Horivya to
