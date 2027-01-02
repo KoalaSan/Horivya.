@@ -28,7 +28,13 @@ def wait_label(label,scroll=False,timeout=40):
     seen=0
     while time.monotonic()<until:
         try:
-            t=ui(); n=matches(t,label)
+            t=ui()
+            # Optional OS notification permission may be requested after first task creation.
+            # Reject on this disposable emulator, never grant permission or change a real device.
+            deny=[x for x in t.iter('node') if 'permissioncontroller' in x.get('package','') and x.get('text','') in ('Don’t allow','Don\'t allow','No permitir')]
+            if deny:
+                click(deny[0]);continue
+            n=matches(t,label)
             if n: return n[-1]
         except (subprocess.CalledProcessError,ET.ParseError): pass
         if scroll:
@@ -99,6 +105,10 @@ try:
     field_input(TASK)
     tap('Añadir tarea')
     wait_label(TASK,True)
+    if matches(ui(),'Nueva tarea'):
+        tap('Añadir tarea')
+        wait_label(TASK,True)
+    assert not matches(ui(),'Nueva tarea'),'Task editor did not close after save'
     shot('02-old-task')
     adb('shell','am','force-stop',PKG);time.sleep(2)
     old_pref=read_pref()
