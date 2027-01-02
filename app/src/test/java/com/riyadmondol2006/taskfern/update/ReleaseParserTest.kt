@@ -148,9 +148,25 @@ class ReleaseParserTest {
 
     @Test
     fun longNotesAreCutAtAWordNearTheLimit() {
-        val notes = ReleaseParser.plainNotes("word ".repeat(400))
-        assertTrue(notes.length <= ReleaseParser.NOTES_MAX_CHARS + 1)
+        val notes = ReleaseParser.plainNotes("word ".repeat(400), max = 600)
+        assertTrue(notes.length <= 601)
         assertTrue(notes.endsWith("word…"))
+    }
+
+    @Test fun panelKeepsFullNotesAndAssetSizeForExactAlpha() {
+        val notes = "Line ".repeat(240) + "FINAL"
+        val body = release(tag = "v1.1.117-alpha", name = "Horivya 1.1.7", prerelease = true, body = notes,
+            assets = """[
+                {"name":"Horivya-v1.1.7.apk","size":1234567,"browser_download_url":"https://github.com/KoalaSan/Horivya./releases/download/v1.1.117-alpha/Horivya-v1.1.7.apk"},
+                {"name":"other.apk.sha256","browser_download_url":"https://github.com/KoalaSan/Horivya./releases/download/v1.1.117-alpha/other.apk.sha256"},
+                {"name":"Horivya-v1.1.7.apk.sha256","browser_download_url":"https://github.com/KoalaSan/Horivya./releases/download/v1.1.117-alpha/Horivya-v1.1.7.apk.sha256"}
+            ]""")
+        val info = (ReleaseParser.parse(body, allowAlpha = true) as ParsedRelease.Stable).info
+        assertEquals(117, info.versionCode)
+        assertEquals("1.1.7", info.versionName)
+        assertEquals(1234567L, info.sizeBytes)
+        assertEquals(notes, info.notes)
+        assertEquals(info.downloadUrl + ".sha256", info.checksumUrl)
     }
 
     @Test

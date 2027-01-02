@@ -26,8 +26,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -83,13 +81,13 @@ fun AboutScreen(nav: AppNavigator) {
         ) {
             Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
-                    Modifier.size(104.dp).clip(RoundedCornerShape(30.dp)).background(Brush.linearGradient(listOf(Color(0xFF245C43), Color(0xFF15917B)))),
+                    Modifier.size(104.dp).clip(RoundedCornerShape(30.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
-                        painterResource(R.drawable.ic_horivya_mark),
+                        painterResource(R.drawable.horivya_nocturne_art),
                         contentDescription = null,
-                        modifier = Modifier.size(92.dp),
+                        modifier = Modifier.size(104.dp),
                     )
                 }
                 Spacer(Modifier.height(16.dp))
@@ -99,6 +97,12 @@ fun AboutScreen(nav: AppNavigator) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 2.dp),
+                )
+                Text(
+                    stringResource(R.string.suite_maintainer),
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                 )
                 Text(
                     stringResource(R.string.app_tagline),
@@ -126,6 +130,7 @@ fun AboutScreen(nav: AppNavigator) {
             }
 
             SettingsGroup(stringResource(R.string.about_license_title), icon = HorivyaGlyphs.Outlined.Description) {
+                Text(stringResource(R.string.suite_upstream_credits), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp))
                 Text(
                     stringResource(R.string.about_license),
                     style = MaterialTheme.typography.bodyMedium,

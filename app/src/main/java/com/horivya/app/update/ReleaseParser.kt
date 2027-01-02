@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.longOrNull
 
 /** A published, stable Horivya release as offered to the user. */
 data class ReleaseInfo(
@@ -25,6 +26,7 @@ data class ReleaseInfo(
     val pageUrl: String,
     /** Optional HTTPS link to the released APK's SHA-256 checksum. */
     val checksumUrl: String? = null,
+    val sizeBytes: Long? = null,
 )
 
 /** What the "latest release" response contains, before comparing it with the installed version. */
@@ -43,8 +45,8 @@ sealed interface ParsedRelease {
  * Pure and lenient: unknown fields are ignored, wrong types count as missing, and nothing here throws.
  */
 object ReleaseParser {
-    /** Release notes are cut to about this many characters for the popup. */
-    const val NOTES_MAX_CHARS = 600
+    /** Keep complete notes within the already bounded response, rather than truncating the panel. */
+    const val NOTES_MAX_CHARS = UpdateChecker.MAX_RESPONSE_BYTES
 
     /** Android's practical versionCode ceiling, as in app/build.gradle.kts. */
     private const val MAX_VERSION_CODE = 2_100_000_000L
@@ -72,19 +74,17 @@ object ReleaseParser {
         if (root.flag("prerelease") && !tag.endsWith("-alpha")) return ParsedRelease.NotStable
         val code = versionCodeOf(tag, allowAlpha) ?: return ParsedRelease.Malformed("unrecognised tag '${tag.take(40)}'")
         val page = root.text("html_url")?.takeIf { it == "https://github.com/KoalaSan/Horivya./releases/tag/$tag" }
-        val apk = (root["assets"] as? JsonArray).orEmpty()
-            .mapNotNull { it as? JsonObject }
-            .let { assets ->
-                assets.firstOrNull { asset ->
-                    asset.text("name")?.endsWith(".apk", ignoreCase = true) == true &&
-                        asset.text("browser_download_url")?.let { trustedAsset(it, tag, asset.text("name")) } == true
-                }?.text("browser_download_url")
-            }
         val assets = (root["assets"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
-        val checksum = assets.firstOrNull { asset ->
-            asset.text("name")?.endsWith(".apk.sha256", ignoreCase = true) == true &&
+        val apkAsset = assets.firstOrNull { asset ->
+            asset.text("name")?.endsWith(".apk", ignoreCase = true) == true &&
                 asset.text("browser_download_url")?.let { trustedAsset(it, tag, asset.text("name")) } == true
+        }
+        val apk = apkAsset?.text("browser_download_url")
+        val checksum = assets.firstOrNull { asset ->
+            apk != null && asset.text("browser_download_url") == "$apk.sha256" &&
+                trustedAsset("$apk.sha256", tag, asset.text("name"))
         }?.text("browser_download_url")
+        val size = (apkAsset?.get("size") as? JsonPrimitive)?.longOrNull?.takeIf { it > 0L }
         val download = apk ?: page ?: return ParsedRelease.Malformed("release has no download link")
         return ParsedRelease.Stable(
             ReleaseInfo(
@@ -94,6 +94,7 @@ object ReleaseParser {
                 downloadUrl = download,
                 pageUrl = page ?: download,
                 checksumUrl = checksum,
+                sizeBytes = size,
             ),
         )
     }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="suite_settings_intro">Appearance, preferences and GitHub updates</string>
+    <string name="suite_maintainer">Adapted and maintained by Nicolás Rivas (@KoalaSan)</string>
+    <string name="suite_upstream_credits">Based on Taskfern and inspired by Agendula (MIT). Original authors and contributors retain their copyright; see the project license and source.</string>
+    <string name="update_panel_versions">%1$s → %2$s</string>
+    <string name="update_panel_size">Size: %1$s</string>
+    <string name="update_panel_verifying">Verifying APK…</string>
+    <string name="update_panel_percent">%1$d%%</string>
+    <string name="update_panel_bytes">%1$s of %2$s</string>
+    <string name="update_panel_retry">Retry</string>
+    <string name="update_panel_close">Close</string>
+</resources>

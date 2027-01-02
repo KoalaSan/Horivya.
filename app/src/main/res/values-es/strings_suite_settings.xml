@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="suite_settings_intro">Apariencia, preferencias y actualizaciones de GitHub</string>
+    <string name="suite_maintainer">Adaptación y mantenimiento: Nicolás Rivas (@KoalaSan)</string>
+    <string name="suite_upstream_credits">Basado en Taskfern e inspirado en Agendula (MIT). Los autores originales y colaboradores conservan sus derechos de autor; consulta la licencia y el código fuente del proyecto.</string>
+    <string name="update_panel_versions">%1$s → %2$s</string>
+    <string name="update_panel_size">Tamaño: %1$s</string>
+    <string name="update_panel_verifying">Verificando APK…</string>
+    <string name="update_panel_percent">%1$d%%</string>
+    <string name="update_panel_bytes">%1$s de %2$s</string>
+    <string name="update_panel_retry">Reintentar</string>
+    <string name="update_panel_close">Cerrar</string>
+</resources>
