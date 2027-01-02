@@ -86,7 +86,30 @@ class SettingsEntryTest {
             compose.onNode(hasSetTextAction() and hasText(search)).assertIsDisplayed()
             compose.waitForIdle()
             saveHorivyaEvidence("settings")
-            compose.onNode(hasSetTextAction() and hasText(search)).performTextInput(compose.activity.getString(R.string.about_title))
+            val later = compose.activity.getString(R.string.update_later)
+            val close = compose.activity.getString(R.string.update_panel_close)
+            repeat(2) { attempt ->
+                compose.onNodeWithTag("suite-update-direct").assertIsDisplayed().assertIsEnabled().performClick()
+                compose.waitUntil(45_000) {
+                    compose.onAllNodesWithText(later).fetchSemanticsNodes().isNotEmpty() ||
+                        compose.onAllNodesWithText(close).fetchSemanticsNodes().isNotEmpty()
+                }
+                saveHorivyaEvidence("manual-direct-${attempt + 1}")
+                if (compose.onAllNodesWithText(later).fetchSemanticsNodes().isNotEmpty()) {
+                    compose.onAllNodesWithText(later).onLast().performScrollTo().assertIsDisplayed().performClick()
+                } else {
+                    compose.onAllNodesWithText(close).onLast().performScrollTo().assertIsDisplayed().performClick()
+                }
+                compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("suite-update-direct").assertIsDisplayed().assertIsEnabled(); true }.getOrDefault(false) }
+            }
+            // Stable key: rapid search typing must not lose the editable field when the
+            // conditional identity card leaves the LazyColumn.
+            compose.onNode(hasSetTextAction() and hasText(search)).performTextInput("actualizar")
+            compose.onNode(hasSetTextAction() and hasText("actualizar")).assertExists()
+            compose.onNode(hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+                .performScrollToNode(hasText(compose.activity.getString(R.string.settings_update_check_now)))
+            compose.onNodeWithText(compose.activity.getString(R.string.settings_update_check_now)).assertIsDisplayed()
+            compose.onNode(hasSetTextAction() and hasText("actualizar")).performTextReplacement(compose.activity.getString(R.string.about_title))
             compose.activity.runOnUiThread {
                 androidx.core.view.WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView)
                     .hide(androidx.core.view.WindowInsetsCompat.Type.ime())
