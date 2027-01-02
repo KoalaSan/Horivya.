@@ -1,0 +1,106 @@
+name: Prepare signed Horivya alpha candidate
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Display version (e.g. 1.1.7)'
+        required: true
+        type: string
+      version_code:
+        description: 'Android versionCode (e.g. 117)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: horivya-alpha-candidate
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ALPHA_CERT_SHA256: 86fe97125eed4389b4d93a21596ecf653dc4359dcba5010477a97446d79cf894
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate explicit candidate version and alpha channel
+        env:
+          REQUESTED_NAME: ${{ inputs.version_name }}
+          REQUESTED_CODE: ${{ inputs.version_code }}
+        run: |
+          set -euo pipefail
+          name="$REQUESTED_NAME"
+          code="$REQUESTED_CODE"
+          current=$(sed -n 's/^versionCode=//p' version.properties | tr -d '[:space:]')
+          [[ "$name" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$code" =~ ^[1-9][0-9]{0,9}$ ]]
+          [[ "$current" =~ ^[1-9][0-9]{0,9}$ ]]
+          (( code <= 2100000000 && code > current ))
+          tag="v${name%.*}.${code}-alpha"
+          echo "HORIVYA_VERSION_CODE=$code" >> "$GITHUB_ENV"
+          echo "HORIVYA_VERSION_NAME=$name" >> "$GITHUB_ENV"
+          echo "HORIVYA_RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+          echo "Candidate $name (code $code, tag $tag), no publication"
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install Android SDK used by Horivya
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Accept Android SDK licences
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Verify release source without signing secrets
+        run: ./gradlew :app:testReleaseUnitTest :app:lintRelease :app:verifyOfflineManifestRelease --stacktrace --no-daemon
+      - name: Assemble candidate with existing persistent alpha key
+        env:
+          ALPHA_KEYSTORE: ${{ secrets.HORIVYA_ALPHA_KEYSTORE_BASE64 }}
+          ALPHA_PASSWORD: ${{ secrets.HORIVYA_ALPHA_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$ALPHA_KEYSTORE" && test -n "$ALPHA_PASSWORD" || { echo 'Missing alpha signing secrets'; exit 1; }
+          umask 077
+          key="$RUNNER_TEMP/horivya-alpha-candidate.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$ALPHA_KEYSTORE" | base64 -d > "$key"
+          export HORIVYA_KEYSTORE_PATH="$key"
+          export HORIVYA_STORE_PASSWORD="$ALPHA_PASSWORD"
+          export HORIVYA_KEY_ALIAS=horivya-alpha
+          export HORIVYA_KEY_PASSWORD="$ALPHA_PASSWORD"
+          export HORIVYA_REQUIRE_SIGNING=true
+          unset ALPHA_KEYSTORE ALPHA_PASSWORD
+          ./gradlew :app:assembleRelease --stacktrace --no-daemon
+      - name: Validate candidate certificate, package, version and checksum
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          apk="Horivya-v${HORIVYA_VERSION_NAME}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "dist/$apk"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          signature=$("$tools/apksigner" verify --print-certs "dist/$apk")
+          actual=$(awk '/^Signer #1 certificate SHA-256 digest:/ { print $NF }' <<< "$signature")
+          test "$actual" = "$ALPHA_CERT_SHA256" || { echo 'Unexpected signing certificate'; exit 1; }
+          "$tools/zipalign" -c -P 16 4 "dist/$apk"
+          badging=$("$tools/aapt" dump badging "dist/$apk")
+          grep -F "package: name='com.horivya.app.debug' versionCode='$HORIVYA_VERSION_CODE' versionName='$HORIVYA_VERSION_NAME'" <<< "$badging"
+          if grep -q '^application-debuggable' <<< "$badging"; then echo 'Debuggable candidate'; exit 1; fi
+          (cd dist && sha256sum "$apk" > "$apk.sha256")
+          printf 'versionName=%s\nversionCode=%s\nreleaseTag=%s\nsourceCommit=%s\ncertificateSha256=%s\n' "$HORIVYA_VERSION_NAME" "$HORIVYA_VERSION_CODE" "$HORIVYA_RELEASE_TAG" "$GITHUB_SHA" "$actual" > dist/candidate.properties
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Horivya-signed-alpha-candidate-${{ github.run_number }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
