@@ -129,21 +129,13 @@ try:
     tap('Más')
     tap('Ajustes',True)
     shot('05-settings')
-    tap('Busca en ajustes')
-    field_input('Acerca de')
-    adb('shell','input','keyevent','KEYCODE_BACK')
-    tap('Horivya',True)
-    wait_label('Versión 1.1.7 (117)',True)
-    wait_label('Adaptación y mantenimiento: Nicolás Rivas (@KoalaSan)',True)
-    shot('06-about')
-    adb('shell','input','keyevent','KEYCODE_BACK')
-    # Independently check settings manual updater without enabling automatic network consent.
-    tap('Busca en ajustes',True)
-    adb('shell','input','keyevent','KEYCODE_MOVE_END')
-    for _ in range(20): adb('shell','input','keyevent','KEYCODE_DEL')
-    adb('shell','input','text','Actualizaciones')
-    adb('shell','input','keyevent','KEYCODE_BACK')
-    tap('Comprobar ahora',True)
+    wait_label('Versión 1.1.7 (117)')
+    # Navigate using the real vertical Settings list; no keyboard/search handling.
+    try:
+        tap('Comprobar ahora',True)
+    except RuntimeError:
+        tap('Actualizaciones',True)
+        tap('Comprobar ahora',True)
     time.sleep(2)
     shot('07-update-check')
     deadline=time.monotonic()+35;check_result=None
@@ -154,6 +146,20 @@ try:
         time.sleep(.7)
     assert check_result is not None,'No result in the manual update panel'
     shot('08-update-result')
+    if check_result=='up_to_date': tap('Cerrar')
+    else: tap('Más tarde')
+    tap('Acerca de',True)
+    # The About category expands on tap. Only choose the exact app label, not a bottom tab.
+    deadline=time.monotonic()+15
+    while time.monotonic()<deadline:
+        t=ui()
+        n=[x for x in t.iter('node') if x.get('package')==PKG and x.get('text','')=='Horivya']
+        if n: click(n[-1]);break
+        swipe()
+    else: raise RuntimeError('About app row not exposed')
+    wait_label('Versión 1.1.7 (117)',True)
+    wait_label('Adaptación y mantenimiento: Nicolás Rivas (@KoalaSan)',True)
+    shot('06-about')
     adb('shell','am','force-stop',PKG)
     # A manual check legitimately records lastUpdateCheckAt; do not require whole-file equality then.
     read_pref()
