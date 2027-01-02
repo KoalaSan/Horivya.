@@ -30,7 +30,14 @@ def matches(tree,label):
     exact=[n for n in nodes if label.casefold() in [n.get('text','').casefold(),n.get('content-desc','').casefold()]]
     return exact or nodes
 def swipe(up=True):
-    adb('shell','input','swipe','540','1550' if up else '580','540','560' if up else '1550','350')
+    t=ui()
+    region=next((x for x in t.iter('node') if x.get('package')==PKG and x.get('scrollable')=='true'),None)
+    if region is not None:
+        x1,y1,x2,y2=map(int,re.findall(r'\d+',region.get('bounds','')))
+        x=(x1+x2)//2; start=int(y1+(y2-y1)*.8); end=int(y1+(y2-y1)*.25)
+    else:
+        x,start,end=540,1300,560
+    adb('shell','input','swipe',str(x),str(start if up else end),str(x),str(end if up else start),'400')
     time.sleep(.5)
 def wait_label(label,scroll=False,timeout=40):
     until=time.monotonic()+timeout
@@ -150,9 +157,12 @@ try:
         adb('shell','input','keyevent',*(['KEYCODE_DEL']*30))
         adb('shell','input','text',text)
         time.sleep(1)
-        if b'mIsInputViewShown=true' in adb('shell','dumpsys','input_method'):
-            adb('shell','input','keyevent','KEYCODE_BACK')
-        time.sleep(.5)
+        # Do not send Back: the global IME shown flag may be stale and Back would
+        # navigate out of Settings. The visible filtered results are touchable
+        # within the actual scroll viewport above the keyboard.
+        wait_label(text)
+        assert matches(ui(),'Ajustes'),'Settings search left the actual page'
+        shot('search-'+text)
     search_settings('actualizar')
     check_result=None
     for attempt in (1,2):
