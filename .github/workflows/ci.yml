@@ -41,6 +41,8 @@ jobs:
           cache-read-only: true
       - name: Accept Android SDK licences
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Validate alpha release planning policy
+        run: python3 -m unittest discover -s scripts/tests -p 'test_alpha_release_plan.py' -v
       - name: Unit tests
         run: ./gradlew :app:testDebugUnitTest --stacktrace
       - name: Android Lint

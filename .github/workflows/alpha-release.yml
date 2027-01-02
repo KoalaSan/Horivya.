@@ -26,8 +26,33 @@ defaults:
   run:
     shell: bash
 
+# Reconcile an already published candidate before any build or access to the signing key.
+concurrency:
+  group: horivya-alpha-release
+  cancel-in-progress: false
+
 jobs:
+  release-plan:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    outputs:
+      status: ${{ steps.plan.outputs.status }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate release planning policy
+        run: python3 -m unittest discover -s scripts/tests -p 'test_alpha_release_plan.py' -v
+      - name: Check existing release before signing or building
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/alpha_release_plan.py --version-file version.properties --repository "$GITHUB_REPOSITORY" --output "$GITHUB_OUTPUT"
+
   build-and-release:
+    needs: release-plan
+    if: needs.release-plan.outputs.status == 'new'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
