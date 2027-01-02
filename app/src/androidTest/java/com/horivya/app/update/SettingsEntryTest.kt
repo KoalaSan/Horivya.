@@ -6,6 +6,7 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import android.os.Build
 import android.os.Process
 import androidx.compose.ui.test.*
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.horivya.app.HorivyaApp
 import com.horivya.app.MainActivity
@@ -45,18 +46,18 @@ class SettingsEntryTest {
             compose.waitUntil(20_000) { compose.onAllNodesWithText(more).fetchSemanticsNodes().isNotEmpty() }
             compose.onAllNodesWithText(more).onFirst().performClick()
             val settings = compose.activity.getString(R.string.nav_settings)
-            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(settings))
+            compose.onNode(hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText(settings))
             compose.onNodeWithText(settings).assertIsDisplayed().performClick()
             val search = compose.activity.getString(R.string.settings101_search_hint)
-            compose.onNodeWithText(search).performTextInput(compose.activity.getString(R.string.about_title))
+            compose.onNode(hasSetTextAction() and hasText(search)).performTextInput(compose.activity.getString(R.string.about_title))
             compose.activity.runOnUiThread {
                 androidx.core.view.WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView)
                     .hide(androidx.core.view.WindowInsetsCompat.Type.ime())
             }
             val aboutName = compose.activity.getString(R.string.about_name)
-            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(aboutName))
+            compose.onNode(hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText(aboutName))
             compose.onAllNodesWithText(aboutName).onLast().assertIsDisplayed().performClick()
-            compose.onNodeWithText(compose.activity.getString(R.string.suite_maintainer)).assertIsDisplayed()
+            compose.onNodeWithText(compose.activity.getString(R.string.suite_maintainer)).performScrollTo().assertIsDisplayed()
         } finally {
             runBlocking {
                 repository.setOnboardingDone(before.onboardingDone)
