@@ -1,0 +1,64 @@
+name: Verify Horivya signed alpha upgrade (test only)
+on:
+  push:
+    branches:
+      - suite/horivya-1.1.8-upgrade-verification
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify the exact candidate artifact ID and source before downloading
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api 'repos/KoalaSan/Horivya./actions/artifacts/18478307764' | jq -e '.name=="Horivya-signed-alpha-candidate-2" and .workflow_run.id==53329032445 and .workflow_run.head_sha=="e8da114d7e11b43e811929171986bbd6f3ea0320" and .digest=="sha256:098dd321bc535d9268ab768f4122bbbd7368137b4928f9814bb9e868a9c1258d" and .expired==false'
+      - name: Fetch exact signed candidate from official run
+        uses: actions/download-artifact@v4
+        with:
+          name: Horivya-signed-alpha-candidate-2
+          run-id: 53329032445
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Fetch exact previous public alpha release
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir previous upgrade-evidence
+          base=https://github.com/KoalaSan/Horivya./releases/download/v1.1.117-alpha
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 "$base/Horivya-v1.1.7.apk" -o previous/Horivya-v1.1.7.apk
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 "$base/Horivya-v1.1.7.apk.sha256" -o previous/Horivya-v1.1.7.apk.sha256
+          printf '%s  %s\n' 25290cef27dd811f01087a2166c18805a3ee2fee4af6bcc369b7c12031cfcec1 previous/Horivya-v1.1.7.apk 306a4d760be53375906e10d6b4def6c2d85e17faccc66c63176fd3028baf25aa previous/Horivya-v1.1.7.apk.sha256 | sha256sum --check
+      - name: Install Android build tools
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;36.0.0"'
+      - name: Verify package, version, SHA-256, certificate and alpha metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          python3 scripts/verify_signed_upgrade_assets.py --aapt "$tools/aapt" --apksigner "$tools/apksigner" --zipalign "$tools/zipalign"
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Complete old setup, create task, install candidate, verify actual data
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: python3 scripts/verify_signed_upgrade_device.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Horivya-1.1.8-upgrade-verification
+          path: upgrade-evidence/
+          if-no-files-found: warn
+          retention-days: 7
