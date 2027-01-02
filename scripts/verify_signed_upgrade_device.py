@@ -142,7 +142,9 @@ try:
     # Use the actual Settings search to expose the update row; fixed-coordinate swipes
     # were unreliable with the new LazyColumn/header. Verify dismissal does not remove it.
     def search_settings(text):
-        n=wait_label('Busca en ajustes')
+        nodes=ui()
+        n=next((x for x in nodes.iter('node') if x.get('package')==PKG and x.get('class')=='android.widget.EditText'),None)
+        if n is None: n=wait_label('Busca en ajustes')
         click(n)
         adb('shell','input','keyevent','KEYCODE_MOVE_END')
         adb('shell','input','keyevent',*(['KEYCODE_DEL']*30))
