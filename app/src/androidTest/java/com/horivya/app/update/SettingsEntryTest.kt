@@ -45,11 +45,14 @@ class SettingsEntryTest {
             compose.waitUntil(20_000) { compose.onAllNodesWithText(more).fetchSemanticsNodes().isNotEmpty() }
             compose.onAllNodesWithText(more).onFirst().performClick()
             val settings = compose.activity.getString(R.string.nav_settings)
-            compose.onAllNodesWithText(settings).onFirst().performClick()
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(settings))
+            compose.onNodeWithText(settings).assertIsDisplayed().performClick()
             val search = compose.activity.getString(R.string.settings101_search_hint)
             compose.onNodeWithText(search).performTextInput(compose.activity.getString(R.string.about_title))
+            androidx.test.espresso.Espresso.pressBack()
             val aboutName = compose.activity.getString(R.string.about_name)
-            compose.onAllNodesWithText(aboutName).onLast().performClick()
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(aboutName))
+            compose.onAllNodesWithText(aboutName).onLast().assertIsDisplayed().performClick()
             compose.onNodeWithText(compose.activity.getString(R.string.suite_maintainer)).assertIsDisplayed()
         } finally {
             runBlocking {
