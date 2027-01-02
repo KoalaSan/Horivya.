@@ -104,11 +104,11 @@ try:
     wait_label('Nueva tarea')
     field_input(TASK)
     tap('Añadir tarea')
+    # Quick Add is intentionally a batch entry sheet. It confirms "1 añadido" and clears the input,
+    # leaving the sheet open; close it only after the actual save is confirmed.
+    wait_label('1 añadido',True)
+    tap('Cerrar hoja')
     wait_label(TASK,True)
-    if matches(ui(),'Nueva tarea'):
-        tap('Añadir tarea')
-        wait_label(TASK,True)
-    assert not matches(ui(),'Nueva tarea'),'Task editor did not close after save'
     shot('02-old-task')
     adb('shell','am','force-stop',PKG);time.sleep(2)
     old_pref=read_pref()
